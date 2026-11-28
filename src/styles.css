@@ -4227,6 +4227,15 @@ input {
 .private-prepared-review:focus-visible {
   outline-offset: -2px;
 }
+@media (min-width: 960px) {
+  .private-dock .post-editor label textarea {
+    resize: vertical;
+    max-height: clamp(44px, calc(var(--view-height, 100dvh) * 0.25), 180px);
+  }
+  .private-dock.writing-expanded .post-editor label textarea {
+    max-height: clamp(44px, calc(var(--view-height, 100dvh) * 0.35), 290px);
+  }
+}
 @media (max-width: 959px) {
   :host .conversation-region > .private-dock {
     min-height: 101px;

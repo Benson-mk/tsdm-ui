@@ -7,8 +7,8 @@ fixture fail closed. It adds no storage, workflow, or forum capability.
 
 ## Candidate and replay
 
-All package directories below are relative to
-`/Users/benson/Documents/code/tsdm-ui/evidence/runs/task-canvas-126/134/`.
+All package directories below are relative to the coordinator's original
+#134 evidence root.
 The **new** immutable candidate is `candidate-fixed/tsdm-ui.user.js`,
 **2,605,225 bytes**, SHA-256
 `d6c96516372e48916e7d951e411ea2bd73f5e88cb3653aa240019f62cd9e6060`.
@@ -19,21 +19,31 @@ pre-commit base plus dirty qualification worktree, and contain per-file
 source hashes. Earlier `candidate/`, the old broad runs and their
 `handoff/` remain separate, with a different candidate digest.
 
+From the checkout of the candidate being replayed, select the pinned
+toolchain in `PATH`. Set `TSDM_REPLAY_CANDIDATE` to the archived
+candidate directory containing `tsdm-ui.user.js` and `SHA256SUMS`
+(`#134` used `candidate-fixed`). Set `TSDM_REPLAY_EVIDENCE` to a separate,
+existing output directory. Set `REPLAY_SCRIPT` to
+`scripts/replay-qualification-134.sh` in the review-fixes checkout (use an
+absolute path when replaying a different checkout).
+
 ```sh
-cd /private/tmp/tsdm-ui-126-ticket-134
-export PATH=/Users/benson/Documents/code/tsdm-ui/evidence/runs/38-edge-20261101/toolchain/node_modules/.bin:$PATH
-npm ci --offline --no-audit --no-fund
+export PATH="$PINNED_TOOLCHAIN_BIN:$PATH"
+export TSDM_REPLAY_CANDIDATE TSDM_REPLAY_EVIDENCE
+npm ci --offline
 npm run build
-root=/Users/benson/Documents/code/tsdm-ui/evidence/runs/task-canvas-126/134
-cmp dist/tsdm-ui.user.js "$root/candidate-fixed/tsdm-ui.user.js"
+cmp dist/tsdm-ui.user.js "$TSDM_REPLAY_CANDIDATE/tsdm-ui.user.js"
 for channel in msedge chrome; do
-  /bin/bash scripts/replay-qualification-134.sh "$channel" core
-  /bin/bash scripts/replay-qualification-134.sh "$channel" effects
-  /bin/bash scripts/replay-qualification-134.sh "$channel" loopback
-  /bin/bash scripts/replay-qualification-134.sh "$channel" adjunct
-  /bin/bash scripts/replay-qualification-134.sh "$channel" timers
+  for lane in core effects loopback adjunct timers; do
+    /bin/bash "$REPLAY_SCRIPT" "$channel" "$lane"
+  done
 done
 ```
+
+This writes new `replay-*` packages; it does not update `fixed-*` evidence.
+The baseline checkout for reproducing the table is `1d05aa3` (whose built
+bytes match `candidate-fixed`). For a later review candidate, use its exact
+commit and archive; the core selector also picks up its `REVIEW126` tests.
 
 The command above is for recreating the candidate in a clean checkout; the
 qualification built it once using Node `24.22.0` and npm `11.21.1`.
@@ -67,8 +77,12 @@ The one-case timer repeat selects `TSDM_134_TIMER_GREP='J78\.private-real-timer:
 Taken together, all five timer behaviors are observed per channel on the
 same candidate, not five passes from either first run. The standalone
 repeat records the project channel, not an independently annotated
-version. Core, adjunct and original timer browser runs completed before the
-collection wrapper failed when edited in flight. Their exact commands,
+version. That is a gap in these historical receipts, which are not rewritten.
+The verifier at `1d05aa3` reproduces their original verification. The hardened
+verifier rejects an observed cadence without its own browser-version annotation;
+new candidate runs supply it directly. Core, adjunct and original timer browser
+runs completed before the collection wrapper failed when edited in flight. Their
+exact commands,
 Playwright results and checksummed receipts are retained; `wrapper-recovery.txt`
 records the separate collection failure and manual verification. The
 final `handoff-fixed/` contains the cross-package verifier output and
@@ -195,8 +209,9 @@ skipped**. Do not add those results to the new candidate's counts.
 - [x] Verifiable commands, source and candidate identity, both browser
       channels, screenshots, accessibility names/focus, geometry and exact
       HTTP ledgers; package integrity and historical dispositions verified.
-- [x] Separate coordinator-owned installation history for the earlier
-      executable only; physical IME, AT and deferred release checks not claimed.
+- [x] Separate coordinator-owned installed smoke receipts scoped by digest;
+      the affected installed workflow, physical IME, AT and release
+      qualification are not claimed.
 
 ## Installed and physical scope
 
@@ -204,14 +219,23 @@ The coordinator-owned receipt `installed-smoke/receipt.md` applies **only**
 to the original **2,605,131-byte** executable in `candidate/`, not the
 new digest. Its manifest and identity were verified for that earlier
 candidate. Official Editors MCP read back every byte of the exact-named
-script in Edge **Profile 1** and Chrome **agent-test**. The reported smoke
+script in the coordinator's Edge and Chrome test profiles. The reported smoke
 covered passive Messages/Back, keyboard focus return, 44 CSS px controls,
 desktop widths 1189×587 and 1027×480, and both browsers at 768×700 including
 six More choices and a public Board New thread affordance. Both managers
 reported BETA; Chrome was restored to disabled after the smoke. No live
 private read, Search or submission occurred; no complete installed HTTP
 ledger was taken. No named profile was opened or changed for this
-continuation. The new digest is **not installed-qualified by this report**.
+continuation.
+
+The separate coordinator-owned `installed-fixed` receipt covers only the
+corrected #134 digest `d6c96516372e48916e7d951e411ea2bd73f5e88cb3653aa240019f62cd9e6060`.
+It records byte readback in both managers and bounded 960/768 CSS px
+checks for navigation, focus return and passive Messages/Back. It is not
+an affected-workflow qualification or evidence for the later #126 review-fixes
+bytes. Under ADR0002, the affected full installed workflow in Edge and
+Chrome remains **open** on the review candidate; the synthetic follow-up
+does not replace it. This development report is not a tagged release.
 
 No native IME, physical device or OS keyboard/cutout test, screen reader
 speech/AT, Windows #39, actual manager update #47 or release qualification

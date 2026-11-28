@@ -49,7 +49,9 @@ const favoriteList = (kind: "forum" | "thread") => {
       : [972, 72, savedThread, "Saved Thread Seventy-two"];
   return `<div id="ct"><form id="delform"><ul id="favorite_ul"><li id="fav_${record}"><input type="checkbox" name="favorite[]" value="${record}" vid="${id}"><a href="${target}">${label}</a><span class="xg1">2026-10-22 12:00</span></li></ul></form></div>`;
 };
-const peerList = `<div id="ct"><ul class="tb"><li class="a"><a href="${messages}&filter=privatepm">私人消息</a></li></ul><div class="pml">${[9, 10].map((id, index) => `<dl id="pmlist_${81 + index}"><dd class="avt"><a href="home.php?mod=space&uid=${id}">Avatar</a></dd><dd class="pm_c"><a href="home.php?mod=space&uid=${id}">${id === 9 ? names.nine : names.ten}</a><br>${`Peer preview ${id}. `.repeat(280)}<br><span class="xg1"><span title="2026-11-04 17:00">now</span></span><a id="pmlist_${81 + index}_a" href="${peer(id)}#last">回复</a></dd></dl>`).join("")}</div></div>`;
+const peers = (ids: number[]) =>
+  `<div id="ct"><ul class="tb"><li class="a"><a href="${messages}&filter=privatepm">私人消息</a></li></ul><div class="pml">${ids.map((id, index) => `<dl id="pmlist_${81 + index}"><dd class="avt"><a href="home.php?mod=space&uid=${id}">Avatar</a></dd><dd class="pm_c"><a href="home.php?mod=space&uid=${id}">${id === 9 ? names.nine : id === 10 ? names.ten : `Fixture Peer ${id}`}</a><br>${`Peer preview ${id}. `.repeat(280)}<br><span class="xg1"><span title="2026-11-04 17:00">now</span></span><a id="pmlist_${81 + index}_a" href="${peer(id)}#last">回复</a></dd></dl>`).join("")}</div></div>`;
+const peerList = peers([9, 10]);
 const history = (id: number, name: string) =>
   `<div id="ct"><div class="bm bw0"><div class="tbmu pml"><div class="xw1">共有 <span id="membernum">1</span> 条与 <a href="home.php?mod=space&uid=${id}">${name}</a> 的交谈记录</div></div><div id="pm_ul" class="pml"><a name="last"></a><dl id="pmlist_${id}1"><dd class="avt"><a href="home.php?mod=space&uid=${id}">Avatar</a></dd><dd class="ptm"><a class="xw1" href="home.php?mod=space&uid=${id}">${name}</a><br>${"<p>Complete private history.</p>".repeat(85)}<br><span class="xg1"><span title="2026-11-04 17:00">now</span></span></dd></dl></div></div></div>`;
 const draftList = `<a class="a" href="${drafts}">草稿箱</a><div class="tl"><form id="delform"><table><tbody><tr><th><a href="${forum}?mod=viewthread&tid=82">Exact Forum draft</a></th><td><a href="${board}">Board 5</a></td></tr></tbody></table></form></div>`;
@@ -93,13 +95,13 @@ function authorize(
     response,
   });
 }
-async function mount(page: Page, width = 1440) {
+async function mount(page: Page, width = 1440, initial = board) {
   await page.setViewportSize({ width, height: 900 });
   const fixture: Fixture = {
     expected: [
       {
         method: "GET",
-        url: board,
+        url: initial,
         body: null,
         navigation: true,
         response: "document",
@@ -108,7 +110,13 @@ async function mount(page: Page, width = 1440) {
     ledger: [],
   };
   fixtures.set(page, fixture);
-  authorize(page, board, boardPage(board, "Music discussion"));
+  authorize(
+    page,
+    initial,
+    initial === board
+      ? boardPage(board, "Music discussion")
+      : `<div class="bm bmw fl"><div class="bm_h"><h2>Community</h2></div><table><tr><td><h2><a href="${board}">Music discussion</a></h2></td></tr></table></div>`,
+  );
   await page.context().route("**/*", async (route) => {
     const request = route.request();
     const actual = {
@@ -148,10 +156,14 @@ async function mount(page: Page, width = 1440) {
           },
     );
   });
-  await page.goto(board);
+  await page.goto(initial);
   await page.addScriptTag({
     content: readFileSync("dist/tsdm-ui.user.js", "utf8"),
   });
+  if (initial !== board) {
+    await expect(link(page, "Music discussion")).toBeVisible();
+    return;
+  }
   await expect(heading(page, "Music discussion")).toBeVisible();
   authorize(page, `${thread}&page=1`, postPage(publicTitle, 101));
   await link(page, "Board subject 1").click();
@@ -546,6 +558,92 @@ test("CANVAS128.peers: re-enter Messages at the list and restore only the delibe
   await expect(refresh).toBeVisible();
   await expect(page.locator(".private-reading-pane")).toBeHidden();
   expect(count(page)).toBe(requests + 1);
+});
+
+test("REVIEW126.threads: exact Search detail without retained Board has a history-restorable Threads chooser", async ({
+  page,
+}, info) => {
+  await mount(page, 390, forum);
+  authorize(page, `${search}&adv=yes`, searchForm);
+  await section(page, "Search");
+  await page.getByLabel("Keywords", { exact: true }).fill("autumn");
+  authorize(page, `${search}&adv=yes`, searchForm);
+  authorize(
+    page,
+    search,
+    searchResults,
+    "formhash=SYNTHETIC&searchsubmit=yes&seltableid=0&srchtxt=autumn&srchuname=",
+  );
+  await button(page, "Search").click();
+  authorize(page, searchTarget, postPage("Exact Search result", 201));
+  await link(page, "Autumn exact result").click();
+  const post = page.locator("#pid202");
+  await expect(post).toBeFocused();
+  const chooser = page.getByRole("region", { name: "Thread results" });
+  const threads = button(page, "Threads");
+  const requests = count(page);
+  await threads.press("Enter");
+  await expect.soft(chooser).toBeInViewport({ timeout: 1000 });
+  await expect.soft(post).toBeHidden();
+  await sample(page, info, "threads-chooser");
+
+  await section(page, "Messages");
+  const load = button(page, "Load messages");
+  await expect(load).toBeVisible();
+  await page.goBack();
+  await expect.soft(chooser).toBeInViewport({ timeout: 1000 });
+  await expect.soft(threads).toHaveAttribute("aria-current", "page", {
+    timeout: 1000,
+  });
+  await expect.soft(post).toBeHidden({ timeout: 1000 });
+  await sample(page, info, "threads-after-back");
+  await page.goForward();
+  await expect(load).toBeVisible();
+  await page.goBack();
+  await page.goBack();
+  await expect(post).toBeFocused();
+  expect(count(page)).toBe(requests);
+  expect(fixtures.get(page)!.expected).toEqual([]);
+});
+
+test("REVIEW126.peers: Messages restores the deep selected Peer visibly and without replay", async ({
+  page,
+}, info) => {
+  await mount(page, 390);
+  await section(page, "Messages");
+  authorize(
+    page,
+    messages,
+    peers([9, ...Array.from({ length: 24 }, (_, index) => index + 11), 10]),
+  );
+  await button(page, "Load messages").click();
+  const ten = link(page, `Read private conversation with ${names.ten}`);
+  await ten.scrollIntoViewIfNeeded();
+  await expect(ten).toBeInViewport();
+  expect(
+    await page.locator(".messages-pane").evaluate((node) => node.scrollTop),
+  ).toBeGreaterThan(500);
+  authorize(page, peer(10), history(10, names.ten));
+  await ten.press("Enter");
+  const message = page.locator("#pmlist_101");
+  await expect(message).toBeVisible();
+  const requests = count(page);
+  await section(page, "Saved");
+  await expect(button(page, "Load saved threads")).toBeVisible();
+  await page.goBack();
+  await expect(message).toBeFocused();
+  await section(page, "Messages");
+  await expect(ten).toHaveAttribute("aria-current", "true");
+  await expect.soft(ten).toBeFocused({ timeout: 1000 });
+  await expect.soft(ten).toBeInViewport({ ratio: 1, timeout: 1000 });
+  await sample(page, info, "selected-peer-return");
+  await page.goBack();
+  await expect(message).toBeFocused();
+  await page.goForward();
+  await expect.soft(ten).toBeFocused({ timeout: 1000 });
+  await expect.soft(ten).toBeInViewport({ ratio: 1, timeout: 1000 });
+  expect(count(page)).toBe(requests);
+  expect(fixtures.get(page)!.expected).toEqual([]);
 });
 
 test("CANVAS128.drafts: deliberate Load and exact Forum draft resume do not send or publish", async ({

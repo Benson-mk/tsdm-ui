@@ -17,7 +17,11 @@ export function createBoardChecks(
     busy(): boolean;
     owned(): boolean;
     observe(account: Account): void;
-    reveal(result: BoardResult, apply: () => void): void;
+    reveal(
+      result: BoardResult,
+      apply: () => void,
+      resetResults?: boolean,
+    ): void;
   },
 ) {
   const state = shallowRef({
@@ -74,9 +78,21 @@ export function createBoardChecks(
       )?.url ?? null
     );
   }
-  async function check(automatic = false) {
+  function canRefresh() {
+    return (
+      !!original &&
+      original.account.kind !== "unknown" &&
+      !pending &&
+      !options.busy() &&
+      !options.owned() &&
+      state.value.retryMinutes === 0
+    );
+  }
+  async function check(mode: "manual" | "automatic" | "refresh" = "manual") {
+    const refresh = mode === "refresh";
     const prior = original,
-      url = target();
+      url =
+        refresh && canRefresh() ? prior?.board.url : refresh ? null : target();
     if (
       !prior ||
       !url ||
@@ -91,7 +107,11 @@ export function createBoardChecks(
     state.value = { ...state.value, checking: true, failure: null };
     const result = await client.readPage(url, { fresh: true });
     pending = false;
-    if (current !== epoch || options.busy() || (automatic && !visible)) {
+    if (
+      current !== epoch ||
+      options.busy() ||
+      (mode === "automatic" && !visible)
+    ) {
       if (current === epoch) state.value = { ...state.value, checking: false };
       return;
     }
@@ -105,7 +125,7 @@ export function createBoardChecks(
       result.kind !== "board" ||
       actor(prior.account) !== actor(result.account) ||
       context(result.board.url) !== context(prior.board.url) ||
-      result.board.pages.current !== "1"
+      result.board.pages.current !== (refresh ? prior.board.pages.current : "1")
     ) {
       failures++;
       retryAfter = Date.now() + Math.min(30, 2 ** failures) * 60_000;
@@ -120,11 +140,17 @@ export function createBoardChecks(
                 account: result.account,
                 generation: result.generation,
                 sourceURL: url,
-                message:
-                  "The returned check did not match this board, account, filter, order or first page.",
+                message: refresh
+                  ? "The returned refresh did not match this board, account, filter, order or requested page."
+                  : "The returned check did not match this board, account, filter, order or first page.",
               }
             : result,
       };
+      return;
+    }
+    if (refresh) {
+      state.value = { ...state.value, checking: false };
+      options.reveal(result, () => activate(result), false);
       return;
     }
     failures = 0;
@@ -218,18 +244,20 @@ export function createBoardChecks(
       return;
     if (now >= nextCheck) {
       nextCheck = now + cadence;
-      void check(true);
+      void check("automatic");
     }
   }
   return {
     state: readonly(state),
     activate,
     check,
+    refresh: () => check("refresh"),
     reveal,
     tick,
     setAutomatic,
     observeAccount,
     canCheck: () => !!target(),
+    canRefresh,
     busy: () => pending,
     cancelPending: () => {
       epoch++;

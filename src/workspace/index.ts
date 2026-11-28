@@ -36,6 +36,7 @@ import type {
 export interface WorkspaceState {
   replyRecovery: import("../workspace/reply-recovery").ReplyRecovery | null;
   section: Section;
+  threadsDestination: boolean;
   loading: boolean;
   result: ReadResult | null;
   reading: Extract<ReadResult, { kind: "thread" }> | null;
@@ -209,6 +210,7 @@ export function createWorkspace(
   );
   const state = shallowRef<WorkspaceState>({
     section: "boards",
+    threadsDestination: false,
     loading: false,
     result: null,
     reading: null,
@@ -511,17 +513,17 @@ export function createWorkspace(
       observeAccount(account);
       writing.observe(account);
     },
-    reveal: (result, apply) => {
+    reveal: (result, apply, resetResults = true) => {
       const prior = visibleBoard();
       const show = () => {
         if (!prior || visibleBoard() !== prior) return;
-        const readingPosition = view?.captureReading();
+        const readingPosition = resetResults ? view?.captureReading() : null;
         apply();
         for (const entry of Object.values(record.entries)) {
           if (entry.result === prior) {
             entry.result = result;
             entry.destination = result.board.url;
-            if (entry.position)
+            if (resetResults && entry.position)
               entry.position = { ...entry.position, resultsScrollTop: 0 };
           }
         }
@@ -819,7 +821,8 @@ export function createWorkspace(
     }
     return saved;
   }
-  function originContext(entry: NavigationEntry): ReadResult | null {
+  const threadsDestinations = new WeakSet<NavigationEntry>();
+  function originEntry(entry: NavigationEntry) {
     const visited = new Set<string>();
     let key = entry.originKey;
     while (key && !visited.has(key)) {
@@ -829,10 +832,13 @@ export function createWorkspace(
       if (
         !["thread", "private-conversation"].includes(origin.result?.kind ?? "")
       )
-        return origin.result;
+        return origin;
       key = origin.originKey;
     }
     return null;
+  }
+  function originContext(entry: NavigationEntry) {
+    return originEntry(entry)?.result ?? null;
   }
   function sectionFor(entry: NavigationEntry): Section {
     if (entry.section) return entry.section;
@@ -908,6 +914,7 @@ export function createWorkspace(
     state.value = {
       ...state.value,
       section: sectionFor(entry),
+      threadsDestination: threadsDestinations.has(entry),
       key: entry.key,
       destination: entry.destination,
       result: mismatch ? null : entry.result,
@@ -919,6 +926,7 @@ export function createWorkspace(
       missing:
         mismatch ||
         (!entry.result &&
+          !threadsDestinations.has(entry) &&
           (!entry.section ||
             entry.section === "boards" ||
             routeFor(entry.destination)?.kind === "notices")),
@@ -1647,15 +1655,22 @@ export function createWorkspace(
     clearDownload();
     ++sequence;
     capture();
+    const action = writing.state.value.context?.action;
+    if (
+      writing.state.value.visible &&
+      (action === "new-thread" || action === "edit-post")
+    )
+      writing.hide();
     view?.dismissForHistory();
     const entry = key ? entryFor(key) : null;
     if (entry) {
       show(entry, true);
-      void reconstructReading(entry);
+      if (!threadsDestinations.has(entry)) void reconstructReading(entry);
     } else
       state.value = {
         ...state.value,
         section: "boards",
+        threadsDestination: false,
         key: key ?? "",
         loading: false,
         result: null,
@@ -1934,6 +1949,10 @@ export function createWorkspace(
     capture();
     await read(entry);
   }
+  function refreshBoard() {
+    if (state.value.result?.kind === "board") return refresh();
+    return boardChecks.refresh();
+  }
   function openSection(section: Section): void | Promise<void> {
     if (
       writing.deferViewChange(() => {
@@ -1982,7 +2001,9 @@ export function createWorkspace(
         state.value.selection;
       if (entry.position)
         entry.position.resultsScrollTop =
-          previous?.position?.resultsScrollTop ?? 0;
+          previous?.position?.resultsScrollTop ??
+          (previous && originEntry(previous)?.position?.resultsScrollTop) ??
+          0;
     }
     host.push(entry.key);
     show(entry, returningToPeers && entry.result?.kind === "messages");
@@ -1991,30 +2012,50 @@ export function createWorkspace(
   function openRetainedBoardResults() {
     if (writing.deferViewChange(openRetainedBoardResults)) return;
     const current = entryFor(state.value.key);
+    if (
+      !current ||
+      threadsDestinations.has(current) ||
+      (state.value.section === "boards" &&
+        current.result?.kind === "board" &&
+        !state.value.reading &&
+        !state.value.privateReading)
+    )
+      return;
     const visited = new Set<string>();
-    let retained = current;
+    let retained: NavigationEntry | undefined = current;
     while (retained && !visited.has(retained.key)) {
       visited.add(retained.key);
       if (
         retained.result?.kind === "board" &&
         (knownAccount === null || retained.account === knownAccount)
-      ) {
-        clearDownload();
-        ++sequence;
-        capture();
-        const entry = newEntry(retained.destination, current?.key ?? null);
-        entry.section = "boards";
-        entry.result = retained.result;
-        entry.account = retained.account;
-        entry.position = retained.position;
-        entry.selection = retained.selection;
-        host.push(entry.key);
-        show(entry, true);
-        void persist();
-        return;
-      }
+      )
+        break;
       retained = retained.originKey ? entryFor(retained.originKey) : undefined;
     }
+    clearDownload();
+    ++sequence;
+    capture();
+    const board =
+      retained?.result?.kind === "board" &&
+      (knownAccount === null || retained.account === knownAccount)
+        ? retained
+        : undefined;
+    const entry = newEntry(
+      board?.destination ?? `${new URL(destination).origin}/forum.php`,
+      current.key,
+    );
+    entry.section = "boards";
+    if (board) {
+      entry.result = board.result;
+      entry.account = board.account;
+      entry.position = board.position;
+      entry.selection = board.selection;
+    }
+    if (writing.state.value.visible) writing.hide();
+    threadsDestinations.add(entry);
+    host.push(entry.key);
+    show(entry, true);
+    void persist();
   }
   return {
     report: readonly(report),
@@ -2127,6 +2168,7 @@ export function createWorkspace(
     openRetainedBoardResults,
     jumpLatest,
     refresh,
+    refreshBoard,
     updateAnchor,
     back: () => {
       if (!writing.deferViewChange(() => host.back())) host.back();

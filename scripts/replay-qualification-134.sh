@@ -2,20 +2,20 @@
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
-export PATH=/Users/benson/Documents/code/tsdm-ui/evidence/runs/38-edge-20261101/toolchain/node_modules/.bin:$PATH
 export TSDM_E2E_CHANNEL="${1:?specify msedge or chrome}"
 case "$TSDM_E2E_CHANNEL" in msedge|chrome) ;; *) exit 2 ;; esac
 lane="${2:?specify core, effects, loopback, adjunct, or timers}"
-root=${TSDM_134_EVIDENCE:-/Users/benson/Documents/code/tsdm-ui/evidence/runs/task-canvas-126/134}
-candidate="$root/candidate-fixed/tsdm-ui.user.js"
+archive="$(cd "${TSDM_REPLAY_CANDIDATE:?select the directory containing the archived userscript and SHA256SUMS}" && pwd -P)"
+root="$(cd "${TSDM_REPLAY_EVIDENCE:?select a separate evidence output directory}" && pwd -P)"
+candidate="$archive/tsdm-ui.user.js"
 [[ "$(node --version)" == v24.22.0 && "$(npm --version)" == 11.21.1 ]]
-(cd "$root/candidate-fixed" && shasum -a 256 -c SHA256SUMS)
+(cd "$archive" && shasum -a 256 -c SHA256SUMS)
 cmp dist/tsdm-ui.user.js "$candidate"
 
 case "$lane" in
   core)
     files=(tests/e2e/{persistent-destinations,task-canvas,board-reader-controls,post-actions,reader-activity,public-writing-canvas,private-writing,navigation-history,responsive-navigation,palette-boundaries,replies}.spec.ts)
-    select='NAV127\.|CANVAS128\.|CONTROLS129\.|POST130\.|READER131\.|CANVAS132\.|DOCK133\.|J124\.(combined|document-history|cold-latest-history)|IM66\.appearance-|UI91\.dark-forced:|J77\.private-(send|composition):|J4\.reply-send-'
+    select='REVIEW126\.|NAV127\.|CANVAS128\.|CONTROLS129\.|POST130\.|READER131\.|CANVAS132\.|DOCK133\.|J124\.(combined|document-history|cold-latest-history)|IM66\.appearance-|UI91\.dark-forced:|J77\.private-(send|composition):|J4\.reply-send-'
     options=(--grep "$select" --grep-invert 'real-timer' --workers=1 --timeout=35000)
     ;;
   effects)
@@ -39,14 +39,15 @@ case "$lane" in
   *) exit 2 ;;
 esac
 
-destination="$(mktemp -d "$root/fixed-$lane-$TSDM_E2E_CHANNEL.XXXXXX")"
+destination="$(mktemp -d "$root/replay-$lane-$TSDM_E2E_CHANNEL.XXXXXX")"
 printf '%s\n' "$destination"
 {
-  printf 'cd %q\n' "$PWD"
-  printf 'export PATH=%q\n' "$PATH"
+  printf '#!/bin/bash\nset -euo pipefail\n'
+  printf 'result_dir="$(cd "$(dirname "$0")" && pwd -P)"\n'
+  printf 'cd "$(git rev-parse --show-toplevel)"\n'
   printf 'export TSDM_E2E_CHANNEL=%q\n' "$TSDM_E2E_CHANNEL"
-  printf '%q ' npm run test:e2e -- "${files[@]}" "${options[@]}" --retries=0 --output="$destination/playwright-results"
-  printf '\n'
+  printf '%q ' npm run test:e2e -- "${files[@]}" "${options[@]}" --retries=0
+  printf '%s\n' '--output="$result_dir/playwright-results"'
 } > "$destination/command.sh"
 result=0
 /bin/bash "$destination/command.sh" > "$destination/playwright.log" 2>&1 || result=$?

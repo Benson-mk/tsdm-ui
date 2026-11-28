@@ -72,6 +72,20 @@ for (const name of packages) {
   let checkedStrict = 0;
   for (const entry of receipt.cases) {
     counts[entry.status] = (counts[entry.status] ?? 0) + 1;
+    if (
+      entry.status === "passed" &&
+      entry.name.startsWith("J78.private-real-timer:")
+    ) {
+      assert.ok(
+        entry.annotations.some(
+          ({ type, description }) =>
+            type === "browser-version" &&
+            /^\d+(?:\.\d+){3}$/.test(description ?? "") &&
+            receipt.runtime.observedBrowserVersions.includes(description),
+        ),
+        `${name}: observed private cadence must identify its browser version`,
+      );
+    }
     if (lane === "timers") {
       const urn = `${channel}:${entry.name}`;
       timerEvidence.set(

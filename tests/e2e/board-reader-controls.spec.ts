@@ -250,6 +250,61 @@ test.afterEach(async ({ page, browser }, info) => {
   expect(state.expected).toEqual([]);
 });
 
+test("REVIEW126.board-refresh: the qualified retained Board refreshes beside the exact Reader and writing", async ({
+  page,
+}, info) => {
+  await mount(page, 1440, filtered, boardPage(true));
+  const pane = boardPane(page);
+  await expect(heading(page, boardTitle)).toBeVisible();
+  allow(page, first, threadPage(1));
+  await link(pane, subject(42)).click();
+  await expect(heading(page, readerTitle)).toBeVisible();
+  allow(
+    page,
+    `${forum}?mod=post&action=newthread&fid=5`,
+    `<div id="pt"><a href="${board}">${boardTitle}</a></div><form id="postform" method="post" action="${forum}?mod=post&action=newthread&fid=5&topicsubmit=yes"><input type="hidden" name="formhash" value="SYNTHETIC"><input type="hidden" name="wysiwyg" value="0"><input name="subject" value="New title"><textarea name="message"></textarea><button type="submit" name="topicsubmit" value="yes">Publish</button></form>`,
+  );
+  await button(pane, "New thread").press("Enter");
+  const editor = page.getByRole("textbox", { name: "Complete source" });
+  await expect(editor).toBeVisible({ timeout: 1500 });
+  await editor.fill("Unsent exact writing 原文");
+  const reader = readerPane(page);
+  await reader.evaluate((node) => {
+    node.scrollTop = 420;
+  });
+  await settle(page);
+  const before = await position(page);
+  const readingTop = await reader.evaluate((node) => node.scrollTop);
+  const refresh = button(
+    pane.getByRole("group", { name: "Board list controls" }),
+    "Refresh",
+  );
+  await expect(refresh).toBeVisible({ timeout: 1000 });
+  await geometry(page, "retained Board refresh", { refresh }, true);
+  await capture(
+    page,
+    info,
+    "retained-board-before-refresh",
+    page.locator(".workspace"),
+  );
+  allow(page, filtered, boardPage(true, true));
+  await refresh.press("Enter");
+  await expect(link(pane, subject(99))).toBeVisible();
+  await expect(heading(page, readerTitle)).toBeVisible();
+  await expect(editor).toHaveValue("Unsent exact writing 原文");
+  expect(await reader.evaluate((node) => node.scrollTop)).toBe(readingTop);
+  expect(await position(page)).toEqual({
+    ...before,
+    requests: before.requests + 1,
+  });
+  await page.goBack();
+  await expect(link(pane, subject(99))).toBeVisible();
+  await page.goForward();
+  await expect(heading(page, readerTitle)).toBeVisible();
+  await expect(link(pane, subject(99))).toBeVisible();
+  expect(ledger(page)).toHaveLength(before.requests + 1);
+});
+
 for (const width of [390, 1440]) {
   test(`CONTROLS129.board-${width}: Board actions stay above deeply scrolled results`, async ({
     page,

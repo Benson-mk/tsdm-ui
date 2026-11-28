@@ -10,6 +10,7 @@ import { chooseAttachments } from "./editor-controls";
 import { openSettings, closeSettingsToWorkspace } from "./navigation-ui";
 
 const origin = "https://www.tsdm39.com";
+const directory = `${origin}/forum.php`;
 const board = `${origin}/forum.php?mod=forumdisplay&fid=5`;
 const newThread = `${origin}/forum.php?mod=post&action=newthread&fid=5`;
 const draftList = `${origin}/home.php?mod=space&do=thread&view=me&type=thread&filter=save`;
@@ -66,16 +67,22 @@ function allowDraftRead(page: Page) {
   allow(page, draftThread, draftThreadBody);
   allow(page, draftEdit, form(true));
 }
-async function open(page: Page) {
+async function open(page: Page, fromDirectory = false) {
   const fixture: Fixture = { queue: [], observed: [] };
   fixtures.set(page, fixture);
   allow(
     page,
-    board,
+    fromDirectory ? directory : board,
     `<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body><script src="${script}"></script></body></html>`,
     true,
   );
   allow(page, script, readFileSync("dist/tsdm-ui.user.js", "utf8"));
+  if (fromDirectory)
+    allow(
+      page,
+      `${directory}?tsdmapp=json`,
+      `${member}<div class="bm bmw fl"><div class="bm_h"><h2>Community</h2></div><table><tr><td><h2><a href="${board}">${boardLabel}</a></h2></td></tr></table></div>`,
+    );
   allow(
     page,
     responseURL(board),
@@ -104,7 +111,9 @@ async function open(page: Page) {
         actual.url === script ? "text/javascript" : "text/html; charset=utf-8",
     });
   });
-  await page.goto(board);
+  await page.goto(fromDirectory ? directory : board);
+  if (fromDirectory)
+    await page.getByRole("link", { name: boardLabel, exact: true }).click();
   await expect(button(page, "New thread")).toBeVisible();
 }
 
@@ -246,6 +255,59 @@ async function viewportOverride(page: Page) {
     });
   });
 }
+
+test("REVIEW126.writer-history: Back and Forward restore the destination before deliberate return to exact writing", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 768 });
+  await open(page, true);
+  allow(page, responseURL(newThread), form());
+  await button(page, "New thread").press("Enter");
+  await expect(source(page)).toBeFocused();
+  const title = page.getByRole("textbox", { name: "Title", exact: true });
+  const category = page.getByRole("combobox", { name: "Category" });
+  const signature = writer(page).getByRole("checkbox", { name: "Signature" });
+  await title.fill("Original title 原文");
+  await category.selectOption("3");
+  await source(page).fill(newSource);
+  await signature.uncheck();
+  await chooseAttachments(page, {
+    name: "retained-intent.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Locally selected only"),
+  });
+  await sample(page, info, "writing-before-back");
+  const directoryOverview = page.getByRole("region", {
+    name: "Boards overview",
+  });
+  const list = page.getByRole("region", { name: "Thread results" });
+  await page.goBack();
+  await expect.soft(directoryOverview).toBeInViewport({ timeout: 1000 });
+  await expect.soft(source(page)).toBeHidden({ timeout: 1000 });
+  await info.attach("directory-after-back.png", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  await page.goForward();
+  await expect.soft(list).toBeInViewport({ timeout: 1000 });
+  await expect.soft(source(page)).toBeHidden({ timeout: 1000 });
+  const resume = button(page, "Return to writing");
+  await expect.soft(resume).toBeVisible({ timeout: 1000 });
+  if (await resume.isVisible()) await resume.press("Enter");
+  await expect(source(page)).toHaveValue(newSource);
+  await expect(title).toHaveValue("Original title 原文");
+  await expect(category).toHaveValue("3");
+  await expect(signature).not.toBeChecked();
+  await expect(
+    writer(page)
+      .getByText(/retained-intent\.txt/)
+      .first(),
+  ).toBeVisible();
+  await expect(
+    writer(page).getByRole("group", { name: "Writing destination" }),
+  ).toContainText("Board 5");
+  await sample(page, info, "writing-deliberately-resumed");
+});
 
 for (const width of [390, 768]) {
   test(`CANVAS132.new-${width}: initial and parked New thread have a full fields canvas and effect-free return`, async ({

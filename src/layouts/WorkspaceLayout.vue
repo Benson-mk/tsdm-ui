@@ -108,9 +108,10 @@ const paneWidth = ref(window.innerWidth);
 const boardsDocked = computed(() => paneWidth.value >= 960);
 const threadsDocked = computed(() => paneWidth.value >= 768);
 const narrowBrowsing = ref(false);
-const primaryThreadsKey = ref<string | null>(null);
 const primaryThreadsList = computed(
-  () => !boardsDocked.value && primaryThreadsKey.value === state.value.key,
+  () =>
+    state.value.threadsDestination &&
+    (!boardsDocked.value || state.value.result === null),
 );
 const directorySelected = computed(
   () =>
@@ -404,9 +405,7 @@ function closeDrawer() {
 function togglePane(pane: DrawerPane) {
   const change = () => {
     if (pane === "threads" && primaryThreadsList.value) {
-      primaryThreadsKey.value = null;
-      narrowBrowsing.value = false;
-      void nextTick().then(restorePaneScroll);
+      props.workspace.back();
       return;
     }
     if (pane === "threads" && !threadsDocked.value) {
@@ -610,7 +609,6 @@ const sectionInfo = computed(() => {
 });
 function selectSection(section: Section) {
   const change = () => {
-    primaryThreadsKey.value = null;
     if (destinationsOpen.value) changeDestinations(false);
     if (section === "boards") {
       if (state.value.result?.kind === "directory") {
@@ -633,9 +631,7 @@ function selectPrimaryThreads() {
   const change = () => {
     rememberBrowsingReader();
     rememberPaneScroll();
-    if (!boardResultsAvailable.value)
-      props.workspace.openRetainedBoardResults();
-    primaryThreadsKey.value = state.value.key;
+    props.workspace.openRetainedBoardResults();
     canvasWritingKey.value = null;
     revealResults();
     void nextTick().then(restorePaneScroll);
@@ -2516,9 +2512,14 @@ onMounted(() => {
       }
     },
     capture: () => {
-      const position = capturePane(pane());
+      const position: ViewPosition = capturePane(pane());
       const navigation = navigationPane();
       const results = resultsPane();
+      if (
+        results?.classList.contains("messages-pane") &&
+        !results.getClientRects().length
+      )
+        delete position.resultsScrollTop;
       const top = results ? visiblePaneTop(results) : 0;
       const row =
         results?.classList.contains("board-thread-list") &&
@@ -2704,8 +2705,15 @@ onMounted(() => {
         : personalCanvas.value && container !== reader
           ? (selected ?? node)
           : (requested ?? node ?? selected);
-      if (!writing.value.visible && !writing.value.composing)
+      if (!writing.value.visible && !writing.value.composing) {
+        if (selected && container?.classList.contains("messages-pane")) {
+          const bounds = selected.getBoundingClientRect();
+          const viewport = container.getBoundingClientRect();
+          if (bounds.top < viewport.top || bounds.bottom > viewport.bottom)
+            selected.scrollIntoView({ block: "nearest" });
+        }
         focusTarget?.focus({ preventScroll: true });
+      }
       if (container && (node || requested))
         followPendingReadingImages(
           container,
@@ -3089,6 +3097,7 @@ function boardIdFrom(url: string) {
             v-else-if="
               state.result?.kind !== 'directory' &&
               state.result?.kind !== 'board' &&
+              !state.threadsDestination &&
               (state.section === 'boards' || state.section === 'search')
             "
             @click="workspace.refresh()"
@@ -3903,8 +3912,13 @@ function boardIdFrom(url: string) {
               >
             </button>
             <button
-              v-if="state.result?.kind === 'board'"
-              @click="workspace.refresh()"
+              :disabled="
+                state.loading ||
+                boardChecks.checking ||
+                (state.result?.kind !== 'board' &&
+                  !workspace.boardChecks.canRefresh())
+              "
+              @click="workspace.refreshBoard()"
             >
               {{ text.refresh }}
             </button>

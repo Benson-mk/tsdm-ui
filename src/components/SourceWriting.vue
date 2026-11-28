@@ -413,6 +413,17 @@ function requestSend(event: MouseEvent) {
   if (event.detail > 1) return;
   void props.workspace.writing.sendReply();
 }
+function reviewFocusGuard() {
+  const root = writer.value?.getRootNode();
+  if (!(root instanceof ShadowRoot)) return () => false;
+  const activation = root.activeElement;
+  const document = root.ownerDocument;
+  return () =>
+    document.hasFocus() &&
+    (root.activeElement
+      ? root.activeElement === activation
+      : document.activeElement === document.body);
+}
 function requestReview(refresh = false) {
   if (
     state.value.preparing ||
@@ -422,17 +433,11 @@ function requestReview(refresh = false) {
   )
     return;
   if (ownerState.value.context?.action === "private-message") {
-    const root = writer.value?.getRootNode();
-    const activation = root instanceof ShadowRoot ? root.activeElement : null;
+    const canFocus = reviewFocusGuard();
     void props.workspace.writing.reviewPublication().then(async () => {
       await nextTick();
       if (!ownerState.value.visible || !ownerState.value.privateReview) return;
-      if (
-        root instanceof ShadowRoot &&
-        root.activeElement &&
-        root.activeElement !== activation
-      )
-        return;
+      if (!canFocus()) return;
       privateContent.value?.focusReview();
     });
     return;
@@ -442,18 +447,12 @@ function requestReview(refresh = false) {
     void props.workspace.writing.reviewPublication();
     return;
   }
-  const root = reviewActions.value?.getRootNode();
-  const activation = root instanceof ShadowRoot ? root.activeElement : null;
+  const canFocus = reviewFocusGuard();
   void props.workspace.writing.reviewPublication().then(async () => {
     await nextTick();
     if (!props.publicCanvas || !state.value.visible || !state.value.publication)
       return;
-    if (
-      root instanceof ShadowRoot &&
-      root.activeElement &&
-      root.activeElement !== activation
-    )
-      return;
+    if (!canFocus()) return;
     reviewActions.value
       ?.querySelector<HTMLElement>(".prepared-review")
       ?.focus();

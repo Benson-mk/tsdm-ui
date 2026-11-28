@@ -38,7 +38,7 @@ type Exchange = {
   navigation: boolean;
 };
 type StrictFixture = {
-  expected: (Exchange & { abort?: boolean })[];
+  expected: (Exchange & { abort?: boolean; hold?: Promise<void> })[];
   observed: (Exchange & { allowed: boolean; abort?: boolean })[];
 };
 const strictFixtures = new WeakMap<Page, StrictFixture>();
@@ -56,13 +56,19 @@ function expectPrivateArrival(page: Page, info: TestInfo) {
   allowRead(page, conversationURL);
 }
 
-function allowRead(page: Page, url: string, abort = false) {
+function allowRead(
+  page: Page,
+  url: string,
+  abort = false,
+  hold?: Promise<void>,
+) {
   strictFixtures.get(page)!.expected.push({
     url: `${url}&tsdmapp=json`,
     method: "GET",
     body: null,
     navigation: false,
     abort,
+    ...(hold ? { hold } : {}),
   });
 }
 function history(state: Server) {
@@ -114,6 +120,7 @@ async function open(
       if (!allowed) return route.abort();
       strict.expected.shift();
       if (next.abort) return route.abort("connectionfailed");
+      if (next.hold) await next.hold;
     }
     if (request.url().endsWith("/__private-writing.js"))
       return route.fulfill({ contentType: "text/javascript", body: built });
@@ -371,6 +378,71 @@ async function privateSample(page: Page, info: TestInfo, name: string) {
   });
   return geometry;
 }
+
+for (const leave of [true, false]) {
+  test(`REVIEW126.review-focus-${leave ? "departed" : "trigger"}: delayed review distinguishes host focus from removed trigger`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width: 390, height: 740 });
+    const server = await enterSelectedPeer(page, info);
+    allowRead(page, conversationURL);
+    await button(page, "Write private message").press("Enter");
+    await privateEditor(page).fill("Exact review text");
+    await page.evaluate(() => {
+      const target = document.createElement("button");
+      target.textContent = "Host focus target";
+      target.style.cssText = "position:fixed;top:0;left:0;z-index:2147483647";
+      document.documentElement.append(target);
+    });
+    const hostTarget = button(page, "Host focus target");
+    let releaseReview!: () => void;
+    const promise = new Promise<void>((resolve) => (releaseReview = resolve));
+    allowRead(page, conversationURL, false, promise);
+    const activation = button(page, "Review private message");
+    await activation.press("Enter");
+    await expect(activation).toBeDisabled();
+    if (leave) {
+      await hostTarget.click({ timeout: 1500 });
+      await expect(hostTarget).toBeFocused();
+    }
+    releaseReview();
+    const prepared = page.getByRole("region", { name: preparedName });
+    await expect(prepared).toBeVisible();
+    await expect(activation).toHaveCount(0);
+    await privateSample(page, info, "review-focus");
+    await expect(leave ? hostTarget : prepared).toBeFocused({ timeout: 1000 });
+    expect(server.posts).toEqual([]);
+  });
+}
+
+test("REVIEW126.dock-resize: desktop private writing retains bounded manual vertical resizing", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1440, height: 740 });
+  const server = await enterSelectedPeer(page, info);
+  allowRead(page, conversationURL);
+  await button(page, "Write private message").press("Enter");
+  const editor = privateEditor(page);
+  await editor.fill("Unsent to Listener Nine");
+  const before = await privateSample(page, info, "before-resize");
+  const corner = { x: before.editor.right - 5, y: before.editor.bottom - 5 };
+  await page.mouse.move(corner.x, corner.y);
+  await page.mouse.down();
+  await page.mouse.move(corner.x, corner.y + 58, { steps: 10 });
+  await page.mouse.up();
+  const after = await privateSample(page, info, "after-resize");
+  expect(after.editor.height).toBeGreaterThan(before.editor.height + 20);
+  expect(after.editor.width).toBe(before.editor.width);
+  expect(after.stream.height).toBeGreaterThanOrEqual(48);
+  await expect(button(page, "Review private message")).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(editor).toHaveValue("Unsent to Listener Nine");
+  await expect(
+    page.getByRole("region", { name: "Write to Listener Nine" }),
+  ).toBeVisible();
+  expect(server.posts).toEqual([]);
+});
 
 for (const width of [390, 768, 1440]) {
   test(`DOCK133.compose-${width}: selected Peer, exact retained editor and reachable guarded Review`, async ({

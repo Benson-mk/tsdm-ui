@@ -2,6 +2,7 @@ import { openSettings, closeSettingsToWorkspace } from "./navigation-ui";
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { openPrivateHistoryDetails } from "./private-history-controls";
+import { get, observeStrictHTTP } from "./strict-http-observations";
 
 const origin = "https://www.tsdm39.com";
 const conversation = (peer = "9", page?: string) =>
@@ -34,11 +35,13 @@ async function open(
     history(),
   start = `${origin}/forum.php`,
   peerList = peers,
+  strict?: ReturnType<typeof observeStrictHTTP>,
 ) {
   const ledger: { url: string; method: string }[] = [];
   ledgers.set(page, ledger);
   await page.route("**/*", async (route) => {
     const request = route.request();
+    if (strict && !strict.authorize(request)) return route.abort();
     if (request.isNavigationRequest())
       return route.fulfill({
         contentType: "text/html",
@@ -570,9 +573,30 @@ test("J78.private-check-failure: failures preserve history, stop automatic check
 });
 test("J78.private-real-timer: actual120second cadence pauses for a modal and resumes a full interval", async ({
   page,
-}) => {
+  browser,
+}, info) => {
   test.setTimeout(290_000);
-  const ledger = await open(page, () => history("9", completeRows(), "", "2"));
+  info.annotations.push({
+    type: "browser-version",
+    description: browser.version(),
+  });
+  const start = `${origin}/forum.php`;
+  const reads = [
+    `${start}?tsdmapp=json`,
+    `${origin}/home.php?mod=space&do=pm&tsdmapp=json`,
+    `${conversation()}&tsdmapp=json`,
+  ];
+  const strict = observeStrictHTTP([
+    get(start, "document"),
+    ...reads.map((url) => get(url)),
+  ]);
+  const ledger = await open(
+    page,
+    () => history("9", completeRows(), "", "2"),
+    start,
+    peers,
+    strict,
+  );
   await loadPeers(page);
   await choose(page);
   await openPrivateHistoryDetails(page);
@@ -596,6 +620,10 @@ test("J78.private-real-timer: actual120second cadence pauses for a modal and res
   await expect.poll(() => ledger.length, { timeout: 5_000 }).toBe(count + 1);
   expect(Date.now() - resumed).toBeGreaterThanOrEqual(120_000);
   await toggle.uncheck();
+  await strict.verify(info);
+  expect(ledger).toEqual(
+    [...reads, reads[2]].map((url) => ({ method: "GET", url })),
+  );
 });
 
 test("J78.private-current-position: scrolling during a delayed refresh uses the current off-bottom anchor", async ({
