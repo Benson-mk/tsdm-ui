@@ -925,6 +925,11 @@ test("J76.private-redirect-page: contradictory response URL and native current-p
     {
       origin,
       redirect: conversation("9", "3"),
+      documents: [conversation("9", "1")],
+      fetches: [
+        `${conversation("9", "1")}&tsdmapp=json`,
+        `${conversation("9", "3")}&tsdmapp=json`,
+      ],
       readRedirect: (url) =>
         url.searchParams.get("page") === "1"
           ? `${conversation("9", "3")}&tsdmapp=json`

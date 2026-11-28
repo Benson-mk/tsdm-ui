@@ -15,22 +15,30 @@ import {
 } from "./integrated-ux-fixture";
 
 import type { ReplyRow } from "../../src/workspace/reply-recovery";
+import { ordinaryReplyCommand } from "./shared-reply-fixture";
+import { get, observeStrictHTTP } from "./strict-http-observations";
 
 type Fixture = ReturnType<typeof createIntegratedUXFixture>;
 const records = new WeakMap<Page, { state: Fixture; responses: unknown[] }>();
+const strictFixtures = new WeakMap<
+  Page,
+  ReturnType<typeof observeStrictHTTP>
+>();
 const candidate = () =>
   createHash("sha256")
     .update(readFileSync("dist/tsdm-ui.user.js"))
     .digest("hex");
-async function open(page: Page) {
+async function open(page: Page, strict?: ReturnType<typeof observeStrictHTTP>) {
   const built = readFileSync("dist/tsdm-ui.user.js", "utf8"),
     state = createIntegratedUXFixture(),
     responses: unknown[] = [];
   records.set(page, { state, responses });
+  if (strict) strictFixtures.set(page, strict);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.context().route("**/*", async (route) => {
     const request = route.request(),
       url = new URL(request.url());
+    if (strict && !strict.authorize(request)) return route.abort();
     if (url.pathname === "/__integrated-ux.js")
       return route.fulfill({ contentType: "text/javascript", body: built });
     if (request.isNavigationRequest())
@@ -113,6 +121,7 @@ test.afterEach(async ({ page, browser }, info) => {
     contentType: "application/json",
   });
   await capture(page, info, "final");
+  await strictFixtures.get(page)?.verify(info);
 });
 
 for (const width of [1440, 390])
@@ -1392,8 +1401,28 @@ for (const mode of ["visual", "source"] as const)
   for (const modifier of ["Control", "Meta"])
     test(`UX112.owner-toolbar-shortcut-${mode}-${modifier}: plain Enter and Shift Enter remain text while modifier Enter sends once`, async ({
       page,
-    }) => {
-      const state = await open(page);
+    }, info) => {
+      const thread = threadURL("42");
+      const state = await open(
+        page,
+        observeStrictHTTP([
+          get(boardURL, "document"),
+          get(`${origin}/__integrated-ux.js`, "script"),
+          get(`${boardURL}&tsdmapp=json`),
+          get(`${thread}&tsdmapp=json`),
+          get(
+            `${origin}/forum.php?mod=post&action=reply&fid=5&tid=42&tsdmapp=json`,
+          ),
+          get(
+            `${origin}/forum.php?mod=post&action=reply&tid=42&fid=5&tsdmapp=json`,
+          ),
+          get(`${thread}&page=1`),
+          get(
+            `${origin}/forum.php?mod=post&action=edit&fid=5&tid=42&pid=4299&tsdmapp=json`,
+          ),
+          ordinaryReplyCommand("First line\nSecond line\nThird line"),
+        ]),
+      );
       await page.locator('[data-thread-id="42"] .subject').click();
       await page
         .getByRole("button", { name: "Reply to thread", exact: true })
@@ -1434,6 +1463,15 @@ for (const mode of ["visual", "source"] as const)
           exact: true,
         }),
       ).toHaveValue("First line\nSecond line\nThird line");
+      await info.attach("reply-shortcut-ax.txt", {
+        body: await page
+          .getByRole("textbox", {
+            name: "Submitted reply source",
+            exact: true,
+          })
+          .ariaSnapshot(),
+        contentType: "text/plain",
+      });
     });
 
 for (const width of [1440, 390])

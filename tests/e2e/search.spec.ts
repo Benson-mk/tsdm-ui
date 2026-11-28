@@ -143,6 +143,12 @@ test("J3.search-overview: current controls are distinct from deliberate search a
 });
 
 const resultURL = `${origin}/search.php?mod=forum&searchid=581&orderby=views&ascdesc=desc&searchsubmit=yes&kw=autumn`;
+const searchFormRead = `${origin}/search.php?mod=forum&tsdmapp=json`;
+const advancedSearchRead = `${origin}/search.php?mod=forum&adv=yes&tsdmapp=json`;
+const nativeSearchSubmission = {
+  url: searchFormRead,
+  body: "formhash=private-token&searchsubmit=yes&seltableid=0&srchtxt=autumn&srchuname=&srchfrom=0&orderby=lastpost&ascdesc=desc&srchfid%5B%5D=all",
+};
 function results(page = 1) {
   return `${account}<div class="sttl"><h2><em>找到 “autumn” 相关内容 21 个</em></h2><a href="search.php?mod=forum&adv=yes&searchid=581">Advanced search</a></div><div id="threadlist" class="slst mtw"><ul><li class="pbw"><h3 class="xs3"><a href="forum.php?mod=viewthread&tid=42&highlight=autumn">Autumn ${page} listening</a></h3><p class="xg1">5 replies · 80 views</p><p>Complete result excerpt.</p><p><span>2026-10-18</span><span><a href="home.php?mod=space&uid=9">Composer Nine</a></span><span><a href="forum.php?mod=forumdisplay&fid=5">Music discussion</a></span></p></li></ul></div><div class="pg"><strong>${page}</strong><a href="${resultURL}&page=${page === 1 ? 2 : 1}">${page === 1 ? 2 : 1}</a></div>`;
 }
@@ -584,12 +590,27 @@ test("J3.search-redirect: real search POST redirect and exact-post document remo
 }, info) => {
   const searchRequests: { url: string; method: string; body: string }[] = [];
   const exact = `${origin}/forum.php?mod=viewthread&tid=42&page=2#pid202`;
+  const redirect = `${origin}/forum.php?mod=redirect&goto=findpost&ptid=42&pid=202`;
   await withRedirectFixture(
     browser,
     {
       origin,
       redirect: exact,
-      search: { resultURL, requests: searchRequests },
+      documents: [`${origin}/forum.php`, redirect, exact],
+      fetches: [
+        `${origin}/forum.php?tsdmapp=json`,
+        advancedSearchRead,
+        searchFormRead,
+        `${origin}/forum.php?mod=viewthread&tid=42&highlight=autumn&tsdmapp=json`,
+        `${redirect}&tsdmapp=json`,
+        `${exact.split("#")[0]}&tsdmapp=json`,
+        `${resultURL}&page=2&tsdmapp=json`,
+      ],
+      search: {
+        resultURL,
+        submission: nativeSearchSubmission,
+        requests: searchRequests,
+      },
       document: (url) =>
         url.pathname === "/search.php"
           ? url.searchParams.has("searchid")
@@ -1244,7 +1265,18 @@ test("J11.search-native-bootstrap: JSON form UID and real POST redirect to nativ
     {
       origin,
       redirect: `${origin}/forum.php?mod=viewthread&tid=42`,
-      search: { resultURL, requests: searchRequests, formUID: 7 },
+      documents: [`${origin}/forum.php`],
+      fetches: [
+        `${origin}/forum.php?tsdmapp=json`,
+        advancedSearchRead,
+        searchFormRead,
+      ],
+      search: {
+        resultURL,
+        submission: nativeSearchSubmission,
+        requests: searchRequests,
+        formUID: 7,
+      },
       document: (url) =>
         url.pathname !== "/search.php"
           ? directory

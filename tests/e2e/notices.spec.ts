@@ -36,6 +36,9 @@ function notices(url: URL, header = account()) {
   return `${header}<div id="ct"><div class="mn"><div class="nts"><dl notice="${page}1" id="notice_${page}1"><dt><span class="xg1"><span title="2026-10-20 21:35:42">just now</span></span><a href="home.php?mod=spacecp&ac=common&op=ignore&formhash=SYNTHETIC_PUBLIC_FORM_TOKEN">Ignore</a></dt><dd class="ntc_body" style="font-weight:bold"><p>${label} page ${page}: full notice introduction.</p><p>${"Preserved body detail. ".repeat(80)}</p><p>${completeTail}</p><a href="forum.php?mod=redirect&goto=findpost&ptid=42&pid=202">Open exact reply</a><script>window.noticeExecuted=true</script><img src="javascript:alert(1)" onerror="window.noticeExecuted=true"></dd></dl></div><div class="pg"><strong>${page}</strong><a href="${categoryURL}&page=${page === "1" ? "2" : "1"}">${page === "1" ? "2" : "1"}</a></div></div><div class="appl"><div class="tbn"><ul><li class="${category ? "" : "a"}"><a href="${inbox}">All standard notices</a></li>${categoryLinks.map((item) => `<li class="${category === item ? "a" : ""}"><a href="${inbox}${item.query}">${item.label}</a></li>`).join("")}<li><a href="home.php?mod=space&do=pm">Private messages</a></li></ul></div></div></div>`;
 }
 const nativeAllPage2 = `${inbox}&view=all&type=&isread=1&page=2`;
+const noticeDocument = `${origin}/forum.php`;
+const noticeThread = `${noticeDocument}?mod=viewthread&tid=42&page=3`;
+const noticeRedirect = `${noticeDocument}?mod=redirect&goto=findpost&ptid=42&pid=202`;
 function nativePagerNotices(url: URL, query = "&view=all&type=&isread=1") {
   const page = url.searchParams.get("page") ?? "1";
   const other = page === "1" ? "2" : "1";
@@ -610,6 +613,11 @@ async function holdImage(page: Page, name: string) {
     release = resolve;
   });
   await page.route(`${origin}/${name}.png`, async (route) => {
+    if (
+      route.request().method() !== "GET" ||
+      route.request().resourceType() !== "image"
+    )
+      return route.fallback();
     await gate;
     await route.fulfill({ contentType: "image/png", body: tallImage });
   });
@@ -648,7 +656,15 @@ test("J10.notices-target-delayed-image: an exact returned page2 target stays vis
     browser,
     {
       origin,
-      redirect: `${origin}/forum.php?mod=viewthread&tid=42&page=3`,
+      redirect: noticeThread,
+      documents: [noticeDocument, noticeRedirect, noticeThread],
+      fetches: [
+        `${noticeDocument}?tsdmapp=json`,
+        `${inbox}&tsdmapp=json`,
+        `${nativeAllPage2}&tsdmapp=json`,
+        `${noticeRedirect}&tsdmapp=json`,
+        `${noticeThread}&tsdmapp=json`,
+      ],
       document: (url) =>
         url.pathname === "/home.php"
           ? nativePagerNotices(url)
@@ -760,7 +776,13 @@ test("J10.notices-target-reader-intent: after deliberately scrolling away from t
     browser,
     {
       origin,
-      redirect: `${origin}/forum.php?mod=viewthread&tid=42&page=3`,
+      redirect: noticeThread,
+      documents: [noticeDocument],
+      fetches: [
+        `${noticeDocument}?tsdmapp=json`,
+        `${inbox}&tsdmapp=json`,
+        `${noticeThread}&tsdmapp=json`,
+      ],
       document: (url) =>
         url.pathname === "/home.php"
           ? nativePagerNotices(url).replace(
@@ -840,7 +862,16 @@ test("J10.notices-return-remount: exact post follows a real 302/document remount
     browser,
     {
       origin,
-      redirect: `${origin}/forum.php?mod=viewthread&tid=42&page=3`,
+      redirect: noticeThread,
+      documents: [noticeDocument, noticeRedirect, noticeThread],
+      fetches: [
+        `${noticeDocument}?tsdmapp=json`,
+        `${inbox}&tsdmapp=json`,
+        `${inbox}&view=mypost&type=at&tsdmapp=json`,
+        `${inbox}&view=mypost&type=at&page=2&tsdmapp=json`,
+        `${noticeRedirect}&tsdmapp=json`,
+        `${noticeThread}&tsdmapp=json`,
+      ],
       document: (url) =>
         url.pathname === "/home.php"
           ? notices(url)

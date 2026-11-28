@@ -1418,6 +1418,15 @@ test("J2.nonfinal-lastpost: a nonfinal page follows one canonical redirect inste
     {
       origin,
       redirect: `${threadURL}&page=6#lastpost`,
+      documents: [
+        `${threadURL}&page=3`,
+        `${threadURL}&page=6`,
+        `${origin}/forum.php?mod=redirect&goto=lastpost&tid=42`,
+      ],
+      fetches: [
+        `${threadURL}&page=3&tsdmapp=json`,
+        `${threadURL}&page=6&tsdmapp=json`,
+      ],
       document: (url) =>
         url.searchParams.get("page") === "3"
           ? lastPage.replace("<strong>6</strong>", "<strong>3</strong>")
@@ -1617,11 +1626,23 @@ test("J5.appearance-pinned-locales: generated row labels translate while returne
 test("J2.session-redirect: real 302 remount retains canonical PID and populated origin through Back and reload", async ({
   browser,
 }, info) => {
+  const latest = `${origin}/forum.php?mod=redirect&goto=lastpost&tid=42`;
   await withRedirectFixture(
     browser,
     {
       origin,
       redirect: `${threadURL}&page=6#lastpost`,
+      documents: [
+        secondURL,
+        latest,
+        `${threadURL}&page=6`,
+        `${origin}/forum.php`,
+      ],
+      fetches: [
+        `${secondURL}&tsdmapp=json`,
+        `${latest}&tsdmapp=json`,
+        `${threadURL}&page=6&tsdmapp=json`,
+      ],
       document: (url) =>
         url.searchParams.get("mod") === "viewthread" ? lastPage : board(2),
     },

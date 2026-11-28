@@ -12,6 +12,7 @@ import { openSettings } from "./navigation-ui";
 import { revealAdvanced } from "./editor-controls";
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { get, observeStrictHTTP } from "./strict-http-observations";
 const origin = "https://www.tsdm39.com";
 const threadURL = `${origin}/forum.php?mod=viewthread&tid=42`;
 const boardURL = `${origin}/forum.php?mod=forumdisplay&fid=5`;
@@ -34,7 +35,19 @@ const observations = new WeakMap<
     posts: URLSearchParams[];
   }
 >();
-async function fixture(page: Page) {
+const strictReplyFixtures = new WeakMap<
+  Page,
+  ReturnType<typeof observeStrictHTTP>
+>();
+test.afterEach(async ({ page }, info) => {
+  await strictReplyFixtures.get(page)?.verify(info);
+});
+
+async function fixture(
+  page: Page,
+  strict?: ReturnType<typeof observeStrictHTTP>,
+) {
+  if (strict) strictReplyFixtures.set(page, strict);
   const built = readFileSync("dist/tsdm-ui.user.js", "utf8");
   const state = {
     priorSource: null as string | null,
@@ -56,6 +69,7 @@ async function fixture(page: Page) {
   await page.context().route("**/*", async (route) => {
     const request = route.request(),
       url = new URL(request.url());
+    if (strict && !strict.authorize(request)) return route.abort();
     if (url.pathname === "/__workspace-fixture.js")
       return route.fulfill({ contentType: "text/javascript", body: built });
     if (request.isNavigationRequest())
@@ -1314,7 +1328,48 @@ for (const locale of [
     test(`J4.reply-send-${locale.language}-${addressed ? "addressed" : "ordinary"}: current destination and localized Send retain the exact reply target and source`, async ({
       page,
     }, info) => {
-      const state = await fixture(page);
+      const replyForm = `${origin}/forum.php?mod=post&action=reply&fid=5&tid=42`;
+      const strict = observeStrictHTTP([
+        get(threadURL, "document"),
+        get(`${origin}/__workspace-fixture.js`, "script"),
+        get(`${threadURL}&tsdmapp=json`),
+        get(
+          `${origin}/forum.php?mod=post&action=reply&tid=42${addressed ? "&reppost=101" : ""}&fid=5&tsdmapp=json`,
+        ),
+        get(`${replyForm}&tsdmapp=json${addressed ? "&reppost=101" : ""}`),
+        get(`${threadURL}&page=1`),
+        get(
+          `${origin}/forum.php?mod=post&action=edit&fid=5&tid=42&pid=303&tsdmapp=json`,
+        ),
+        {
+          url: `${replyForm}&replysubmit=yes&inajax=1`,
+          kind: "fetch",
+          method: "POST",
+          body: new URLSearchParams([
+            ["replysubmit", "yes"],
+            ["formhash", "SYNTHETIC_PUBLIC_FORM_TOKEN"],
+            ["posttime", "1792550000"],
+            ["wysiwyg", "0"],
+            ...(addressed
+              ? [
+                  ["reppid", "101"],
+                  ["reppost", "101"],
+                  ["noticeauthor", "OPAQUE-AUTHOR-8"],
+                  ["noticeauthormsg", "Preserved addressed author"],
+                  ["noticetrimstr", ""],
+                ]
+              : []),
+            ["subject", ""],
+            ["message", source],
+            ["usesig", "1"],
+          ]).toString(),
+        },
+      ]);
+      info.annotations.push({
+        type: "browser-version",
+        description: page.context().browser()!.version(),
+      });
+      const state = await fixture(page, strict);
       if (addressed) await preparePostReply(page, "101");
       else
         await page

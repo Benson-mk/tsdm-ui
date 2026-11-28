@@ -16,12 +16,40 @@ import {
   boardURL,
   threadURL,
   createSharedReplyFixture,
+  ordinaryReplyCommand,
   renderSharedReplyResponse,
 } from "./shared-reply-fixture";
+import { get, observeStrictHTTP } from "./strict-http-observations";
 
 type Fixture = ReturnType<typeof createSharedReplyFixture>;
 const fixtures = new WeakMap<Page, Fixture>();
-async function open(page: Page, scriptPath = "dist/tsdm-ui.user.js") {
+const strictFixtures = new WeakMap<
+  Page,
+  ReturnType<typeof observeStrictHTTP>
+>();
+function allowReplyConsequences(source: string) {
+  const thread = threadURL("42");
+  return observeStrictHTTP([
+    get(boardURL, "document"),
+    get(`${origin}/forum.php`, "document"),
+    get(`${origin}/__pending.js`, "script"),
+    get(`${boardURL}&tsdmapp=json`),
+    get(`${thread}&tsdmapp=json`),
+    get(thread),
+    get(`${origin}/forum.php?mod=post&action=reply&fid=5&tid=42&tsdmapp=json`),
+    get(`${origin}/forum.php?mod=post&action=reply&tid=42&fid=5&tsdmapp=json`),
+    get(`${thread}&page=1`),
+    get(
+      `${origin}/forum.php?mod=post&action=edit&fid=5&tid=42&pid=4299&tsdmapp=json`,
+    ),
+    ordinaryReplyCommand(source),
+  ]);
+}
+async function open(
+  page: Page,
+  scriptPath = "dist/tsdm-ui.user.js",
+  strict?: ReturnType<typeof observeStrictHTTP>,
+) {
   let built = readFileSync(scriptPath, "utf8");
   const fixture = Object.assign(createSharedReplyFixture(), {
     respond: async (
@@ -30,8 +58,10 @@ async function open(page: Page, scriptPath = "dist/tsdm-ui.user.js") {
     ) => response,
   });
   fixtures.set(page, fixture);
+  if (strict) strictFixtures.set(page, strict);
   await page.context().route("**/*", async (route) => {
     const request = route.request();
+    if (strict && !strict.authorize(request)) return route.abort();
     if (new URL(request.url()).pathname === "/__pending.js")
       return route.fulfill({ contentType: "text/javascript", body: built });
     if (request.isNavigationRequest())
@@ -125,14 +155,26 @@ test.afterEach(async ({ page, browser }, info) => {
     body: await page.screenshot(),
     contentType: "image/png",
   });
+  const strict = strictFixtures.get(page);
+  if (strict) {
+    await info.attach("pending-reply-ax.txt", {
+      body: await page.locator(".workspace").ariaSnapshot(),
+      contentType: "text/plain",
+    });
+    await strict.verify(info);
+  }
 });
 
 test("UX111.sending: acknowledged submitted reply stays immutable while the next draft is edited", async ({
   page,
 }) => {
-  const fixture = await open(page);
-  const source = await selectSourceEditor(page);
   const submitted = "[b]Sending original[/b]\n你好 [unknown]literal[/unknown]";
+  const fixture = await open(
+    page,
+    undefined,
+    allowReplyConsequences(submitted),
+  );
+  const source = await selectSourceEditor(page);
   await source.fill(submitted);
   let release = () => {};
   fixture.postGate = new Promise<void>((resolve) => {
@@ -279,7 +321,11 @@ test("UX111.retry: a rejected reply retries its exact original source while pres
 test("UX111.unknown: status checking is read-only and explicit duplicate-risk succession preserves both snapshots", async ({
   page,
 }) => {
-  const fixture = await open(page);
+  const fixture = await open(
+    page,
+    undefined,
+    allowReplyConsequences("Original unknown reply"),
+  );
   const source = await selectSourceEditor(page);
   await source.fill("Original unknown reply");
   fixture.replyOutcome = "lost";

@@ -22,12 +22,21 @@ for (const [name, query, target, guarded] of [
     browser,
   }, info) => {
     const link = `${origin}/forum.php?mod=redirect&${query}`;
+    const resolved = `${origin}/forum.php?mod=viewthread&tid=${target}&page=2`;
     const board = `${account}<div id="ct"><h1><a href="${boardURL}">Music discussion</a></h1></div><table id="threadlisttableid"><tbody id="normalthread_${target}"><tr><th><a class="xst" href="forum.php?mod=viewthread&tid=${target}">Target thread</a></th><td class="by"><cite>Composer Nine</cite></td><td class="num"><a>1</a><em>20</em></td><td class="by"><cite>Composer Nine</cite><em><a href="${link}">Last reply</a></em></td></tr></tbody></table>`;
     await withRedirectFixture(
       browser,
       {
         origin,
-        redirect: `${origin}/forum.php?mod=viewthread&tid=${target}&page=2#pid100`,
+        redirect: `${resolved}#pid100`,
+        documents: [threadURL, link, resolved],
+        fetches: [
+          `${threadURL}&tsdmapp=json`,
+          `${boardURL}&tsdmapp=json`,
+          `${origin}/forum.php?mod=post&action=reply&fid=5&tid=42&tsdmapp=json&reppost=100`,
+          `${link}&tsdmapp=json`,
+          `${resolved}&tsdmapp=json`,
+        ],
         document(url) {
           const mod = url.searchParams.get("mod");
           return mod === "post"

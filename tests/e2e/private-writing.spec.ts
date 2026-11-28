@@ -42,6 +42,20 @@ type StrictFixture = {
   observed: (Exchange & { allowed: boolean; abort?: boolean })[];
 };
 const strictFixtures = new WeakMap<Page, StrictFixture>();
+function expectPrivateArrival(page: Page, info: TestInfo) {
+  info.annotations.push({
+    type: "browser-version",
+    description: page.context().browser()!.version(),
+  });
+  strictFixtures.set(page, {
+    expected: [
+      { url: conversationURL, method: "GET", body: null, navigation: true },
+    ],
+    observed: [],
+  });
+  allowRead(page, conversationURL);
+}
+
 function allowRead(page: Page, url: string, abort = false) {
   strictFixtures.get(page)!.expected.push({
     url: `${url}&tsdmapp=json`,
@@ -647,8 +661,10 @@ test("J77.private-review-recovery: one explicit recipient-bound source session r
 
 test("J77.private-send: separate approval sends one exact recipient-bound revision and independently verifies the stored sender, recipient and text", async ({
   page,
-}) => {
+}, info) => {
+  expectPrivateArrival(page, info);
   const server = await open(page);
+  allowRead(page, conversationURL);
   await page
     .getByRole("button", { name: "Write private message", exact: true })
     .click();
@@ -657,6 +673,7 @@ test("J77.private-send: separate approval sends one exact recipient-bound revisi
     exact: true,
   });
   await editor.fill(sourceText);
+  allowRead(page, conversationURL);
   await editor.press("Meta+Enter");
   const review = page.getByRole("region", {
     name: "Prepared private message review",
@@ -665,6 +682,18 @@ test("J77.private-send: separate approval sends one exact recipient-bound revisi
   await expect(review.locator(".prepared-source")).toHaveText(sourceText);
   expect(server.posts).toHaveLength(0);
   const before = server.reads.length;
+  allowRead(page, conversationURL);
+  strictFixtures.get(page)!.expected.push({
+    url: `${origin}/home.php?mod=spacecp&ac=pm&op=send&pmid=101&daterange=0&handlekey=pmsend&pmsubmit=yes&inajax=1`,
+    method: "POST",
+    body: new URLSearchParams([
+      ["message", sourceText.replaceAll("\n", "\r\n")],
+      ["formhash", "AUTHORED_PRIVATE_TOKEN"],
+      ["topmuid", "9"],
+    ]).toString(),
+    navigation: false,
+  });
+  allowRead(page, conversationURL);
   await review
     .getByRole("button", { name: "Send this private message", exact: true })
     .dblclick();
@@ -718,6 +747,12 @@ test("J77.private-send: separate approval sends one exact recipient-bound revisi
   expect(recovery).not.toContain("AUTHORED_PRIVATE_TOKEN");
   expect(recovery).not.toContain("An independently authored incoming message.");
   const reads = server.reads.length;
+  strictFixtures.get(page)!.expected.push({
+    url: `${origin}/forum.php`,
+    method: "GET",
+    body: null,
+    navigation: true,
+  });
   await page.reload();
   await page.addScriptTag({
     content: readFileSync("dist/tsdm-ui.user.js", "utf8"),
@@ -1337,8 +1372,10 @@ test("J77.private-peer-guard: reading another peer keeps the original writing an
 
 test("J77.private-composition: composition, plain Enter and repeated modifiers cannot authorize a private send", async ({
   page,
-}) => {
+}, info) => {
+  expectPrivateArrival(page, info);
   const server = await open(page);
+  allowRead(page, conversationURL);
   await page
     .getByRole("button", { name: "Write private message", exact: true })
     .click();
@@ -1374,6 +1411,7 @@ test("J77.private-composition: composition, plain Enter and repeated modifiers c
       exact: true,
     }),
   ).toHaveCount(0);
+  allowRead(page, conversationURL);
   await editor.press("Control+Enter");
   await expect(
     page.getByRole("region", {

@@ -555,6 +555,18 @@ for (const alreadySelected of [false, true])
       {
         origin,
         redirect: `${threadURL}&page=6#lastpost`,
+        documents: [
+          boardURL,
+          latestURL,
+          `${threadURL}&page=6`,
+          `${origin}/forum.php`,
+        ],
+        fetches: [
+          `${boardURL}&tsdmapp=json`,
+          `${latestURL.split("#")[0]}&tsdmapp=json`,
+          `${threadURL}&page=6&tsdmapp=json`,
+          ...(alreadySelected ? [`${threadURL}&tsdmapp=json`] : []),
+        ],
         document: (url) =>
           url.searchParams.get("mod") === "forumdisplay"
             ? board()

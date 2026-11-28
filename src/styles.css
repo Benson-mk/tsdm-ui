@@ -2372,6 +2372,13 @@ input {
 .workspace > header .brand {
   flex: none;
 }
+@media (min-width: 960px) {
+  .header-navigation {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
 @media (max-width: 959px) {
   .workspace > header {
     padding-left: max(8px, var(--safe-left));

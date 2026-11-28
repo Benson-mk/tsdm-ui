@@ -536,6 +536,12 @@ test("IM68.filtered-return: a response resolving into another filter never mixes
     {
       origin,
       redirect: route(3),
+      documents: [route(2)],
+      fetches: [
+        `${route(2)}&tsdmapp=json`,
+        `${route(3)}&tsdmapp=json`,
+        `${route(3)}&authorid=9&tsdmapp=json`,
+      ],
       document: (url) => fixture(Number(url.searchParams.get("page") ?? "1")),
       readRedirect: (url) =>
         url.searchParams.get("page") === "3" &&

@@ -765,6 +765,12 @@ test.describe("Cached document history", () => {
         {
           origin,
           redirect: resolved,
+          documents: [board(5), permalink, resolved],
+          fetches: [
+            `${board(5)}&tsdmapp=json`,
+            `${thread(42)}&page=1&tsdmapp=json`,
+            `${thread(43)}&page=1&tsdmapp=json`,
+          ],
           document: (url) =>
             url.searchParams.get("mod") === "forumdisplay"
               ? boardPage(5)
@@ -909,6 +915,21 @@ for (const moveBeforeMedia of [false, true]) {
       browser,
       {
         origin,
+        documents: [
+          board(5),
+          forum,
+          latest(42),
+          latest(43),
+          `${thread(42)}&page=2`,
+          `${thread(43)}&page=2`,
+        ],
+        fetches: [
+          `${board(5)}&tsdmapp=json`,
+          `${latest(42)}&tsdmapp=json`,
+          `${latest(43)}&tsdmapp=json`,
+          `${thread(42)}&page=2&tsdmapp=json`,
+          `${thread(43)}&page=2&tsdmapp=json`,
+        ],
         redirect: (url) =>
           `${thread(Number(url.searchParams.get("tid")))}&page=2#lastpost`,
         document: (url) =>
@@ -927,18 +948,25 @@ for (const moveBeforeMedia of [false, true]) {
           releaseImages = resolve;
         });
         let delayImages = false;
-        await page.route(`${origin}/cold-*.png`, async (route) => {
-          const image = images.find(({ name }) =>
-            route.request().url().endsWith(`cold-${name}.png`),
+        for (const image of images) {
+          await page.route(
+            `${origin}/cold-${image.name}.png`,
+            async (route) => {
+              const request = route.request();
+              if (
+                request.method() !== "GET" ||
+                request.resourceType() !== "image"
+              )
+                return route.fallback();
+              imageRequests.push(image.name);
+              if (delayImages) await imageGate;
+              await route.fulfill({
+                contentType: "image/svg+xml",
+                body: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="${image.height}"><rect width="16" height="${image.height}" fill="green"/></svg>`,
+              });
+            },
           );
-          if (!image) return route.abort();
-          imageRequests.push(image.name);
-          if (delayImages) await imageGate;
-          await route.fulfill({
-            contentType: "image/svg+xml",
-            body: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="${image.height}"><rect width="16" height="${image.height}" fill="green"/></svg>`,
-          });
-        });
+        }
         const awaitImages = async () => {
           for (const image of images) {
             await expect

@@ -2,6 +2,22 @@ export const origin = "https://www.tsdm39.com";
 export const boardURL = `${origin}/forum.php?mod=forumdisplay&fid=5`;
 export const threadURL = (id: string) =>
   `${origin}/forum.php?mod=viewthread&tid=${id}`;
+export function ordinaryReplyCommand(source: string) {
+  return {
+    url: `${origin}/forum.php?mod=post&action=reply&fid=5&tid=42&replysubmit=yes&inajax=1`,
+    kind: "fetch",
+    method: "POST",
+    body: new URLSearchParams([
+      ["replysubmit", "yes"],
+      ["formhash", "SYNTHETIC_RETAINED_TOKEN"],
+      ["posttime", "1792550000"],
+      ["wysiwyg", "0"],
+      ["subject", ""],
+      ["message", source],
+      ["usesig", "1"],
+    ]).toString(),
+  };
+}
 const escape = (text: string) =>
   text
     .replaceAll("&", "&amp;")

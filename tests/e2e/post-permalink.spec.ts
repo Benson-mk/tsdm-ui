@@ -233,7 +233,16 @@ for (const [id, expected, target] of [
   }, info) => {
     await withRedirectFixture(
       browser,
-      { origin, redirect: target, document: () => document() },
+      {
+        origin,
+        redirect: target,
+        documents: [threadURL, expected, target],
+        fetches: [
+          `${threadURL}&tsdmapp=json`,
+          `${target.split("#")[0]}&tsdmapp=json`,
+        ],
+        document: () => document(),
+      },
       async (page, reads, redirects) => {
         await clipboard(page);
         await page.goto(threadURL);
