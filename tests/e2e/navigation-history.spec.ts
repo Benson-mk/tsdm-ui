@@ -1106,9 +1106,9 @@ test("J122.refresh: delayed reads leave the Boards drawer, position and newer se
   await row(page, 42).locator(".latest-reply").click();
   await expect(heading(page, 42)).toBeVisible();
   const target = post(page, 4202);
-  const pending = reader(page).getByText("Checking for new replies…", {
-    exact: true,
-  });
+  const pending = page
+    .locator(".conversation-heading")
+    .getByText("Checking for new replies…", { exact: true });
   const failed = reader(page).getByText("Check failed · wait 2 min", {
     exact: true,
   });
@@ -1241,9 +1241,9 @@ test("J122.refresh-unpaged: refreshing an exact Post without paging metadata pre
   const release = delay();
   await clickThreadTool(page, "Refresh thread");
   await expect.poll(() => requests.length).toBe(2);
-  const pending = reader(page).getByText("Checking for new replies…", {
-    exact: true,
-  });
+  const pending = page
+    .locator(".conversation-heading")
+    .getByText("Checking for new replies…", { exact: true });
   await expect.soft(pending).toBeAttached({ timeout: 1000 });
   await boards(page).click();
   const close = drawer(page).getByRole("button", {

@@ -782,9 +782,13 @@ test("UI92.restored-short-history: a truthful restored snapshot leaves useful ac
   await source.fill("Retained exact recovered source 中文");
   await compactReplyBesideReader(page);
   await page.reload();
-  const notice = page.locator(".workspace-status");
-  await expect(notice).toContainText(
-    "Restored snapshot — account and content have not been rechecked.",
+  const notice = page.locator(".conversation-heading").getByRole("status", {
+    name: "Reader activity",
+    exact: true,
+  });
+  await expect(notice).toHaveText("Restored snapshot · not rechecked");
+  await expect(page.locator(".workspace-status")).not.toContainText(
+    "Restored snapshot",
   );
   await expect(await selectSourceEditor(page)).toHaveValue(
     "Retained exact recovered source 中文",
@@ -817,47 +821,27 @@ test("UI92.restored-short-history: a truthful restored snapshot leaves useful ac
     contentType: "application/json",
   });
   expect(geometry.visible).toBeGreaterThanOrEqual(95);
-  // The compact composer changes whether the restored warning needs scrolling.
-  // Focus the actual warning only when it owns overflow; otherwise its full text fits.
-  const warningOverflows = await notice.evaluate(
-    (n) => n.scrollHeight > n.clientHeight + 1,
+  const detailsTrigger = page.getByRole("button", {
+    name: "Reader activity details",
+    exact: true,
+  });
+  await detailsTrigger.focus();
+  await detailsTrigger.press("Enter");
+  const details = page.getByRole("dialog", {
+    name: "Reader activity details",
+    exact: true,
+  });
+  await expect(details).toBeVisible();
+  await expect(details).toContainText(
+    "Restored snapshot — account and content have not been rechecked.",
   );
-  if (warningOverflows) {
-    await notice.focus();
-    await expect(notice).toBeFocused();
-    const focus = await notice.evaluate((node) => {
-      const s = getComputedStyle(node);
-      return {
-        visible: node.matches(":focus-visible"),
-        width: parseFloat(s.outlineWidth),
-        extent: parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset),
-      };
-    });
-    expect(focus.visible).toBe(true);
-    expect(focus.width).toBeGreaterThanOrEqual(2);
-    expect(focus.extent).toBeLessThanOrEqual(0);
-    await notice.press("End");
-  }
-  const warningGeometry = () =>
-    notice.evaluate((node) => {
-      const text = node.querySelector("p")!.firstChild!;
-      const range = document.createRange();
-      range.setStart(text, text.textContent!.length - 1);
-      range.setEnd(text, text.textContent!.length);
-      return {
-        last: range.getBoundingClientRect().toJSON(),
-        box: node.getBoundingClientRect().toJSON(),
-      };
-    });
-  await expect
-    .poll(async () => {
-      const g = await warningGeometry();
-      return g.last.bottom - g.box.bottom;
-    })
-    .toBeLessThanOrEqual(0);
-  const warningEnd = await warningGeometry();
-  expect(warningEnd.last.top).toBeGreaterThanOrEqual(warningEnd.box.top);
-  expect(warningEnd.last.bottom).toBeLessThanOrEqual(warningEnd.box.bottom);
+  const warningEnd = await details.boundingBox();
+  expect(warningEnd!.x).toBeGreaterThanOrEqual(18);
+  expect(warningEnd!.x + warningEnd!.width).toBeLessThanOrEqual(372);
+  expect(warningEnd!.y).toBeGreaterThanOrEqual(88);
+  expect(warningEnd!.y + warningEnd!.height).toBeLessThanOrEqual(324);
+  await page.keyboard.press("Escape");
+  await expect(detailsTrigger).toBeFocused();
   const resume = page.getByRole("button", {
     name: "Expand writing",
     exact: true,

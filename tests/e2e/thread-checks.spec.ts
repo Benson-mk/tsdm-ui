@@ -9,6 +9,7 @@ import {
   confirmThreadPage,
   loadThreadRange,
   clickThreadTool,
+  openReaderActivityDetails,
   openThreadPages,
 } from "./navigation-ui";
 import { selectSourceEditor } from "./editor-controls";
@@ -901,8 +902,11 @@ for (const timed of [false, true])
         .click();
       await expect(page.locator(".reading-pane")).toBeHidden();
       await page.waitForTimeout(1200);
-      // The hidden reader's status is still DOM-observable; only visibility is hidden.
-      await expect(page.locator(".public-check-state")).toHaveText("");
+      await expect(
+        page
+          .locator(".conversation-heading")
+          .getByText("Checking for new replies…", { exact: true }),
+      ).toHaveCount(0);
     }
     expect(
       requests.filter(
@@ -935,10 +939,12 @@ test("UI89.compact-breadcrumb-focus: keyboard entry retains compact breadcrumb g
     name: "More thread options",
     exact: true,
   });
-  await more.focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Shift+Tab");
   const breadcrumb = page.locator(".reader-breadcrumb .board-context-link");
+  await more.focus();
+  for (let step = 0; step < 5; step++) {
+    await page.keyboard.press("Shift+Tab");
+    if (await breadcrumb.evaluate((link) => link.matches(":focus"))) break;
+  }
   await expect(breadcrumb).toBeFocused();
   await expect
     .poll(async () => (await breadcrumb.boundingBox())!.width)
@@ -981,12 +987,11 @@ for (const restored of [false, true])
       await page.reload();
       await expect(label).toHaveText("Snapshot from Reader Seven");
       expect(requests).toHaveLength(1);
-      await expect(
-        page.getByText(
-          "Restored snapshot — account and content have not been rechecked.",
-          { exact: true },
-        ),
-      ).toBeVisible();
+      const details = await openReaderActivityDetails(page);
+      await expect(details).toContainText(
+        "Restored snapshot — account and content have not been rechecked.",
+      );
+      await page.keyboard.press("Escape");
     }
     const original = await page
       .getByRole("article")
@@ -999,22 +1004,18 @@ for (const restored of [false, true])
     const observed = await label.textContent();
     await expect.soft(label).toHaveText("Account not yet confirmed");
     if (restored) {
+      const details = await openReaderActivityDetails(page);
       await expect
-        .soft(
-          page.getByText(
-            "Restored snapshot — retained content has not been rechecked.",
-            { exact: true },
-          ),
-        )
-        .toBeVisible();
+        .soft(details)
+        .toContainText(
+          "Restored snapshot — retained content has not been rechecked.",
+        );
       await expect
-        .soft(
-          page.getByText(
-            "Restored snapshot — account and content have not been rechecked.",
-            { exact: true },
-          ),
-        )
-        .toHaveCount(0);
+        .soft(details)
+        .not.toContainText(
+          "Restored snapshot — account and content have not been rechecked.",
+        );
+      await page.keyboard.press("Escape");
     }
     expect(
       await page

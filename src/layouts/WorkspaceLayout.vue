@@ -26,6 +26,7 @@ import {
 import ColumnSeparator from "../components/ColumnSeparator.vue";
 import PostActions from "../components/PostActions.vue";
 import PostPermalink from "../components/PostPermalink.vue";
+import ReaderActivityDetails from "../components/ReaderActivityDetails.vue";
 import ThreadTools from "../components/ThreadTools.vue";
 import ThreadHistoryBoundary from "../components/ThreadHistoryBoundary.vue";
 import WorkspaceIcon from "../components/WorkspaceIcon.vue";
@@ -165,6 +166,9 @@ const conversationVisible = computed(
   () =>
     writingOnCanvas.value ||
     (!browseOnly.value && (threadsDocked.value || !resultsVisible.value)),
+);
+const ownsReaderActivity = computed(
+  () => conversationVisible.value && state.value.result?.kind === "thread",
 );
 const browsingWritingStatus = ref<HTMLElement | null>(null);
 type DrawerPane = "boards" | "threads";
@@ -852,21 +856,39 @@ function closeCheckDetails(event: KeyboardEvent) {
   details.querySelector("summary")?.focus({ preventScroll: true });
 }
 
+let narrowCheckViewport: {
+  pane: HTMLElement;
+  width: number;
+  height: number;
+} | null = null;
 // Status changes may reflow content above the viewport. Keep a mid-scroll
 // anchor, but leave the top at zero so new status is discoverable there.
 watch(
-  () => [
-    boardChecks.value.checking,
-    boardChecks.value.failure,
-    boardChecks.value.arrivals.length,
-    props.workspace.boardChecks.canCheck(),
-    history.value.checking,
-    history.value.refreshFailure,
-    history.value.arrivals.length,
-    history.value.earlier.status,
-    history.value.later.status,
-  ],
-  () => {
+  () => ({
+    boardChecking: boardChecks.value.checking,
+    boardFailure: boardChecks.value.failure,
+    boardArrivals: boardChecks.value.arrivals.length,
+    canCheckBoard: props.workspace.boardChecks.canCheck(),
+    threadChecking: history.value.checking,
+    threadFailure: history.value.refreshFailure,
+    threadArrivals: history.value.arrivals.length,
+    earlier: history.value.earlier.status,
+    later: history.value.later.status,
+  }),
+  ({ threadChecking }, previous) => {
+    const narrowCheckChanged =
+      !boardsDocked.value && threadChecking !== previous.threadChecking;
+    if (threadChecking !== previous.threadChecking) {
+      const pane =
+        narrowCheckChanged && threadChecking && !readerRetained.value
+          ? workspaceHost().shadowRoot?.querySelector<HTMLElement>(
+              ".reading-pane",
+            )
+          : null;
+      narrowCheckViewport = pane
+        ? { pane, width: pane.clientWidth, height: pane.clientHeight }
+        : null;
+    }
     const revision = readingRestoreRevision;
     const context = state.value.key;
     const title = titlePosition;
@@ -895,7 +917,7 @@ watch(
           title &&
           title === titlePosition &&
           title.scroll === title.pane.scrollTop;
-        restorePositions(displaced);
+        restorePositions(displaced, narrowCheckChanged);
         // Compaction records the original user scroll intent. A status-only
         // compensation must not reclassify its distance from the newest post.
         if (retainTitle) title.scroll = title.pane.scrollTop;
@@ -1720,6 +1742,62 @@ function suppressAutomaticHistory() {
   });
 }
 const readerHeading = ref<HTMLElement | null>(null);
+const freshReaderCheck = ref(false);
+const announceReaderCheck = ref(false);
+watch(
+  () =>
+    [
+      state.value.key,
+      state.value.restored,
+      history.value.checking,
+      history.value.checkedAt,
+    ] as const,
+  (
+    [key, restored, checking, checkedAt],
+    [previousKey, wasRestored, , previousCheck],
+  ) => {
+    if (key !== previousKey || restored !== wasRestored) {
+      freshReaderCheck.value = false;
+      announceReaderCheck.value = false;
+    } else if (checking) {
+      announceReaderCheck.value = false;
+    } else if (checkedAt !== null && checkedAt !== previousCheck) {
+      freshReaderCheck.value = true;
+      announceReaderCheck.value = true;
+    }
+  },
+);
+const readerLoading = computed(
+  () => ownsReaderActivity.value && state.value.loading,
+);
+const readerRetained = computed(
+  () =>
+    ownsReaderActivity.value &&
+    state.value.restored &&
+    state.value.stale &&
+    !freshReaderCheck.value,
+);
+const readerActivity = computed(() =>
+  history.value.checking
+    ? text.value.refreshChecking
+    : readerLoading.value
+      ? text.value.loading
+      : readerRetained.value
+        ? text.value.readerRestored
+        : "",
+);
+const readerActivityDetail = computed(() => {
+  if (history.value.checking || readerLoading.value)
+    return text.value.readerCheckingDetail;
+  if (readerRetained.value)
+    return props.workspace.accountObservation.value === null
+      ? text.value.restored
+      : text.value.restoredContent;
+  if (history.value.refreshFailure) return text.value.readerFailedDetail;
+  return freshReaderCheck.value
+    ? text.value.readerCheckedDetail
+    : text.value.readerQuietDetail;
+});
 const compactTitle = ref(false);
 const keepBreadcrumb = ref(false);
 function retainBreadcrumb() {
@@ -2098,6 +2176,7 @@ onMounted(() => {
     return nodes;
   };
   const loadingRebasedPositions = new WeakSet<ViewPosition>();
+  const narrowCheckWidths = new WeakMap<ViewPosition, number>();
   const browsingPositions = new WeakMap<
     ViewPosition,
     {
@@ -2193,6 +2272,11 @@ onMounted(() => {
     if (position.readingRegionScrollTop !== undefined)
       region.scrollTop = position.readingRegionScrollTop;
     if (position.readingPaneTop === undefined) return 0;
+    const narrowCheck =
+      !exactHistory &&
+      !boardsDocked.value &&
+      narrowCheckWidths.get(position) === reader.clientWidth;
+    if (narrowCheck && position.scrollTop === 0) return 0;
     const bounds = region.getBoundingClientRect();
     const visibleTop = Math.max(0, bounds.top);
     const visibleBottom = Math.min(window.innerHeight, bounds.bottom);
@@ -2207,6 +2291,8 @@ onMounted(() => {
       Math.max(visibleTop, visibleBottom - visibleHeight),
     );
     region.scrollTop += reader.getBoundingClientRect().top - targetTop;
+    if (narrowCheck)
+      return reader.getBoundingClientRect().top - position.readingPaneTop;
     // Only reverse a loading-row displacement that actually rebased text.
     // Weak membership stays local to this live view and adds no recovery fields.
     if (
@@ -2227,7 +2313,12 @@ onMounted(() => {
         if (
           character &&
           character.thread === reading.value?.thread.id &&
-          character.width !== current.width
+          (character.width !== current.width ||
+            (exactHistory &&
+              !boardsDocked.value &&
+              readerRetained.value &&
+              new URL(state.value.destination).hash !== `#${position.anchor}` &&
+              current.top > character.paneTop))
         ) {
           const post = root.shadowRoot?.getElementById(character.post);
           const node =
@@ -2324,11 +2415,26 @@ onMounted(() => {
       const reader =
         root.shadowRoot?.querySelector<HTMLElement>(".reading-pane");
       if (!reader) return false;
+      const viewport = narrowCheckViewport;
+      const statusHeight =
+        readerHeading.value
+          ?.querySelector(".reader-activity")
+          ?.getBoundingClientRect().height ?? 0;
+      const temporaryInset =
+        !boardsDocked.value &&
+        !reverseReading.value &&
+        viewport?.pane === reader &&
+        viewport.width === reader.clientWidth
+          ? Math.min(
+              statusHeight,
+              Math.max(0, viewport.height - reader.clientHeight),
+            )
+          : 0;
       const distance =
         titlePosition?.pane === reader &&
         titlePosition.scroll === reader.scrollTop
           ? titlePosition.endDistance
-          : latestReadingScroll(reader) - reader.scrollTop;
+          : latestReadingScroll(reader) - reader.scrollTop - temporaryInset;
       return (
         (reverseReading.value &&
         !reader.classList.contains("private-reading-pane")
@@ -2381,13 +2487,15 @@ onMounted(() => {
       return position;
     },
     captureReading: () => {
-      const position = capturePane(
-        root.shadowRoot?.querySelector<HTMLElement>(".reading-pane"),
-      );
+      const reader =
+        root.shadowRoot?.querySelector<HTMLElement>(".reading-pane");
+      const position = capturePane(reader);
       // At the top a check exposes its status. Preserve zero instead of
       // anchoring the first post below a changing status row; history loads
       // still retain their post anchor when prepending earlier content.
       if (history.value.checking) {
+        if (reader && !boardsDocked.value && !readerRetained.value)
+          narrowCheckWidths.set(position, reader.clientWidth);
         if (position.scrollTop === 0) position.anchor = null;
         else {
           // A pinned opener's trailing box may still intersect the viewport
@@ -3065,7 +3173,7 @@ function boardIdFrom(url: string) {
           {{ text.continueWithoutRecovery }}
         </button>
       </section>
-      <p v-if="state.stale" role="status">
+      <p v-if="state.stale && !ownsReaderActivity" role="status">
         {{
           state.restored
             ? workspace.accountObservation.value === null
@@ -3077,6 +3185,7 @@ function boardIdFrom(url: string) {
       <p
         v-if="
           state.loading &&
+          !readerLoading &&
           !['favorites', 'messages', 'notices'].includes(pendingList ?? '')
         "
         role="status"
@@ -4087,7 +4196,18 @@ function boardIdFrom(url: string) {
                   >{{ reading.thread.parent.label }}</a
                 >
               </div>
-              <h1 :title="reading.thread.title">{{ reading.thread.title }}</h1>
+              <div class="reader-title-row">
+                <h1 :title="reading.thread.title">
+                  {{ reading.thread.title }}
+                </h1>
+                <ReaderActivityDetails
+                  :key="state.key"
+                  :portal="portal"
+                  :label="text.readerActivityDetails"
+                  :close-label="text.close"
+                  :explanation="readerActivityDetail"
+                />
+              </div>
             </section>
             <ThreadTools
               :workspace="workspace"
@@ -4102,6 +4222,18 @@ function boardIdFrom(url: string) {
               "
             />
           </div>
+          <p
+            class="reader-activity"
+            :class="{ 'reader-activity-quiet': !readerActivity }"
+            role="status"
+            :aria-label="text.readerActivity"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <span :class="{ 'sr-only': !readerActivity }">{{
+              readerActivity || (announceReaderCheck ? text.readerChecked : "")
+            }}</span>
+          </p>
           <p v-if="missingTarget" role="alert">
             {{ insert(text.missingPost, reading.thread.target ?? "") }}
           </p>
@@ -4126,24 +4258,20 @@ function boardIdFrom(url: string) {
             :style="{ height: titleSpace + 'px' }"
           />
           <div
-            v-if="
-              history.checking ||
-              history.refreshFailure ||
-              history.arrivals.length
-            "
+            v-if="history.refreshFailure || history.arrivals.length"
             class="history-controls public-history-controls"
             :aria-label="text.threadHistory"
           >
             <div class="public-check-row">
-              <p class="public-check-state" role="status">
+              <p
+                v-if="history.refreshFailure"
+                class="public-check-state"
+                role="status"
+              >
                 {{
-                  history.checking
-                    ? text.refreshChecking
-                    : history.refreshFailure
-                      ? history.retryMinutes
-                        ? insert(text.checkCooldown, history.retryMinutes)
-                        : text.checkFailed
-                      : ""
+                  history.retryMinutes
+                    ? insert(text.checkCooldown, history.retryMinutes)
+                    : text.checkFailed
                 }}
               </p>
               <div class="public-check-actions">

@@ -7,6 +7,7 @@ import {
   openSettings,
   closeSettingsToWorkspace,
   openThreadMore,
+  openReaderActivityDetails,
   confirmThreadPage,
   clickThreadTool,
 } from "./navigation-ui";
@@ -388,12 +389,11 @@ test("UI93.recovery-error: an integrated unsent reply reloads passively with tru
   await expect(page.locator(".navigation-account")).toHaveText(
     "Snapshot from Writer Seven",
   );
-  await expect(
-    page.getByText(
-      "Restored snapshot — account and content have not been rechecked.",
-      { exact: true },
-    ),
-  ).toBeVisible();
+  const activity = await openReaderActivityDetails(page);
+  await expect(activity).toContainText(
+    "Restored snapshot — account and content have not been rechecked.",
+  );
+  await page.keyboard.press("Escape");
   expect(f.requests).toHaveLength(prior);
   const resume = page.getByRole("button", {
     name: "Return to writing",
