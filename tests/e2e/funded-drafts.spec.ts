@@ -9,6 +9,7 @@ import { publishSavedDraft } from "./draft-review-controls";
 import {
   combinedSource,
   richRoundTrip,
+  parkForNarrowSettings,
   writingPresentationRoundTrip,
 } from "./combined-authoring";
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
@@ -1214,19 +1215,23 @@ test("J6.J7.funded-draft-later-settings: delayed target adoption retains unappli
   expect(state.packet?.get("hb_password")).toBe("");
   expect(state.packet?.has("hb_cond")).toBe(false);
   await page.setViewportSize({ width: 375, height: 900 });
+  const resumeInChinese = await parkForNarrowSettings(page);
   await openSettings(page);
   await page.getByLabel("Text size", { exact: true }).fill("150");
   await page.locator("#interface-language").selectOption("zh-TW");
   await closeSettingsToWorkspace(page);
+  await resumeInChinese();
   const geometry = await page.locator("#tsdm-workspace").evaluate((host) => ({
     width: host.clientWidth,
     scroll: host.scrollWidth,
   }));
   expect(geometry.scroll).toBeLessThanOrEqual(geometry.width + 1);
+  const resumeInEnglish = await parkForNarrowSettings(page);
   await openSettings(page);
   await page.locator("#interface-language").selectOption("en");
   await page.getByLabel("Text size", { exact: true }).fill("100");
   await closeSettingsToWorkspace(page);
+  await resumeInEnglish();
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.reload();
   await expect(retained).not.toContainText("Later unsent secret");

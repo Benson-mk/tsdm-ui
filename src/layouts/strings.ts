@@ -582,6 +582,7 @@ const english = {
   completeSource: "Complete source",
   currentFormOptions: "Current form options",
   returnReading: "Return to reading",
+  parkWriting: "Park & return",
   openConfirmedThread: "Open confirmed thread",
   normalizedStoredPrice:
     "Stored price: 0 (normalized from an empty submitted value).",
@@ -600,6 +601,7 @@ const english = {
   keepOriginalAttempt: "Keep original attempt",
   acceptDuplicateReview: "Accept duplicate risk and review",
   reviewPublication: "Review publication",
+  reviewWriting: "Review",
   publicationReview:
     "Review revision {value} for {account} in {board}. Publishing may create a public thread with the selected price and read permission.",
   replyPublicationReview:
@@ -1167,6 +1169,7 @@ const simplified: Strings = {
   completeSource: "完整源码",
   currentFormOptions: "当前表单选项",
   returnReading: "返回阅读",
+  parkWriting: "暂存并返回",
   openConfirmedThread: "打开已确认的主题",
   normalizedStoredPrice: "存储售价为 0（由提交的空值规范化）。",
   normalizedStoredAttachmentPrice:
@@ -1184,6 +1187,7 @@ const simplified: Strings = {
   keepOriginalAttempt: "保留原尝试",
   acceptDuplicateReview: "接受重复风险并检查",
   reviewPublication: "检查发布",
+  reviewWriting: "检查",
   publicationReview:
     "检查 {account} 在 {board} 的第 {value} 版。发布可能建立公开主题，并采用所选售价和阅读权限。",
   replyPublicationReview:
@@ -1751,6 +1755,7 @@ const traditional: Strings = {
   completeSource: "完整原始碼",
   currentFormOptions: "目前表單選項",
   returnReading: "返回閱讀",
+  parkWriting: "暫存並返回",
   openConfirmedThread: "開啟已確認的主題",
   normalizedStoredPrice: "儲存售價為 0（由提交的空值正規化）。",
   normalizedStoredAttachmentPrice:
@@ -1768,6 +1773,7 @@ const traditional: Strings = {
   keepOriginalAttempt: "保留原嘗試",
   acceptDuplicateReview: "接受重複風險並檢查",
   reviewPublication: "檢查發佈",
+  reviewWriting: "檢查",
   publicationReview:
     "檢查 {account} 在 {board} 的第 {value} 版。發佈可能建立公開主題，並採用所選售價和閱讀權限。",
   replyPublicationReview:

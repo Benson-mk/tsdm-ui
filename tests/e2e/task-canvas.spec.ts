@@ -568,7 +568,7 @@ test("CANVAS128.drafts: deliberate Load and exact Forum draft resume do not send
   const source = await selectSourceEditor(page);
   await expect(source).toHaveValue(draftSource);
   await expect(heading(page, publicTitle)).toBeHidden();
-  await (await writingDetailAction(page, "Return to reading")).click();
+  await button(page, "Park & return").click();
   await expect(source).toBeHidden();
   await expect(resume).toBeVisible();
   const requests = count(page);

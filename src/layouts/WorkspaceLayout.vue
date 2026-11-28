@@ -127,12 +127,22 @@ const standaloneTaskReader = computed(
 const browsingCanvas = computed(
   () => directorySelected.value || primaryThreadsList.value,
 );
+const narrowPublicWriting = computed(
+  () =>
+    !boardsDocked.value &&
+    (writing.value.context?.action === "new-thread" ||
+      writing.value.context?.action === "edit-post"),
+);
+const publicWritingCanvas = computed(
+  () => narrowPublicWriting.value && writing.value.visible,
+);
 const canvasWritingKey = ref<string | null>(null);
 const writingOnCanvas = computed(
   () =>
-    browsingCanvas.value &&
-    canvasWritingKey.value === state.value.key &&
-    writing.value.visible,
+    publicWritingCanvas.value ||
+    (browsingCanvas.value &&
+      canvasWritingKey.value === state.value.key &&
+      writing.value.visible),
 );
 const hasReader = computed(
   () => !!reading.value || !!state.value.privateReading || pendingPrivate.value,
@@ -141,10 +151,10 @@ const hasConversation = computed(
   () => hasReader.value || !!(writing.value.context && writing.value.visible),
 );
 const resultsVisible = computed(() =>
-  standaloneTaskReader.value
+  writingOnCanvas.value || standaloneTaskReader.value
     ? false
     : browsingCanvas.value
-      ? !writingOnCanvas.value
+      ? true
       : threadsDocked.value
         ? !threadsCollapsed.value || !hasConversation.value
         : !hasConversation.value || narrowBrowsing.value,
@@ -152,15 +162,16 @@ const resultsVisible = computed(() =>
 const sectionResultsVisible = computed(
   () => resultsVisible.value && !primaryThreadsList.value,
 );
-const browseOnly = computed(() =>
-  browsingCanvas.value
-    ? !writingOnCanvas.value
-    : !hasConversation.value &&
-      !(
-        threadsDocked.value &&
-        !personalCanvas.value &&
-        state.value.result?.kind === "board"
-      ),
+const browseOnly = computed(
+  () =>
+    !writingOnCanvas.value &&
+    (browsingCanvas.value ||
+      (!hasConversation.value &&
+        !(
+          threadsDocked.value &&
+          !personalCanvas.value &&
+          state.value.result?.kind === "board"
+        ))),
 );
 const conversationVisible = computed(
   () =>
@@ -632,8 +643,17 @@ function selectPrimaryThreads() {
   if (!props.workspace.writing.deferViewChange(change)) change();
 }
 function resumeCanvasWriting() {
-  canvasWritingKey.value = state.value.key;
+  if (browsingCanvas.value && !narrowPublicWriting.value)
+    canvasWritingKey.value = state.value.key;
   props.workspace.writing.show();
+}
+const returnToWriting = ref<HTMLButtonElement | null>(null);
+function parkPublicWriting() {
+  if (props.workspace.writing.deferViewChange(parkPublicWriting)) return;
+  props.workspace.writing.hide();
+  void nextTick().then(() =>
+    returnToWriting.value?.focus({ preventScroll: true }),
+  );
 }
 type PanePosition = {
   fallback?: { anchor: HTMLElement; offset: number };
@@ -2709,7 +2729,8 @@ function boardIdFrom(url: string) {
 <template>
   <div
     class="workspace"
-    :data-destination-bar="!boardsDocked"
+    :data-destination-bar="!boardsDocked && !publicWritingCanvas"
+    :data-public-writing-canvas="publicWritingCanvas || undefined"
     @click="navigate"
   >
     <DialogRoot :open="filtersOpen" @update:open="filtersOpen = $event">
@@ -2938,7 +2959,7 @@ function boardIdFrom(url: string) {
         </DialogContent>
       </DialogPortal>
     </DialogRoot>
-    <header>
+    <header v-show="!publicWritingCanvas">
       <a class="brand" href="https://www.tsdm39.com/" aria-label="TSDM"
         ><WorkspaceBrand />TSDM</a
       >
@@ -4095,6 +4116,7 @@ function boardIdFrom(url: string) {
         ref="conversationRegion"
         class="conversation-region"
         :class="{
+          'public-writing-canvas': publicWritingCanvas,
           'writing-wide': writingWide,
           'reply-editing-expanded':
             writing.visible &&
@@ -4738,10 +4760,12 @@ function boardIdFrom(url: string) {
           :workspace="workspace"
           :portal="portal"
           :expanded="writingExpanded"
+          :public-canvas="narrowPublicWriting"
           :elsewhere="writingElsewhere"
           :category="writingCategory"
           @resize="resizeWriting"
           @park="parkReply"
+          @park-canvas="parkPublicWriting"
         />
       </div>
     </main>
@@ -4755,11 +4779,7 @@ function boardIdFrom(url: string) {
       "
       class="bottom-resume"
     >
-      <button
-        @click="
-          browsingCanvas ? resumeCanvasWriting() : workspace.writing.show()
-        "
-      >
+      <button ref="returnToWriting" @click="resumeCanvasWriting">
         <WorkspaceIcon name="compose" />
         {{ text.returnWriting }}
       </button>
@@ -4775,7 +4795,7 @@ function boardIdFrom(url: string) {
       </div>
     </div>
     <nav
-      v-if="!boardsDocked"
+      v-if="!boardsDocked && !publicWritingCanvas"
       ref="primaryNavigation"
       class="destination-bar"
       :aria-label="text.mainDestinations"

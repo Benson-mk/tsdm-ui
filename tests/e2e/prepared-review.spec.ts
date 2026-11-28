@@ -1541,7 +1541,13 @@ for (const profile of [
     await expect(activeEditor).toHaveAccessibleDescription(profile.bodyError);
     for (const width of [profile.width, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-      await waitForDocking(page, width);
+      if (width < 960)
+        await expect(
+          page.getByRole("button", {
+            name: /^(Park & return|暂存并返回|暫存並返回)$/,
+          }),
+        ).toBeInViewport();
+      else await waitForDocking(page, width);
       const metrics = await page
         .locator("#writing-title-error")
         .evaluate((node) => ({

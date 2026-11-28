@@ -690,7 +690,7 @@ for (const profile of profiles)
     });
   }
 for (const entry of ["new-thread", "edit-opening", "edit-reply"] as const)
-  test(`UX57.fields-${entry}: title category effective options saved attachments and complete long content remain reachable in either presentation`, async ({
+  test(`UX57.fields-${entry}: title category effective options saved attachments and complete long content survive narrow Park and desktop presentation changes`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -703,7 +703,6 @@ for (const entry of ["new-thread", "edit-opening", "edit-reply"] as const)
       "Long mixed-language prose 測試 https://example.test/".repeat(70) +
       "\n[table][tr][td]A[/td][td]B[/td][/tr][/table]";
     await source.fill(long);
-    await revealWritingOptions(page);
     await page.getByLabel("Signature", { exact: true }).uncheck();
     if (entry !== "edit-reply") {
       await page
@@ -713,6 +712,15 @@ for (const entry of ["new-thread", "edit-opening", "edit-reply"] as const)
     }
     const before = await stored(page),
       reads = state.requests.length;
+    await page
+      .getByRole("button", { name: "Park & return", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Return to writing", exact: true })
+      .click();
+    await expect(source).toBeFocused();
+    expect(await stored(page)).toEqual(before);
+    await page.setViewportSize({ width: 960, height: 844 });
     await page
       .getByRole("button", { name: "Compact writing", exact: true })
       .click();

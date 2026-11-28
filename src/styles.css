@@ -4020,3 +4020,74 @@ input {
 .reply-version-context ul {
   margin-block: 0.4rem;
 }
+
+.workspace[data-public-writing-canvas="true"] {
+  padding-top: var(--safe-top);
+}
+.workspace[data-public-writing-canvas="true"] > .workspace-body {
+  min-height: 0;
+}
+.conversation-region.public-writing-canvas {
+  overflow: clip;
+}
+.public-writing-canvas > :not(.source-writing, .conversation-status) {
+  display: none;
+}
+:host .public-writing-canvas > .source-writing.writing-canvas {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  padding: 0;
+  overflow: clip;
+  border: 0;
+  box-shadow: none;
+}
+.writing-canvas > .writing-canvas-heading,
+.writing-canvas > .writing-content,
+.writing-canvas > .composer-submit-row {
+  padding-inline: max(var(--conversation-gutter), var(--safe-left))
+    max(var(--conversation-gutter), var(--safe-right));
+}
+.writing-canvas-heading {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--separator);
+}
+.writing-canvas-heading h1 {
+  font-size: calc(1.125rem * var(--text-scale, 1));
+  line-height: 1.25;
+  margin: 0;
+}
+.writing-canvas-heading .writing-destination {
+  margin-block: 4px 0;
+}
+@media (max-width: 559px) {
+  .writing-canvas-heading {
+    align-items: center;
+    row-gap: 4px;
+  }
+  .writing-canvas-heading > div {
+    display: contents;
+  }
+  .writing-canvas-heading h1 {
+    grid-column: 1 / -1;
+    font-size: calc(0.9375rem * var(--text-scale, 1));
+  }
+  .writing-canvas .writing-canvas-heading .writing-destination {
+    font-size: calc(0.75rem * var(--text-scale, 1));
+  }
+}
+.writing-canvas > .writing-content {
+  min-height: 0;
+  padding-block: 8px;
+  overscroll-behavior: contain;
+}
+.writing-canvas > .composer-submit-row {
+  padding-block: 6px calc(6px + var(--workspace-content-bottom));
+  border-top: 1px solid var(--separator);
+}

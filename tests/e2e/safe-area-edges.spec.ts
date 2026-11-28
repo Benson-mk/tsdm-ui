@@ -392,6 +392,9 @@ test("IM73.notices: global recovery notices and retained-writing review remain p
   await page.getByRole("button", { name: "New thread", exact: true }).click();
   const source = await selectSourceEditor(page);
   await source.fill("Retain exact [quote]source[/quote]");
+  await page
+    .getByRole("button", { name: "Park & return", exact: true })
+    .click();
   await page.getByRole("button", { name: "Threads pane", exact: true }).click();
   await page
     .getByRole("link", { name: "Complete listening title 1 音樂", exact: true })
