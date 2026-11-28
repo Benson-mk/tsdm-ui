@@ -238,6 +238,10 @@ const english = {
   refresh: "Refresh",
   refreshThread: "Refresh thread",
   refreshConversation: "Refresh conversation",
+  details: "Details",
+  privateHistoryDetails: "Private history details",
+  privateFetchEffects: "May mark private messages read.",
+  privateDock: "Write to {value}",
   privateAutomaticChecks:
     "Check private conversation every 2 minutes while active",
   privateCheckEffects:
@@ -851,6 +855,10 @@ const simplified: Strings = {
   refreshThread: "刷新主题",
   refreshConversation: "刷新私信交谈",
   privateAutomaticChecks: "活动期间每 2 分钟检查私信交谈",
+  details: "详情",
+  privateHistoryDetails: "私信记录详情",
+  privateFetchEffects: "获取私信可能将其标为已读。",
+  privateDock: "写给 {value}",
   privateCheckEffects:
     "检查可能将私信标记为已读。这是可选的应用内两分钟检查策略，不保证即时送达。",
   privateRefreshChecking: "正在检查私信交谈…",
@@ -1436,6 +1444,10 @@ const traditional: Strings = {
   refreshThread: "重新整理主題",
   refreshConversation: "重新整理私訊交談",
   privateAutomaticChecks: "活動期間每 2 分鐘檢查私訊交談",
+  details: "詳情",
+  privateHistoryDetails: "私訊記錄詳情",
+  privateFetchEffects: "取得私訊可能將其標為已讀。",
+  privateDock: "寫給 {value}",
   privateCheckEffects:
     "檢查可能將私訊標記為已讀。這是可選的應用程式內兩分鐘檢查策略，不保證即時送達。",
   privateRefreshChecking: "正在檢查私訊交談…",

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { privateWritingText } from "./private-writing-text";
 import { useId, type DeepReadonly } from "vue";
 import type { PrivateConversation, ReadResult } from "../forum-client";
 import ContentView from "./ContentView";
+import WorkspaceIcon from "./WorkspaceIcon.vue";
 import type { Preferences } from "../workspace/preferences";
 import { strings, insert, description } from "../layouts/strings";
 import { nativeDestination } from "../hosts/browser";
@@ -18,11 +18,9 @@ defineProps<{
   checkedAt: number | null;
   refreshFailure: DeepReadonly<ReadResult> | null;
   arrivals: number;
-  hasWriting: boolean;
 }>();
 const emit = defineEmits<{
   load: [direction: "earlier" | "later"];
-  write: [];
   refresh: [];
   arrivals: [];
   automatic: [enabled: boolean];
@@ -32,68 +30,36 @@ const readEffects = useId();
 const checkEffects = useId();
 </script>
 <template>
-  <div class="conversation-heading">
-    <section class="thread-heading">
-      <p class="context-kind private">{{ strings(language).privateContext }}</p>
-      <h1>
-        {{
-          insert(strings(language).privateConversation, conversation.peerName)
-        }}
-      </h1>
-      <p :id="readEffects">{{ strings(language).privateReadEffects }}</p>
-    </section>
-    <div class="history-controls">
-      <label
-        :class="{
-          'unavailable-check': !(
-            automatic ||
-            (conversation.end && !conversation.later)
-          ),
-        }"
-        ><input
-          type="checkbox"
-          :aria-describedby="checkEffects"
-          :checked="automatic"
-          :disabled="!(automatic || (conversation.end && !conversation.later))"
-          @change="
-            emit('automatic', ($event.target as HTMLInputElement).checked)
-          "
-        />{{ strings(language).privateAutomaticChecks }}</label
-      >
-      <p :id="checkEffects">{{ strings(language).privateCheckEffects }}</p>
-      <p role="status">
-        {{
+  <header
+    class="conversation-heading private-conversation-heading"
+    :class="{
+      'private-history-has-boundaries':
+        arrivals || conversation.earlier || conversation.later,
+    }"
+  >
+    <h1
+      :aria-label="
+        insert(strings(language).privateConversation, conversation.peerName)
+      "
+    >
+      {{ conversation.peerName }}
+    </h1>
+    <div class="private-history-actions">
+      <button
+        class="icon-button private-refresh"
+        :aria-label="strings(language).refreshConversation"
+        :title="
           checking
             ? strings(language).privateRefreshChecking
-            : refreshFailure
-              ? retryMinutes
-                ? insert(strings(language).privateRefreshCooldown, retryMinutes)
-                : strings(language).privateRefreshRetry
-              : automatic
-                ? paused
-                  ? strings(language).refreshPaused
-                  : strings(language).refreshEnabled
-                : strings(language).refreshManual
-        }}
-      </p>
-      <button
-        :aria-describedby="checkEffects"
+            : strings(language).refreshConversation
+        "
+        :aria-busy="checking"
+        :aria-describedby="readEffects"
         :disabled="checking || loading !== null"
         @click="emit('refresh')"
       >
-        {{ strings(language).refreshConversation }}
+        <WorkspaceIcon name="refresh" />
       </button>
-      <p v-if="refreshFailure && 'message' in refreshFailure" role="status">
-        {{ description(refreshFailure.message, language) }}
-      </p>
-      <span class="check-timestamp">{{
-        checkedAt
-          ? insert(
-              strings(language).lastSuccessfulCheck,
-              new Date(checkedAt).toLocaleString(language),
-            )
-          : ""
-      }}</span>
       <button v-if="arrivals" @click="emit('arrivals')">
         {{ insert(strings(language).newMessages, arrivals) }}
       </button>
@@ -112,21 +78,64 @@ const checkEffects = useId();
       >
         {{ strings(language).loadLaterMessages }}
       </button>
-      <p v-if="conversation.beginning && conversation.end">
-        {{ strings(language).privateHistoryComplete }}
-      </p>
-      <p v-else>{{ strings(language).privateHistoryUnknown }}</p>
-      <p v-if="failure && 'message' in failure" role="status">
-        {{ description(failure.message, language) }}
-      </p>
+      <details :key="conversation.peerId" class="private-history-details">
+        <summary :aria-label="strings(language).privateHistoryDetails">
+          {{ strings(language).details }}
+        </summary>
+        <div class="private-history-detail-body">
+          <p v-if="conversation.beginning && conversation.end">
+            {{ strings(language).privateHistoryComplete }}
+          </p>
+          <p v-else>{{ strings(language).privateHistoryUnknown }}</p>
+          <p>{{ strings(language).privateReadEffects }}</p>
+          <label v-if="automatic || (conversation.end && !conversation.later)">
+            <input
+              type="checkbox"
+              :aria-describedby="checkEffects"
+              :checked="automatic"
+              @change="
+                emit('automatic', ($event.target as HTMLInputElement).checked)
+              "
+            />{{ strings(language).privateAutomaticChecks }}
+          </label>
+          <p :id="checkEffects">{{ strings(language).privateCheckEffects }}</p>
+          <p v-if="!automatic">{{ strings(language).refreshManual }}</p>
+          <p v-if="checkedAt">
+            {{
+              insert(
+                strings(language).lastSuccessfulCheck,
+                new Date(checkedAt).toLocaleString(language),
+              )
+            }}
+          </p>
+          <a :href="nativeDestination(conversation.url)">{{
+            strings(language).native
+          }}</a>
+        </div>
+      </details>
     </div>
-    <button v-if="hasWriting" @click="emit('write')">
-      {{ privateWritingText("Write private message", language) }}
-    </button>
-    <a :href="nativeDestination(conversation.url)">{{
-      strings(language).native
-    }}</a>
-  </div>
+    <p :id="readEffects">{{ strings(language).privateFetchEffects }}</p>
+    <p v-if="checking" class="sr-only" role="status">
+      {{ strings(language).privateRefreshChecking }}
+    </p>
+    <p v-if="refreshFailure || automatic" role="status">
+      {{
+        refreshFailure
+          ? retryMinutes
+            ? insert(strings(language).privateRefreshCooldown, retryMinutes)
+            : strings(language).privateRefreshRetry
+          : paused
+            ? strings(language).refreshPaused
+            : strings(language).refreshEnabled
+      }}
+    </p>
+    <p v-if="refreshFailure && 'message' in refreshFailure" role="status">
+      {{ description(refreshFailure.message, language) }}
+    </p>
+    <p v-if="failure && 'message' in failure" role="status">
+      {{ description(failure.message, language) }}
+    </p>
+  </header>
   <section
     class="reading-pane pane private-reading-pane"
     data-scroll-pane="reading"

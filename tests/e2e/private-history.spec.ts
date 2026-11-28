@@ -7,6 +7,7 @@ import {
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { withRedirectFixture } from "../http-redirect-fixture";
+import { openPrivateHistoryDetails } from "./private-history-controls";
 
 const origin = "https://www.tsdm39.com";
 const conversation = (peer = "9", page?: string) =>
@@ -285,6 +286,7 @@ test("J76.private-pages: merge only returned adjacent pages chronologically, ded
       (await anchor.evaluate((n) => n.getBoundingClientRect().top)) - before,
     ),
   ).toBeLessThanOrEqual(1);
+  await openPrivateHistoryDetails(page);
   await expect(
     page.getByText("All known messages loaded", { exact: true }),
   ).toBeVisible();
@@ -726,13 +728,24 @@ test("J76.private-locales: private recipient, read effects and manual controls r
       exact: true,
     })
     .click();
-  for (const [language, title, complete] of [
-    ["zh-CN", "与 Listener Nine 的私人交谈", "已加载所有已知私信"],
-    ["zh-TW", "與 Listener Nine 的私人交談", "已載入所有已知私訊"],
+  for (const [language, title, complete, details] of [
+    [
+      "zh-CN",
+      "与 Listener Nine 的私人交谈",
+      "已加载所有已知私信",
+      "私信记录详情",
+    ],
+    [
+      "zh-TW",
+      "與 Listener Nine 的私人交談",
+      "已載入所有已知私訊",
+      "私訊記錄詳情",
+    ],
     [
       "en",
       "Private conversation with Listener Nine",
       "All known messages loaded",
+      "Private history details",
     ],
   ]) {
     await openSettings(page);
@@ -741,14 +754,15 @@ test("J76.private-locales: private recipient, read effects and manual controls r
     await expect(
       page.getByRole("region", { name: title!, exact: true }),
     ).toBeVisible();
+    await openPrivateHistoryDetails(page, details!);
     await expect(page.getByText(complete!, { exact: true })).toBeVisible();
   }
 });
 
-test("J76.private-browse-list: board browsing retains the active private conversation without a second reading placeholder", async ({
+test("J76.private-browse-list: Boards owns the canvas and Back restores the retained private conversation without rereading", async ({
   page,
 }) => {
-  await open(page);
+  const ledger = await open(page);
   await loadPeers(page);
   await page
     .getByRole("link", {
@@ -756,22 +770,27 @@ test("J76.private-browse-list: board browsing retains the active private convers
       exact: true,
     })
     .click();
-  await expect(page.locator(".private-reading-pane")).toBeVisible();
+  const reader = page.getByRole("region", {
+    name: "Private conversation with Listener Nine",
+    exact: true,
+  });
+  await expect(reader).toBeVisible();
   await page
     .getByRole("navigation", { name: "Main destinations", exact: true })
     .getByRole("button", { name: "All boards", exact: true })
     .click();
   await expect(
-    page.getByRole("region", {
-      name: "Private conversation with Listener Nine",
-      exact: true,
-    }),
+    page.getByRole("region", { name: "Boards overview", exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".reader-placeholder")).toHaveCount(0);
+  await expect(reader).toBeHidden();
+  await expect(page.locator(".reader-placeholder")).toBeHidden();
+  const beforeReturn = ledger.length;
   await page.goBack();
+  await expect(reader).toBeVisible();
   await expect(
     page.locator('.messages-pane [data-peer-id="9"] a[aria-current="true"]'),
   ).toBeVisible();
+  expect(ledger).toHaveLength(beforeReturn);
 });
 
 for (const width of [1280, 375])

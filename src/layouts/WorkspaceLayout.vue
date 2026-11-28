@@ -648,11 +648,21 @@ function resumeCanvasWriting() {
   props.workspace.writing.show();
 }
 const returnToWriting = ref<HTMLButtonElement | null>(null);
+const privateDockResume = ref<HTMLButtonElement | null>(null);
 function parkPublicWriting() {
   if (props.workspace.writing.deferViewChange(parkPublicWriting)) return;
   props.workspace.writing.hide();
   void nextTick().then(() =>
     returnToWriting.value?.focus({ preventScroll: true }),
+  );
+}
+function parkPrivateWriting() {
+  if (props.workspace.writing.deferViewChange(parkPrivateWriting)) return;
+  props.workspace.writing.hide();
+  void nextTick().then(() =>
+    (privateDockResume.value ?? returnToWriting.value)?.focus({
+      preventScroll: true,
+    }),
   );
 }
 type PanePosition = {
@@ -1250,12 +1260,41 @@ function resetColumns() {
 }
 const writingWide = computed(
   () =>
-    !["reply", "quick-quote"].includes(writing.value.context?.action ?? "") &&
+    !["reply", "quick-quote", "private-message"].includes(
+      writing.value.context?.action ?? "",
+    ) &&
     writing.value.visible &&
     writingExpanded.value &&
     paneWidth.value >= 1440 &&
     conversationWidth.value >= 600,
 );
+const privateDockLabel = computed(() =>
+  state.value.privateReading
+    ? insert(
+        text.value.privateDock,
+        state.value.privateReading.conversation.peerName,
+      )
+    : undefined,
+);
+const ownsPrivateDock = computed(() => {
+  const current = state.value.privateReading;
+  const context = writing.value.context;
+  return (
+    current?.account.kind === "member" &&
+    context?.action === "private-message" &&
+    context.account.id === current.account.id &&
+    context.recipient.id === current.conversation.peerId &&
+    context.recipient.url === current.conversation.url
+  );
+});
+function writeToSelectedPeer() {
+  const current = state.value.privateReading;
+  if (current)
+    void props.workspace.writing.preparePrivate(
+      current.conversation.url,
+      current.account,
+    );
+}
 // The measured aside threshold can settle after the browser resize event.
 // Preserve the same character when that second layout transition actually occurs.
 watch(
@@ -4117,6 +4156,7 @@ function boardIdFrom(url: string) {
         class="conversation-region"
         :class="{
           'public-writing-canvas': publicWritingCanvas,
+          'private-conversation-region': state.privateReading,
           'writing-wide': writingWide,
           'reply-editing-expanded':
             writing.visible &&
@@ -4173,19 +4213,12 @@ function boardIdFrom(url: string) {
           :checked-at="privateHistory.checkedAt"
           :refresh-failure="privateHistory.refreshFailure"
           :arrivals="privateHistory.arrivals.length"
-          :has-writing="!!writing.context"
           :language="workspace.preferences.state.value.language"
           @scroll="approachHistory"
           @automatic="workspace.privateHistory.setAutomatic($event)"
           @refresh="workspace.privateHistory.refresh()"
           @arrivals="workspace.privateHistory.revealArrivals()"
           @load="workspace.privateHistory.load($event)"
-          @write="
-            workspace.writing.preparePrivate(
-              state.privateReading.conversation.url,
-              state.privateReading.account,
-            )
-          "
         />
         <div
           v-if="reading"
@@ -4727,9 +4760,10 @@ function boardIdFrom(url: string) {
             {{ text.replyToThread }}
           </button>
         </div>
-        <div
-          v-if="state.privateReading && !writing.context"
-          class="composer-entry"
+        <section
+          v-if="state.privateReading && !(ownsPrivateDock && writing.visible)"
+          class="composer-entry private-dock-entry"
+          :aria-label="privateDockLabel"
         >
           <span class="composer-caption">{{
             privateWritingText(
@@ -4738,12 +4772,16 @@ function boardIdFrom(url: string) {
             ).replace("{value}", state.privateReading.conversation.peerName)
           }}</span>
           <button
-            @click="
-              workspace.writing.preparePrivate(
-                state.privateReading.conversation.url,
-                state.privateReading.account,
-              )
-            "
+            v-if="ownsPrivateDock"
+            ref="privateDockResume"
+            @click="workspace.writing.show()"
+          >
+            {{ text.returnWriting }}
+          </button>
+          <button
+            v-else
+            :disabled="writing.preparing || writing.publishing"
+            @click="writeToSelectedPeer"
           >
             {{
               privateWritingText(
@@ -4752,7 +4790,7 @@ function boardIdFrom(url: string) {
               )
             }}
           </button>
-        </div>
+        </section>
         <SourceWriting
           v-if="writing.context"
           v-show="writing.visible"
@@ -4761,11 +4799,13 @@ function boardIdFrom(url: string) {
           :portal="portal"
           :expanded="writingExpanded"
           :public-canvas="narrowPublicWriting"
+          :private-dock="ownsPrivateDock ? privateDockLabel : undefined"
           :elsewhere="writingElsewhere"
           :category="writingCategory"
           @resize="resizeWriting"
           @park="parkReply"
           @park-canvas="parkPublicWriting"
+          @park-private="parkPrivateWriting"
         />
       </div>
     </main>
@@ -4774,7 +4814,9 @@ function boardIdFrom(url: string) {
       v-if="
         writing.context &&
         ((browsingCanvas && !conversationVisible) ||
-          (!writing.visible && !ownsHiddenReply)) &&
+          (!writing.visible &&
+            !ownsHiddenReply &&
+            !(ownsPrivateDock && conversationVisible))) &&
         !workspace.writing.replyParked.value
       "
       class="bottom-resume"

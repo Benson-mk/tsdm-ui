@@ -31,6 +31,7 @@ const props = defineProps<{
   workspace: Workspace;
   expanded: boolean;
   publicCanvas?: boolean;
+  privateDock?: string | undefined;
   elsewhere?: boolean;
   category?: CategoryRole;
   portal: HTMLElement;
@@ -39,9 +40,14 @@ const emit = defineEmits<{
   resize: [expanded: boolean];
   park: [];
   parkCanvas: [];
+  parkPrivate: [];
 }>();
 const fullEditor = computed(() => props.expanded || props.publicCanvas);
 const editor = ref<InstanceType<typeof PostEditor> | null>(null);
+const privateContent = ref<InstanceType<typeof PrivateWritingContent> | null>(
+  null,
+);
+const writer = ref<HTMLElement | null>(null);
 const reviewActions = ref<HTMLElement | null>(null);
 const resolutionFeedback = ref<HTMLElement | null>(null);
 watch(
@@ -215,6 +221,12 @@ watch(
 );
 const text = computed(() =>
   strings(props.workspace.preferences.state.value.language),
+);
+const privateReviewLabel = computed(() =>
+  privateWritingText(
+    "Review private message",
+    props.workspace.preferences.state.value.language,
+  ),
 );
 const writingHeading = computed(() => {
   const context = state.value.context;
@@ -409,6 +421,22 @@ function requestReview(refresh = false) {
     (state.value.publication && !refresh)
   )
     return;
+  if (ownerState.value.context?.action === "private-message") {
+    const root = writer.value?.getRootNode();
+    const activation = root instanceof ShadowRoot ? root.activeElement : null;
+    void props.workspace.writing.reviewPublication().then(async () => {
+      await nextTick();
+      if (!ownerState.value.visible || !ownerState.value.privateReview) return;
+      if (
+        root instanceof ShadowRoot &&
+        root.activeElement &&
+        root.activeElement !== activation
+      )
+        return;
+      privateContent.value?.focusReview();
+    });
+    return;
+  }
   if (refresh) props.workspace.writing.cancelPublicationReview();
   if (!props.publicCanvas) {
     void props.workspace.writing.reviewPublication();
@@ -477,14 +505,16 @@ function updateOption(option: WritingOption, event: Event) {
 <template>
   <section
     v-if="ownerState.context"
+    ref="writer"
     class="source-writing"
     :class="{
       'writing-expanded': fullEditor,
       'writing-canvas': publicCanvas,
+      'private-dock': privateDock,
       'reply-composer': ordinaryReply,
       'reply-tools-open': toolsOpen,
     }"
-    :aria-label="text.writingContext"
+    :aria-label="privateDock ?? text.writingContext"
     @keydown.capture="reviewShortcut"
     @keydown="closeTools"
     @compositionstart="workspace.writing.startComposition()"
@@ -512,7 +542,13 @@ function updateOption(option: WritingOption, event: Event) {
       v-if="!ordinaryReply && !publicCanvas"
       class="writing-presentation-actions"
     >
-      <strong class="composer-caption"
+      <WritingDestination
+        v-if="privateDock"
+        :writing="ownerState.context"
+        :language="workspace.preferences.state.value.language"
+        compact
+      />
+      <strong v-else class="composer-caption"
         >{{
           ownerState.context.action === "private-message"
             ? privateWritingText(
@@ -540,7 +576,11 @@ function updateOption(option: WritingOption, event: Event) {
         class="icon-button"
         :aria-label="text.returnReading"
         :title="text.returnReading"
-        @click="workspace.writing.hide()"
+        @click="
+          ownerState.context.action === 'private-message'
+            ? emit('parkPrivate')
+            : workspace.writing.hide()
+        "
       >
         <WorkspaceIcon name="minimize" />
       </button>
@@ -602,7 +642,12 @@ function updateOption(option: WritingOption, event: Event) {
       v-if="ownerState.context?.action === 'private-message'"
       class="writing-content"
     >
-      <PrivateWritingContent :workspace="workspace" :expanded="expanded" />
+      <PrivateWritingContent
+        ref="privateContent"
+        :workspace="workspace"
+        :expanded="expanded"
+        :docked="!!privateDock"
+      />
     </div>
     <div v-if="state.context" class="writing-content">
       <p v-if="publicCanvas && state.compositionDeferred" role="status">
@@ -1921,10 +1966,15 @@ function updateOption(option: WritingOption, event: Event) {
         </fieldset>
       </Teleport>
     </div>
-    <div v-if="!ordinaryReply" class="composer-submit-row">
-      <span v-if="expanded && !publicCanvas" class="composer-help">{{
-        text.writingShortcut
-      }}</span>
+    <div
+      v-if="!ordinaryReply && (!privateDock || !ownerState.privateReview)"
+      class="composer-submit-row"
+    >
+      <span
+        v-if="expanded && !publicCanvas && !privateDock"
+        class="composer-help"
+        >{{ text.writingShortcut }}</span
+      >
       <button
         v-if="state.context && (!state.context.draft || publicCanvas)"
         class="primary-action"
@@ -1942,17 +1992,13 @@ function updateOption(option: WritingOption, event: Event) {
       <button
         v-if="ownerState.context.action === 'private-message'"
         class="primary-action"
+        :aria-label="privateReviewLabel"
         :disabled="
           ownerState.preparing || ownerState.publishing || ownerState.composing
         "
-        @click="workspace.writing.reviewPublication()"
+        @click="requestReview()"
       >
-        {{
-          privateWritingText(
-            "Review private message",
-            workspace.preferences.state.value.language,
-          )
-        }}
+        {{ privateDock ? text.reviewWriting : privateReviewLabel }}
       </button>
     </div>
   </section>
