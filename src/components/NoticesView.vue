@@ -6,6 +6,7 @@ import { strings, insert } from "../layouts/strings";
 import { nativeDestination } from "../hosts/browser";
 import ContentView from "./ContentView";
 import DestinationLoadStatus from "./DestinationLoadStatus.vue";
+import WorkspaceIcon from "./WorkspaceIcon.vue";
 const props = defineProps<{
   notices: DeepReadonly<Notices> | null;
   loading: boolean;
@@ -26,10 +27,19 @@ const emit = defineEmits<{ load: [] }>();
     data-scroll-pane="results"
     :aria-label="text.noticesOverviewLabel"
   >
-    <h1>{{ text.notices }}</h1>
-    <h2>{{ text.noticesHeading }}</h2>
-    <p>{{ text.noticesOverview }}</p>
-    <p :id="effectsId">{{ text.noticeEffects }}</p>
+    <div class="personal-heading">
+      <h1>{{ text.notices }}</h1>
+      <button
+        class="list-load"
+        :aria-describedby="effectsId"
+        :disabled="loading"
+        @click="emit('load')"
+      >
+        <WorkspaceIcon :name="notices ? 'refresh' : 'notices'" />
+        {{ notices ? text.refreshNotices : text.loadNotices }}
+      </button>
+    </div>
+    <p :id="effectsId" class="effect-note">{{ text.noticeLoadEffect }}</p>
     <DestinationLoadStatus
       :loaded="notices !== null"
       :empty="notices?.entries.length === 0"
@@ -37,13 +47,6 @@ const emit = defineEmits<{ load: [] }>();
       :failed="failed"
       :language="language"
     />
-    <button
-      :aria-describedby="effectsId"
-      :disabled="loading"
-      @click="emit('load')"
-    >
-      {{ notices ? text.refreshNotices : text.loadNotices }}
-    </button>
     <template v-if="notices">
       <p v-if="notices.unread.kind === 'observed'">
         {{ insert(text.noticeUnreadObserved, String(notices.unread.count)) }}
@@ -93,22 +96,26 @@ const emit = defineEmits<{ load: [] }>();
         >
       </nav>
     </template>
-    <p>{{ text.deferredNotices }}</p>
-    <nav :aria-label="text.native">
-      <a
-        :href="
-          nativeDestination('https://www.tsdm39.com/home.php?mod=space&do=pm')
-        "
-        >{{ text.nativePM }}</a
-      >
-      <a
-        :href="
-          nativeDestination(
-            'https://www.tsdm39.com/home.php?mod=space&do=notice',
-          )
-        "
-        >{{ text.nativeNotices }}</a
-      >
-    </nav>
+    <details class="destination-details">
+      <summary>{{ text.notices }} · {{ text.details }}</summary>
+      <p>{{ text.noticesOverview }}</p>
+      <p>{{ text.deferredNotices }}</p>
+      <nav :aria-label="text.native">
+        <a
+          :href="
+            nativeDestination('https://www.tsdm39.com/home.php?mod=space&do=pm')
+          "
+          >{{ text.nativePM }}</a
+        >
+        <a
+          :href="
+            nativeDestination(
+              'https://www.tsdm39.com/home.php?mod=space&do=notice',
+            )
+          "
+          >{{ text.nativeNotices }}</a
+        >
+      </nav>
+    </details>
   </section>
 </template>

@@ -10,6 +10,7 @@
   "packageManager": "npm@11.21.1",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "prototype:forum-im": "vite --config vite.forum-im.config.ts",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "format:check": "prettier --check \"src/**/*.{ts,js,vue,css}\" \"tests/**/*.ts\" \"scripts/*.mjs\" \"*.{json,ts,js,html}\" README.md docs/implementation \"evidence/*.schema.json\"",

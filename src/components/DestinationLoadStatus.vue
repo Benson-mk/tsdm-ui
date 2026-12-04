@@ -21,7 +21,11 @@ const status = computed(() => {
 </script>
 
 <template>
-  <p v-if="status" role="status">
+  <p
+    v-if="status"
+    role="status"
+    :class="{ 'sr-only': loaded && !pending && !failed }"
+  >
     <span>{{ status }}</span>
     <template v-if="loaded && (pending || failed)">
       {{ " " + strings(language).destinationListPrevious }}

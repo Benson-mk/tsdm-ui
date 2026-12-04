@@ -324,6 +324,14 @@ const english = {
     "Sending private messages is available in the native forum.",
   messages: "Messages",
   messagesHeading: "Private conversations",
+  messageListEffect: "Loading may clear the forum’s new-message prompt.",
+  peerOpenEffect: "Opening a conversation may mark it read.",
+  noticeLoadEffect:
+    "Loading, refreshing, changing category or paging may mark notices read, even if the request fails.",
+  searchMoreCriteria: "More search criteria",
+  searchEditedCount: "{value} changed",
+  peerDetails: "Details for {value}",
+  latestByThread: "Latest reply by thread",
   messagesEffects:
     "Loading messages may clear the forum’s new-private-message prompt. It does not confirm that a conversation was read. Nothing is loaded automatically. Peer previews stay in this page; load them deliberately after reload.",
   loadMessages: "Load messages",
@@ -931,6 +939,14 @@ const simplified: Strings = {
   privateSendingNative: "请前往原生论坛发送私信。",
   messages: "私信",
   messagesHeading: "私人会话",
+  messageListEffect: "加载可能清除论坛的新私信提示。",
+  peerOpenEffect: "打开会话可能将其标为已读。",
+  noticeLoadEffect:
+    "加载、刷新、切换分类或翻页可能将通知标为已读，即使请求失败。",
+  searchMoreCriteria: "更多搜索条件",
+  searchEditedCount: "已更改 {value} 项",
+  peerDetails: "{value} 的会话详情",
+  latestByThread: "各主题的最新回复",
   messagesEffects:
     "加载私信可能清除论坛的新私信提示，但不表示会话已读。不会自动加载。会话预览仅在当前页面保留，刷新页面后请主动加载。",
   loadMessages: "加载私信",
@@ -1521,6 +1537,14 @@ const traditional: Strings = {
   privateSendingNative: "請前往原生論壇傳送私訊。",
   messages: "私訊",
   messagesHeading: "私人對話",
+  messageListEffect: "載入可能清除論壇的新私訊提示。",
+  peerOpenEffect: "開啟對話可能將其標為已讀。",
+  noticeLoadEffect:
+    "載入、重新整理、切換分類或翻頁可能將通知標為已讀，即使請求失敗。",
+  searchMoreCriteria: "更多搜尋條件",
+  searchEditedCount: "已更改 {value} 項",
+  peerDetails: "{value} 的對話詳情",
+  latestByThread: "各主題的最新回覆",
   messagesEffects:
     "載入私訊可能清除論壇的新私訊提示，但不表示對話已讀。不會自動載入。對話預覽僅在目前頁面保留，重新載入頁面後請主動載入。",
   loadMessages: "載入私訊",

@@ -51,7 +51,15 @@ import { sourceGroupKey, groupCategory, boardCategory } from "./board-groups";
 import { nativeDestination } from "../hosts/browser";
 import { strings, insert, description } from "./strings";
 import type { Section } from "../workspace/navigation";
-const props = defineProps<{ workspace: Workspace; portal: HTMLElement }>();
+const props = withDefaults(
+  defineProps<{
+    workspace: Workspace;
+    portal: HTMLElement;
+    boardLayout?: "index" | "split" | "focus";
+    forumOrigin?: string;
+  }>(),
+  { boardLayout: "index", forumOrigin: () => location.origin },
+);
 const state = props.workspace.state;
 const history = props.workspace.threadHistory.state;
 const boardChecks = props.workspace.boardChecks.state;
@@ -171,6 +179,7 @@ const browseOnly = computed(
         !(
           threadsDocked.value &&
           !personalCanvas.value &&
+          props.boardLayout === "split" &&
           state.value.result?.kind === "board"
         ))),
 );
@@ -192,7 +201,6 @@ const contextTools = computed(() => boardContextTools.value);
 const boardsTrigger = ref<HTMLButtonElement | null>(null);
 const threadsTrigger = ref<HTMLButtonElement | null>(null);
 const mainDestinationsTrigger = ref<HTMLButtonElement | null>(null);
-const moreTrigger = ref<HTMLButtonElement | null>(null);
 const primaryNavigation = ref<HTMLElement | null>(null);
 const settings = ref<InstanceType<typeof SettingsDialog> | null>(null);
 const destinationsOpen = ref(false);
@@ -200,10 +208,7 @@ const showingAccount = ref(false);
 const accountHeading = ref<HTMLElement | null>(null);
 let settingsFromDestinations = false;
 function focusDestinationsTrigger() {
-  (boardsDocked.value
-    ? mainDestinationsTrigger.value
-    : moreTrigger.value
-  )?.focus({ preventScroll: true });
+  mainDestinationsTrigger.value?.focus({ preventScroll: true });
 }
 function changeDestinations(open: boolean) {
   const change = () => {
@@ -533,8 +538,24 @@ watch(
       (result?.kind === "thread" || result?.kind === "private-conversation")
     ) {
       narrowBrowsing.value = false;
+      if (
+        props.boardLayout === "focus" &&
+        result.kind === "thread" &&
+        key !== previousKey
+      )
+        threadsCollapsed.value = true;
       if (drawer.value === "threads") changeDrawer(null);
     }
+  },
+);
+watch(
+  () => props.boardLayout,
+  (layout) => {
+    if (
+      state.value.section === "boards" &&
+      state.value.result?.kind === "thread"
+    )
+      threadsCollapsed.value = layout === "focus";
   },
 );
 const text = computed(() =>
@@ -576,18 +597,13 @@ const sections: Section[] = [
   "notices",
   "drafts",
 ];
-const secondarySections: Section[] = ["search", "saved", "notices", "drafts"];
-const currentPrimaryDestination = computed(() =>
-  primaryThreadsList.value
-    ? "threads"
-    : state.value.section === "boards"
-      ? directorySelected.value
-        ? "boards"
-        : "threads"
-      : state.value.section === "messages"
-        ? "messages"
-        : "more",
-);
+const secondarySections: Section[] = [
+  "boards",
+  "search",
+  "saved",
+  "notices",
+  "drafts",
+];
 const sectionInfo = computed(() => {
   const section = state.value.section;
   if (
@@ -629,6 +645,7 @@ function selectSection(section: Section) {
 }
 function selectPrimaryThreads() {
   const change = () => {
+    if (destinationsOpen.value) changeDestinations(false);
     rememberBrowsingReader();
     rememberPaneScroll();
     props.workspace.openRetainedBoardResults();
@@ -1472,7 +1489,7 @@ function openFilters() {
 function returnFilterFocus() {
   const target = filterTrigger.value?.getClientRects().length
     ? filterTrigger.value
-    : threadsTrigger.value;
+    : (threadsTrigger.value ?? mainDestinationsTrigger.value);
   target?.focus({ preventScroll: true });
 }
 function filterEscape(event: KeyboardEvent) {
@@ -1739,7 +1756,7 @@ function navigate(event: MouseEvent) {
     }
   }
   const route = describeDestination(link.href);
-  if (!route || new URL(route.url).origin !== location.origin) return;
+  if (!route || new URL(route.url).origin !== props.forumOrigin) return;
   event.preventDefault();
   // Capture before a board request adds transient loading chrome. Waiting for
   // the result watcher would remember its displaced line as the user's place.
@@ -2776,7 +2793,7 @@ function boardIdFrom(url: string) {
 <template>
   <div
     class="workspace"
-    :data-destination-bar="!boardsDocked && !publicWritingCanvas"
+    :data-board-layout="boardLayout"
     :data-public-writing-canvas="publicWritingCanvas || undefined"
     @click="navigate"
   >
@@ -2983,6 +3000,13 @@ function boardIdFrom(url: string) {
           <p v-if="showingAccount">{{ accountLabel }}</p>
           <div v-else class="destination-entries">
             <button
+              v-if="!boardsDocked"
+              :aria-current="primaryThreadsList ? 'page' : undefined"
+              @click="selectPrimaryThreads"
+            >
+              <WorkspaceIcon name="threads" />{{ text.destinationThreads }}
+            </button>
+            <button
               v-for="section in boardsDocked ? sections : secondarySections"
               :key="section"
               :aria-current="
@@ -3002,6 +3026,18 @@ function boardIdFrom(url: string) {
             <button @click="openDestinationSettings">
               <WorkspaceIcon name="settings" />{{ text.settings }}
             </button>
+            <a
+              v-if="!boardsDocked"
+              :href="
+                nativeDestination(sectionInfo?.nativeURL ?? state.destination)
+              "
+            >
+              <WorkspaceIcon name="native" />{{ text.native }}
+            </a>
+            <slot
+              name="destination-tools"
+              :close="() => changeDestinations(false)"
+            />
           </div>
         </DialogContent>
       </DialogPortal>
@@ -3010,25 +3046,26 @@ function boardIdFrom(url: string) {
       <a class="brand" href="https://www.tsdm39.com/" aria-label="TSDM"
         ><WorkspaceBrand />TSDM</a
       >
-      <div class="header-navigation">
+      <nav
+        ref="primaryNavigation"
+        class="header-navigation"
+        :aria-label="boardsDocked ? text.actions : text.mainDestinations"
+      >
         <button
           v-if="personalCanvas && state.canBack"
           class="header-action"
+          :aria-label="text.back"
+          :title="text.back"
           @click="workspace.back()"
         >
-          {{ text.back }}
+          <WorkspaceIcon name="back" /><span class="header-action-label">{{
+            text.back
+          }}</span>
         </button>
         <button
-          v-if="boardsDocked"
-          ref="mainDestinationsTrigger"
-          class="header-action main-destinations-trigger"
-          aria-haspopup="dialog"
-          :aria-expanded="destinationsOpen"
-          @click="changeDestinations(true)"
-        >
-          <WorkspaceIcon name="more" />{{ text.mainDestinations }}
-        </button>
-        <button
+          v-if="
+            boardsDocked || (!personalCanvas && state.result?.kind !== 'thread')
+          "
           ref="boardsTrigger"
           class="header-action"
           :title="text.boardsPane"
@@ -3042,7 +3079,7 @@ function boardIdFrom(url: string) {
           }}</span>
         </button>
         <button
-          v-if="!standaloneTaskReader"
+          v-if="boardsDocked && !standaloneTaskReader"
           ref="threadsTrigger"
           class="header-action"
           :title="text.threadsPane"
@@ -3055,8 +3092,50 @@ function boardIdFrom(url: string) {
             text.threadsPane
           }}</span>
         </button>
+        <button
+          v-else-if="
+            !boardsDocked && !personalCanvas && state.result?.kind === 'thread'
+          "
+          ref="threadsTrigger"
+          class="header-action context-return"
+          :title="text.destinationThreads"
+          :aria-label="text.destinationThreads"
+          @click="selectPrimaryThreads"
+        >
+          <WorkspaceIcon name="back" /><span>{{
+            text.destinationThreads
+          }}</span>
+        </button>
         <ReplyRecoveryDialog :workspace="workspace" :portal="portal" />
+        <button
+          v-if="!boardsDocked"
+          class="header-action messages-entry"
+          :aria-label="text.messages"
+          :title="text.messages"
+          :aria-current="state.section === 'messages' ? 'page' : undefined"
+          @click="selectSection('messages')"
+        >
+          <WorkspaceIcon name="messages" /><span class="header-action-label">{{
+            text.messages
+          }}</span>
+        </button>
+        <button
+          ref="mainDestinationsTrigger"
+          class="header-action main-destinations-trigger"
+          :aria-label="
+            boardsDocked ? text.mainDestinations : text.destinationMore
+          "
+          :title="boardsDocked ? text.mainDestinations : text.destinationMore"
+          aria-haspopup="dialog"
+          :aria-expanded="destinationsOpen"
+          @click="changeDestinations(true)"
+        >
+          <WorkspaceIcon name="more" /><span class="header-action-label">{{
+            boardsDocked ? text.mainDestinations : text.destinationMore
+          }}</span>
+        </button>
         <a
+          v-if="boardsDocked"
           class="header-action"
           :aria-label="text.native"
           :title="text.native"
@@ -3065,7 +3144,7 @@ function boardIdFrom(url: string) {
             text.native
           }}</span></a
         >
-      </div>
+      </nav>
     </header>
     <Teleport :to="contextTools ?? portal" :disabled="!contextTools">
       <div
@@ -3849,7 +3928,11 @@ function boardIdFrom(url: string) {
         data-scroll-pane="results"
         :aria-label="text.threadResults"
       >
-        <header ref="boardHeader" class="board-header">
+        <header
+          ref="boardHeader"
+          class="board-header"
+          :data-category="listCategory.role"
+        >
           <div class="board-heading board-identity">
             <span
               class="board-symbol"
@@ -3970,7 +4053,9 @@ function boardIdFrom(url: string) {
             "
             @click="workspace.boardChecks.check()"
           >
-            <WorkspaceIcon name="search" />
+            <WorkspaceIcon name="refresh" /><span>{{
+              text.checkNewThreads
+            }}</span>
           </button>
           <span
             class="board-page-indicator"
@@ -4183,7 +4268,9 @@ function boardIdFrom(url: string) {
           v-if="!reading && !state.privateReading && !pendingPrivate"
           class="reader-placeholder pane"
         >
-          <p v-if="!personalCanvas">{{ text.chooseThreadContext }}</p>
+          <slot v-if="!personalCanvas" name="idle-reader" :board="boardContext">
+            <p>{{ text.chooseThreadContext }}</p>
+          </slot>
           <ReplySends
             v-if="
               writing.context &&
@@ -4850,49 +4937,5 @@ function boardIdFrom(url: string) {
         <p v-if="writingElsewhere" role="status">{{ text.writingElsewhere }}</p>
       </div>
     </div>
-    <nav
-      v-if="!boardsDocked && !publicWritingCanvas"
-      ref="primaryNavigation"
-      class="destination-bar"
-      :aria-label="text.mainDestinations"
-    >
-      <button
-        :aria-current="
-          currentPrimaryDestination === 'boards' ? 'page' : undefined
-        "
-        @click="selectSection('boards')"
-      >
-        <WorkspaceIcon name="boards" /><span>{{ text.boards }}</span>
-      </button>
-      <button
-        :aria-current="
-          currentPrimaryDestination === 'threads' ? 'page' : undefined
-        "
-        @click="selectPrimaryThreads"
-      >
-        <WorkspaceIcon name="threads" /><span>{{
-          text.destinationThreads
-        }}</span>
-      </button>
-      <button
-        :aria-current="
-          currentPrimaryDestination === 'messages' ? 'page' : undefined
-        "
-        @click="selectSection('messages')"
-      >
-        <WorkspaceIcon name="messages" /><span>{{ text.messages }}</span>
-      </button>
-      <button
-        ref="moreTrigger"
-        aria-haspopup="dialog"
-        :aria-expanded="destinationsOpen"
-        :aria-current="
-          currentPrimaryDestination === 'more' ? 'page' : undefined
-        "
-        @click="changeDestinations(true)"
-      >
-        <WorkspaceIcon name="more" /><span>{{ text.destinationMore }}</span>
-      </button>
-    </nav>
   </div>
 </template>

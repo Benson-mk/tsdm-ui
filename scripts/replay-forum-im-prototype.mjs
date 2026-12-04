@@ -1,0 +1,780 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { join, relative, resolve } from "node:path";
+import { chromium, expect } from "@playwright/test";
+import { createServer } from "vite";
+
+const channel = process.env.TSDM_E2E_CHANNEL ?? "msedge";
+assert.ok(["msedge", "chrome"].includes(channel));
+const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const baseline = await readFile(
+  process.env.TSDM_REVIEW_BASE ?? "output/pr-135-a5939f5/tsdm-ui.user.js",
+);
+assert.equal(
+  digest(baseline),
+  "97ce6d3152c30a4d7cda2645cc4b6df9b815dcbe93759ce1ab1608db66d06f60",
+);
+const candidate = await readFile(
+  process.env.TSDM_REVIEW_BUILD ?? "dist/tsdm-ui.user.js",
+);
+assert.notEqual(
+  digest(candidate),
+  digest(baseline),
+  "Build the prototype userscript before replay.",
+);
+const parent = resolve("output/playwright/2026-12-04-forum-im");
+await mkdir(parent, { recursive: true });
+const output = await mkdtemp(join(parent, `comparison-${channel}-`));
+const server = await createServer({
+  configFile: resolve("vite.forum-im.config.ts"),
+  server: { port: 0, open: false },
+  logLevel: "error",
+});
+await server.listen();
+const local = `http://127.0.0.1:${server.httpServer.address().port}`;
+const preview = `${local}/src/layouts/forum-im/index.html`;
+const { createFixture, origin, forum } = await server.ssrLoadModule(
+  "/src/layouts/forum-im/fixture.ts",
+);
+const browser = await chromium.launch({ channel });
+const receipt = {
+  runtime: process.version,
+  channel,
+  browser: browser.version(),
+  baseline: { bytes: baseline.length, sha256: digest(baseline) },
+  prototype: { bytes: candidate.length, sha256: digest(candidate) },
+  checks: [],
+  captures: {},
+  requests: {},
+  errors: [],
+  complete: false,
+};
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+const link = (page, name) => page.getByRole("link", { name, exact: true });
+const box = async (locator) => {
+  if (!(await locator.count())) return null;
+  const rect = await locator.boundingBox();
+  if (!rect) return null;
+  return Object.fromEntries(
+    Object.entries(rect).map(([key, value]) => [
+      key,
+      Math.round(value * 10) / 10,
+    ]),
+  );
+};
+const settle = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((done) =>
+        globalThis.requestAnimationFrame(() =>
+          globalThis.requestAnimationFrame(done),
+        ),
+      ),
+  );
+function check(label, condition) {
+  assert.ok(condition, label);
+  receipt.checks.push(label);
+}
+async function capture(page, name, targets = {}) {
+  await settle(page);
+  const boxes = {};
+  for (const [label, locator] of Object.entries(targets))
+    boxes[label] = await box(locator);
+  const file = `${name}.png`;
+  const image = await page.screenshot({ path: join(output, file) });
+  receipt.captures[name] = {
+    file,
+    sha256: digest(image),
+    viewport: page.viewportSize(),
+    boxes,
+  };
+  return boxes;
+}
+async function destination(page, name) {
+  if (
+    page.viewportSize().width < 960 &&
+    !["Boards", "Threads", "Messages"].includes(name)
+  ) {
+    await button(page, "More").click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name, exact: true })
+      .click();
+  } else {
+    await page
+      .getByRole("navigation", { name: "Main destinations", exact: true })
+      .getByRole("button", { name, exact: true })
+      .click();
+  }
+}
+async function session(label, viewport, built, run, variant = "index") {
+  const context = await browser.newContext({
+    viewport,
+    offline: Boolean(built),
+    serviceWorkers: "block",
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(7000);
+  const fixture = createFixture();
+  const external = [];
+  page.on("pageerror", (error) =>
+    receipt.errors.push(`${label}: ${error.message}`),
+  );
+  await context.route("**/*", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (!built && url.origin === local) return route.continue();
+    if (!built || url.origin !== origin) {
+      external.push(url.origin);
+      return route.abort();
+    }
+    if (
+      request.isNavigationRequest() &&
+      request.method() === "GET" &&
+      request.url() === forum
+    )
+      return route.fulfill({
+        contentType: "text/html",
+        body: '<!doctype html><html><head><meta charset="utf-8"></head><body>Local forum fixture</body></html>',
+      });
+    const opts =
+      request.method() === "POST"
+        ? { method: "POST", body: request.postData() }
+        : {};
+    assert.ok(["GET", "POST"].includes(request.method()));
+    const response = await fixture.request(url.href, opts);
+    return route.fulfill({
+      status: response.status,
+      contentType: response.contentType,
+      body: response.body,
+    });
+  });
+  try {
+    if (built) {
+      await page.goto(forum);
+      await page.addScriptTag({ content: built.toString() });
+      await page.locator('.board-card[href*="fid=5"]').click();
+    } else await page.goto(`${preview}?variant=${variant}`);
+    await expect(page.locator(".board-identity h1")).toHaveText(
+      "Soundtrack listening club",
+    );
+    await run(page, fixture.operations);
+    check(`${label} used only the local fixture`, external.length === 0);
+  } catch (error) {
+    await capture(page, `${label}-failure`).catch(() => {});
+    await writeFile(
+      join(output, `${label}-failure.txt`),
+      await page.locator("body").ariaSnapshot(),
+    );
+    throw error;
+  } finally {
+    receipt.requests[label] = { forumFixture: fixture.operations, external };
+    await context.close();
+  }
+}
+const desktop = { width: 1440, height: 900 };
+const phone = { width: 390, height: 844 };
+const row = (page) => page.locator('[data-thread-id="43"] .subject');
+const buttonBottom = (r) => r.y + r.height;
+
+async function boardJourney(page, name, redesigned) {
+  const list = page.locator(".board-thread-list");
+  const initial = await capture(page, `${name}-board`, {
+    list,
+    first: row(page),
+    reader: page.locator(".conversation-region"),
+  });
+  await list.getByRole("button", { name: /^Thread details for Which/ }).click();
+  await expect(list.locator("#row-43 dl")).toContainText("Hana");
+  await list.getByRole("button", { name: /^Thread details for Which/ }).click();
+  await button(page, "Board filters · 0").click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Listening notes" })
+    .click();
+  await button(page, "Cancel").click();
+  await row(page).click();
+  await expect(page.locator("#pid4301")).toBeVisible();
+  const split = await capture(page, `${name}-reader`, {
+    list,
+    reader: page.locator(".reading-pane"),
+    reply: button(page, "Reply to thread"),
+  });
+  check(
+    `${name} selects the Thread and keeps its independent Board list`,
+    split.list.width > 200 && split.reader.width > split.list.width,
+  );
+  if (redesigned)
+    check(
+      `${name} gives discovery the unused reader width`,
+      initial.reader === null && initial.list.width > split.list.width * 2,
+    );
+  await button(page, "Post 4302 actions").click();
+  await page.getByRole("menuitem", { name: "Reply", exact: true }).click();
+  const editor = page
+    .locator(
+      '.source-writing [contenteditable="true"], .source-writing textarea[name="message"]',
+    )
+    .first();
+  await editor.fill("Retain these listening notes.");
+  await expect(page.locator(".source-writing")).toContainText("4302");
+  await capture(page, `${name}-exact-reply`, { editor });
+  check(
+    `${name} addressed writing is attached to Post 4302`,
+    await editor.isVisible(),
+  );
+}
+async function phoneReaderJourney(page, name, redesigned) {
+  await row(page).click();
+  const reply = button(page, "Reply to thread");
+  await expect(reply).toBeVisible();
+  const read = await capture(page, `${name}-phone-reading`, {
+    reader: page.locator(".reading-pane"),
+    header: page.locator(".workspace > header"),
+    footer: page.locator(".destination-bar"),
+  });
+  await reply.click();
+  const editor = page.getByRole("textbox", { name: "Visual post content" });
+  await editor.fill("Listen again from the opening chord.");
+  const compose = await capture(page, `${name}-phone-writing`, {
+    reader: page.locator(".reading-pane"),
+    composer: page.locator(".source-writing"),
+    send: button(page, "Send reply"),
+    footer: page.locator(".destination-bar"),
+  });
+  check(
+    `${name} phone reply and reading share the available height`,
+    read.reader.height > compose.reader.height &&
+      compose.reader.height > 0 &&
+      buttonBottom(compose.send) <= (compose.footer?.y ?? phone.height) &&
+      Math.abs(
+        buttonBottom(compose.composer) - (compose.footer?.y ?? phone.height),
+      ) <= 2 &&
+      (redesigned ? compose.footer === null : compose.footer.height > 0),
+  );
+}
+async function personalJourney(page, requests, name, redesigned) {
+  await destination(page, "Messages");
+  check(
+    `${name} passive Messages makes no inbox request`,
+    !requests.some((r) => r.path.includes("do=pm")),
+  );
+  await button(page, "Load messages").click();
+  const peer = link(page, "Read private conversation with Mika");
+  await expect(peer).toBeVisible();
+  const peers = await capture(page, `${name}-peers`, {
+    peer,
+    navigation: page.locator(".destination-bar"),
+    header: page.locator(".workspace > header"),
+    list: page.locator(".messages-pane"),
+  });
+  if (redesigned) {
+    check(
+      `${name} first Peer action is in view and the list reaches the bottom edge`,
+      peers.navigation === null &&
+        buttonBottom(peers.peer) <= phone.height &&
+        buttonBottom(peers.list) === phone.height,
+    );
+    const details = page.locator("#peer-9 summary");
+    const before = requests.length;
+    await details.click();
+    await expect(page.locator("#peer-9 details p")).toContainText(
+      "last eight bars",
+    );
+    await expect(page.locator("#peer-9 details a")).toHaveAttribute(
+      "href",
+      /touid=9.*tsdm-native=1/,
+    );
+    await details.click();
+    check(
+      `${name} full Peer preview and native handoff disclose locally`,
+      requests.length === before,
+    );
+  }
+  await peer.click();
+  await expect(page.locator("#pmlist_101")).toBeVisible();
+  await button(page, "Write private message").click();
+  const message = page.getByRole("textbox", { name: "Private message text" });
+  await message.fill("I have both recordings.");
+  await page.setViewportSize({ width: 390, height: 485 });
+  await capture(page, `${name}-private-short`, {
+    editor: message,
+    review: page.locator(".source-writing .primary-action"),
+    navigation: page.locator(".destination-bar"),
+  });
+  await expect(page.locator(".private-dock")).toContainText("Mika");
+  await page.setViewportSize(phone);
+  await destination(page, "Notices");
+  await button(page, "Load notices").click();
+  const noticeLink = page.locator("#notice-21 a").first();
+  await expect(noticeLink).toBeVisible();
+  await capture(page, `${name}-notices`, {
+    noticeLink,
+    navigation: page.locator(".destination-bar"),
+  });
+  await destination(page, "Search");
+  const search = page.locator(".search-pane");
+  const submit = search.getByRole("button", { name: "Search", exact: true });
+  await expect(submit).toBeVisible();
+  const geometry = await capture(page, `${name}-search`, {
+    submit,
+    navigation: page.locator(".destination-bar"),
+  });
+  if (redesigned)
+    check(
+      `${name} Search and its warning fit on the phone`,
+      geometry.navigation === null &&
+        buttonBottom(geometry.submit) <= phone.height,
+    );
+  const countQueries = () =>
+    requests.filter((request) => request.method === "POST").length;
+  if (redesigned) await page.locator(".search-advanced summary").click();
+  await search.getByLabel("Keywords", { exact: true }).fill("piano");
+  await search.getByLabel("Order", { exact: true }).selectOption("views");
+  if (redesigned) {
+    await page.locator(".search-advanced summary").click();
+    await expect(page.locator(".search-advanced summary")).toContainText(
+      "1 changed",
+    );
+  }
+  check(`${name} editing criteria makes no submission`, countQueries() === 0);
+  await submit.click();
+  await expect(
+    search.getByRole("link", {
+      name: "Piano or strings for the final scene?",
+      exact: true,
+    }),
+  ).toBeVisible();
+  check(`${name} deliberate Search dispatches once`, countQueries() === 1);
+  await destination(page, "Saved");
+  await button(page, "Load saved threads").click();
+  await expect(page.locator("[data-favorite-id]").first()).toBeVisible();
+  await destination(page, "Drafts");
+  await button(page, "Load forum drafts").click();
+  await expect(button(page, "Resume Winter broadcast set list")).toBeVisible();
+  check(
+    `${name} private writing and personal list visits dispatch no other POST`,
+    countQueries() === 1,
+  );
+}
+async function previewJourney(page) {
+  const destinations = button(page, "Main destinations");
+  const workspace = await box(page.locator(".workspace"));
+  check(
+    "Desktop uses the full viewport for the workspace",
+    workspace.y === 0 && buttonBottom(workspace) === desktop.height,
+  );
+  await chooseLayout(page, destinations, "Latest replies");
+  await expect(page.locator(".latest-index")).toBeVisible();
+  const latest = page.locator('.latest-index [data-thread-id="43"] a');
+  await expect(latest).toHaveAttribute("href", /tid=43&page=1#pid4303$/);
+  await capture(page, "variant-split");
+  await latest.click();
+  await expect(page.locator("#pid4303")).toHaveAttribute(
+    "data-targeted",
+    "true",
+  );
+  await chooseLayout(page, destinations, "Reading focus");
+  await expect(page.locator(".board-thread-list")).toBeHidden();
+  await capture(page, "variant-focus-reader");
+  await button(page, "Threads pane").click();
+  await expect(row(page)).toBeVisible();
+  await chooseLayout(page, destinations, "Board index");
+  await expect(page).toHaveURL(/variant=index/);
+  await expect(row(page)).toBeVisible();
+  const editorName = page
+    .locator(
+      '.source-writing [contenteditable="true"], .source-writing textarea[name="message"]',
+    )
+    .first();
+  await button(page, "Reply to thread").click();
+  await editorName.fill("A line to retain through layout changes");
+  await editorName.press("ArrowLeft");
+  await expect(page).toHaveURL(/variant=index/);
+  await chooseLayout(page, destinations, "Latest replies");
+  await expect(editorName).toHaveText(
+    "A line to retain through layout changes",
+  );
+  await chooseLayout(page, destinations, "Reading focus");
+  await expect(editorName).toBeVisible();
+  await chooseLayout(page, destinations, "Board index");
+  check(
+    "Switching layouts preserves the Thread, editor text and caret keys",
+    await page.locator("#pid4303").isVisible(),
+  );
+  await destinations.click();
+  await page.getByText("Inspect prototype operations", { exact: true }).click();
+  await expect(page.getByRole("dialog").locator("pre")).toContainText(
+    '"layout": "index"',
+  );
+  await page.keyboard.press("Escape");
+  await expect(destinations).toBeFocused();
+  await link(page, "Continue in native forum").first().click();
+  await expect(
+    page.getByRole("dialog", { name: "Destination URL" }),
+  ).toContainText("tsdm-native=1");
+  await button(page, "Return to preview").click();
+  await page.reload();
+  await expect(page.locator(".workspace")).toHaveAttribute(
+    "data-board-layout",
+    "index",
+  );
+  check(
+    "Three shareable layouts, exact Latest, manual pane controls and local handoff",
+    true,
+  );
+}
+async function chooseLayout(page, trigger, name) {
+  await trigger.click();
+  const option = page
+    .getByRole("dialog")
+    .getByRole("button", { name, exact: true });
+  await option.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(trigger).toBeFocused();
+}
+async function phonePreviewJourney(page) {
+  const navigation = page.getByRole("navigation", {
+    name: "Main destinations",
+  });
+  const destinations = navigation.getByRole("button", { name: "More" });
+  await expect(navigation.getByRole("button")).toHaveCount(3);
+  await expect(
+    navigation.getByRole("button", { name: "Messages" }),
+  ).toBeInViewport();
+  await expect(
+    navigation.getByRole("button", { name: "Boards pane" }),
+  ).toBeInViewport();
+  const navBounds = await box(navigation);
+  check(
+    "Phone navigation fits the existing header and Board rows reach the bottom edge",
+    buttonBottom(navBounds) <= 64 &&
+      buttonBottom(await box(page.locator(".board-thread-list"))) ===
+        phone.height,
+  );
+  await destinations.click();
+  await expect(
+    page.getByRole("dialog").getByRole("button", { name: "Settings" }),
+  ).toBeVisible();
+  await capture(page, "variant-phone-more");
+  await page.keyboard.press("Escape");
+  await chooseLayout(page, destinations, "Latest replies");
+  await expect(page).toHaveURL(/variant=split/);
+  await page.reload();
+  await expect(page.locator(".workspace")).toHaveAttribute(
+    "data-board-layout",
+    "split",
+  );
+  await row(page).click();
+  await button(page, "Reply to thread").click();
+  const editor = page
+    .locator(
+      '.source-writing [contenteditable="true"], .source-writing textarea[name="message"]',
+    )
+    .first();
+  await editor.fill("A phone reply beside navigation.");
+  const boxes = await capture(page, "variant-phone-reply", {
+    composer: page.locator(".source-writing"),
+    send: page.locator(".source-writing .primary-action"),
+    navigation,
+  });
+  check(
+    "On the phone the ordinary composer owns the bottom edge and Send is fully visible",
+    Math.abs(buttonBottom(boxes.composer) - phone.height) <= 2 &&
+      buttonBottom(boxes.send) <= phone.height &&
+      buttonBottom(boxes.navigation) <= 64,
+  );
+  await chooseLayout(page, destinations, "Board index");
+  await expect(editor).toHaveText("A phone reply beside navigation.");
+  await button(page, "Threads").click();
+  await expect(row(page)).toBeInViewport();
+  await row(page).click();
+  await expect(editor).toHaveText("A phone reply beside navigation.");
+  await destination(page, "Messages");
+  await expect(button(page, "Load messages")).toBeInViewport();
+  await destinations.click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Threads", exact: true })
+    .click();
+  await expect(row(page)).toBeInViewport();
+  check(
+    "A Reader returns to its Thread list in one tap and Messages can return to it through More",
+    true,
+  );
+}
+async function edgeJourney(page, requests) {
+  await page.locator("#tsdm-workspace").evaluate((host) => {
+    for (const [side, size] of Object.entries({
+      top: 26,
+      left: 21,
+      right: 25,
+      bottom: 34,
+    }))
+      host.style.setProperty(`--safe-${side}`, `${size}px`);
+  });
+  await destination(page, "Settings");
+  await page.getByLabel("Text size", { exact: true }).fill("150");
+  await page.getByRole("radio", { name: "Dark", exact: true }).check();
+  await page.getByLabel("Interface language").selectOption("zh-TW");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#tsdm-workspace")).toHaveAttribute(
+    "data-theme",
+    "dark",
+  );
+  await page
+    .locator(".header-navigation")
+    .getByRole("button", { name: "私訊", exact: true })
+    .click();
+  await page.locator(".messages-pane .list-load").click();
+  const peer = page.locator("#peer-9 .peer-open");
+  await expect(peer).toContainText("Mika");
+  const selected = page.locator('.header-navigation [aria-current="page"]');
+  await expect(selected).toHaveCSS("background-color", "rgb(235, 245, 232)");
+  await expect(selected.locator(".workspace-icon")).toHaveCSS(
+    "color",
+    "rgb(0, 0, 0)",
+  );
+  check(
+    "Selected Messages uses the legacy black foreground on mint in Dark",
+    true,
+  );
+  const loadCount = requests.length;
+  await page.locator("#peer-9 summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#peer-9 details")).toHaveAttribute("open", "");
+  check(
+    "Keyboard reveals the full Peer preview without a read",
+    requests.length === loadCount,
+  );
+  await page.keyboard.press("Enter");
+  const boxes = await capture(page, "prototype-dark-large-insets", {
+    peer,
+    list: page.locator(".messages-pane"),
+    menu: page
+      .locator(".header-navigation")
+      .getByRole("button", { name: "更多", exact: true }),
+    first: page.locator(".workspace > header .brand"),
+  });
+  check(
+    "Edge-to-edge header protects top and lateral touch targets and the list occupies the bottom",
+    buttonBottom(boxes.list) === 844 &&
+      boxes.menu.y >= 26 &&
+      boxes.first.x >= 21 &&
+      boxes.menu.width >= 44 &&
+      boxes.menu.x + boxes.menu.width <= 365,
+  );
+  await peer.click();
+  await expect(page.locator("#pmlist_101")).toBeVisible();
+  await page.locator(".private-dock-entry button").click();
+  const editor = page.locator(".private-dock textarea");
+  await editor.fill("保留這個段落\n第二行");
+  await page.setViewportSize({ width: 390, height: 485 });
+  const short = await capture(page, "prototype-dark-writing-insets", {
+    editor,
+    review: page.locator(".private-dock .primary-action"),
+    dock: page.locator(".private-dock"),
+  });
+  check(
+    "Enlarged Traditional Chinese private Review and writing fit the inset short viewport",
+    short.editor.y >= 26 &&
+      short.editor.height >= 44 &&
+      buttonBottom(short.review) <= 485 - 34 &&
+      buttonBottom(short.dock) === 485,
+  );
+  await expect(editor).toHaveValue("保留這個段落\n第二行");
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.setViewportSize({ width: 768, height: 680 });
+  const bounds = await capture(page, "prototype-tablet-forced-colors", {
+    editor,
+    review: page.locator(".private-dock .primary-action"),
+    dock: page.locator(".private-dock"),
+  });
+  check(
+    "Tablet navigation and private Review remain reachable in forced colors",
+    bounds.review.width >= 44 &&
+      buttonBottom(bounds.review) <= 680 - 34 &&
+      buttonBottom(bounds.dock) === 680,
+  );
+  check(
+    "Viewport, appearance and keyboard changes send no private message",
+    requests.every((r) => r.method === "GET"),
+  );
+}
+async function navigationJourney(page, requests) {
+  const menu = button(page, "More");
+  await menu.press("Enter");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "All boards" })
+    .click();
+  const directory = page.getByRole("region", { name: "Boards overview" });
+  const filter = directory.getByRole("searchbox", { name: "Filter boards" });
+  await filter.fill("Cover art");
+  await expect(
+    directory.getByRole("link", { name: "Cover art studio" }),
+  ).toBeVisible();
+  await expect(
+    directory.getByRole("link", { name: "Soundtrack listening club" }),
+  ).toBeHidden();
+  await filter.fill("");
+  await directory
+    .getByRole("link", { name: "Soundtrack listening club" })
+    .click();
+  await expect(row(page)).toBeVisible();
+  await button(page, "Boards pane").click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
+  await expect(button(page, "Boards pane")).toBeFocused();
+  await menu.click();
+  await expect(
+    page
+      .getByRole("dialog")
+      .getByRole("link", { name: "Continue in native forum" }),
+  ).toHaveAttribute("href", /fid=5.*tsdm-native=1/);
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Account" })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText("Hana");
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+
+  await page.setViewportSize({ width: 959, height: 800 });
+  await menu.press("Enter");
+  await page.setViewportSize({ width: 960, height: 800 });
+  await expect(
+    page.getByRole("dialog", { name: "Main destinations" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button(page, "Main destinations")).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(menu).toBeFocused();
+  check(
+    "Footer-free directory filtering, Board drawer, account, native handoff and 959/960 menu focus are reachable",
+    true,
+  );
+
+  for (const [theme, color] of [
+    ["Light", "rgb(166, 198, 225)"],
+    ["Alias", "rgb(166, 198, 225)"],
+    ["Mono", "rgb(184, 184, 184)"],
+    ["Dark", "rgb(166, 198, 225)"],
+  ]) {
+    await destination(page, "Settings");
+    await page.getByRole("radio", { name: theme, exact: true }).check();
+    await page.keyboard.press("Escape");
+    const header = page.locator(".board-header");
+    await expect(header).toHaveCSS("background-color", color);
+    await expect(header).toHaveCSS("color", "rgb(0, 0, 0)");
+    await expect(row(page).locator("..")).toHaveCSS("box-shadow", "none");
+    const area = await box(header);
+    check(
+      `${theme} Board uses the legacy Music fill at both screen edges and flat Thread rows`,
+      area.x === 0 && area.width === 390,
+    );
+  }
+  await row(page).click();
+  await page.locator("#tsdm-workspace").evaluate((host) => {
+    host.style.setProperty("--safe-left", "21px");
+    host.style.setProperty("--safe-right", "25px");
+  });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(page.locator("#pid4301")).toBeVisible();
+  await expect(button(page, "Threads")).toBeInViewport();
+  const targets = await capture(page, "prototype-small-reader-insets", {
+    threads: button(page, "Threads"),
+    messages: button(page, "Messages"),
+    more: menu,
+  });
+  check(
+    "320px Reader header targets fit the simulated lateral safe area",
+    Object.values(targets).every(
+      (r) =>
+        r &&
+        r.x >= 21 &&
+        r.x + r.width <= 295 &&
+        r.width >= 44 &&
+        r.height >= 44,
+    ),
+  );
+  await button(page, "Threads").press("Enter");
+  await expect(row(page)).toBeVisible();
+  check(
+    "Directory, appearance and pane navigation use only fixture reads",
+    requests.every((r) => r.method === "GET"),
+  );
+}
+async function publicWriterJourney(page, requests) {
+  await button(page, "New thread").click();
+  const title = page.getByLabel("Title", { exact: true });
+  await title.fill("Saturday score notes");
+  const draft = page.getByRole("textbox", {
+    name: "Complete source",
+    exact: true,
+  });
+  await draft.fill("Listen from the second verse.");
+  await button(page, "Park & return").click();
+  await expect(row(page)).toBeVisible();
+  await button(page, "Return to writing").click();
+  await expect(title).toHaveValue("Saturday score notes");
+  await expect(draft).toHaveValue("Listen from the second verse.");
+  await expect(page.locator(".source-writing")).toContainText("Hana (7)");
+  await expect(page.locator(".source-writing h1")).toHaveText(
+    "New thread in Board 5",
+  );
+  const publicWriter = await capture(page, "prototype-tablet-public-writing", {
+    title,
+    draft,
+    review: page.locator(".source-writing .primary-action"),
+  });
+  check(
+    "Tablet Park and return keep the author, Board, source and reachable Review",
+    publicWriter.review.y + publicWriter.review.height <=
+      page.viewportSize().height && requests.every((r) => r.method === "GET"),
+  );
+}
+try {
+  for (const [name, build, redesigned] of [
+    ["current", baseline, false],
+    ["prototype", candidate, true],
+  ]) {
+    await session(`${name}-desktop`, desktop, build, (page) =>
+      boardJourney(page, name, redesigned),
+    );
+    await session(`${name}-phone`, phone, build, (page, requests) =>
+      personalJourney(page, requests, name, redesigned),
+    );
+    await session(`${name}-phone-reader`, phone, build, (page) =>
+      phoneReaderJourney(page, name, redesigned),
+    );
+  }
+  await session("layouts", desktop, null, previewJourney);
+  await session("phone-layouts", phone, null, phonePreviewJourney);
+  await session("edge", phone, candidate, edgeJourney);
+  await session("navigation", phone, candidate, navigationJourney);
+  await session(
+    "public-writing",
+    { width: 768, height: 720 },
+    candidate,
+    publicWriterJourney,
+  );
+  check("No uncaught page errors", receipt.errors.length === 0);
+  receipt.complete = true;
+} finally {
+  await writeFile(
+    join(output, "manifest.json"),
+    JSON.stringify(receipt, null, 2) + "\n",
+  );
+  console.log(
+    relative(process.cwd(), output),
+    `${receipt.checks.length} checks`,
+    `${Object.keys(receipt.captures).length} captures`,
+  );
+  await browser.close();
+  await server.close();
+}
