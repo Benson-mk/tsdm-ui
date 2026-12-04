@@ -1010,6 +1010,9 @@ export function createWorkspace(
       account: null,
       documentNavigations: 0,
     };
+    // A new Reader starts at its target but keeps the originating list's place.
+    if (choosingThread && previous?.position && entry.position)
+      view?.inheritResultsPosition?.(previous.position, entry.position);
     record.entries[entry.key] = entry;
     return entry;
   }

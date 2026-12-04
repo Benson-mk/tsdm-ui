@@ -822,12 +822,12 @@ test("UI92.restored-short-history: a truthful restored snapshot leaves useful ac
   });
   expect(geometry.visible).toBeGreaterThanOrEqual(95);
   const detailsTrigger = page.getByRole("button", {
-    name: "Reader activity details",
+    name: "More thread options",
     exact: true,
   });
   await detailsTrigger.focus();
   await detailsTrigger.press("Enter");
-  const details = page.getByRole("dialog", {
+  const details = page.getByRole("region", {
     name: "Reader activity details",
     exact: true,
   });

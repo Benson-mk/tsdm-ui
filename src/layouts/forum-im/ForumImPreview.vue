@@ -86,8 +86,8 @@ onUnmounted(() => window.removeEventListener("popstate", restoreLayout));
     :board-layout="variant"
   >
     <template #destination-tools="{ close }">
-      <fieldset class="preview-layout">
-        <legend>{{ label.title }}</legend>
+      <details class="preview-layout">
+        <summary>{{ label.title }}</summary>
         <div class="preview-options">
           <button
             v-for="layout in layouts"
@@ -98,10 +98,10 @@ onUnmounted(() => window.removeEventListener("popstate", restoreLayout));
             {{ label[layout] }}
           </button>
         </div>
-      </fieldset>
-      <details class="preview-inspection" @toggle="inspect">
-        <summary>{{ label.inspect }}</summary>
-        <pre tabindex="0">{{ ledger }}</pre>
+        <details class="preview-inspection" @toggle="inspect">
+          <summary>{{ label.inspect }}</summary>
+          <pre tabindex="0">{{ ledger }}</pre>
+        </details>
       </details>
     </template>
     <template #idle-reader="{ board }">

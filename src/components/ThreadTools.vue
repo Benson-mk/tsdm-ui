@@ -27,6 +27,7 @@ const props = defineProps<{
   thread: DeepReadonly<Extract<ReadResult, { kind: "thread" }>["thread"]>;
   position: { page: string; url: string; terminal: boolean } | null;
   filters: readonly { url: string; label: string; authorId: string | null }[];
+  activityDetail: string;
 }>();
 const emit = defineEmits<{ refresh: [] }>();
 const text = computed(() =>
@@ -178,13 +179,20 @@ function overlayClick() {
       <DialogRoot v-model:open="pageOpen">
         <DialogTrigger
           class="reader-page-trigger"
+          :title="pageLabel"
           :aria-describedby="jump ? undefined : pageDescriptionId"
           :aria-label="
             position?.terminal
               ? `${pageLabel} · ${text.threadTerminal}`
-              : undefined
+              : pageLabel
           "
-          >{{ pageLabel }}</DialogTrigger
+          ><WorkspaceIcon name="page" /><span class="sr-only">{{
+            text.page + " "
+          }}</span
+          ><span
+            >{{ currentPage
+            }}<template v-if="jump"> / {{ jump.total }}</template></span
+          ></DialogTrigger
         >
         <DialogPortal :to="portal">
           <DialogOverlay
@@ -281,10 +289,11 @@ function overlayClick() {
       </span>
       <button
         :aria-label="text.refreshThread"
+        :title="text.refreshThread"
         :disabled="workspace.state.value.loading"
         @click="emit('refresh')"
       >
-        {{ text.refresh }}
+        <WorkspaceIcon name="refresh" />
       </button>
       <a
         v-if="history.latest"
@@ -325,7 +334,12 @@ function overlayClick() {
               }
             "
           >
-            <div class="thread-check-mode">
+            <section
+              class="thread-check-mode"
+              :aria-label="text.readerActivityDetails"
+            >
+              <strong>{{ text.readerActivity }}</strong>
+              <p>{{ activityDetail }}</p>
               <p>
                 {{
                   history.automatic
@@ -376,7 +390,7 @@ function overlayClick() {
                   }}
                 </time>
               </span>
-            </div>
+            </section>
             <DropdownMenuItem
               v-if="workspace.state.value.canBack"
               as-child

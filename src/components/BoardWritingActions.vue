@@ -38,8 +38,14 @@ function prepare(redPacket = false) {
 
 <template>
   <div class="board-writing-actions">
-    <button class="primary-action" :disabled="preparing" @click="prepare()">
-      {{ text.newThread }}
+    <button
+      class="primary-action"
+      :aria-label="text.newThread"
+      :title="text.newThread"
+      :disabled="preparing"
+      @click="prepare()"
+    >
+      <WorkspaceIcon name="compose" /><span>{{ text.newThread }}</span>
     </button>
     <DropdownMenuRoot v-model:open="menuOpen" :modal="false">
       <DropdownMenuTrigger

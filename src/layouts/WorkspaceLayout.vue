@@ -26,7 +26,6 @@ import {
 import ColumnSeparator from "../components/ColumnSeparator.vue";
 import PostActions from "../components/PostActions.vue";
 import PostPermalink from "../components/PostPermalink.vue";
-import ReaderActivityDetails from "../components/ReaderActivityDetails.vue";
 import ThreadTools from "../components/ThreadTools.vue";
 import ThreadHistoryBoundary from "../components/ThreadHistoryBoundary.vue";
 import WorkspaceIcon from "../components/WorkspaceIcon.vue";
@@ -188,6 +187,13 @@ const conversationVisible = computed(
     writingOnCanvas.value ||
     (!browseOnly.value && (threadsDocked.value || !resultsVisible.value)),
 );
+const threadsPaneToggle = computed(
+  () =>
+    threadsDocked.value &&
+    !personalCanvas.value &&
+    !browsingCanvas.value &&
+    hasConversation.value,
+);
 const ownsReaderActivity = computed(
   () => conversationVisible.value && state.value.result?.kind === "thread",
 );
@@ -200,38 +206,6 @@ const boardContextTools = ref<HTMLElement | null>(null);
 const contextTools = computed(() => boardContextTools.value);
 const boardsTrigger = ref<HTMLButtonElement | null>(null);
 const threadsTrigger = ref<HTMLButtonElement | null>(null);
-const mainDestinationsTrigger = ref<HTMLButtonElement | null>(null);
-const primaryNavigation = ref<HTMLElement | null>(null);
-const settings = ref<InstanceType<typeof SettingsDialog> | null>(null);
-const destinationsOpen = ref(false);
-const showingAccount = ref(false);
-const accountHeading = ref<HTMLElement | null>(null);
-let settingsFromDestinations = false;
-function focusDestinationsTrigger() {
-  mainDestinationsTrigger.value?.focus({ preventScroll: true });
-}
-function changeDestinations(open: boolean) {
-  const change = () => {
-    destinationsOpen.value = open;
-    showingAccount.value = false;
-    if (!open) void nextTick().then(focusDestinationsTrigger);
-  };
-  if (!props.workspace.writing.deferViewChange(change)) change();
-}
-function showAccount() {
-  showingAccount.value = true;
-  void nextTick().then(() =>
-    accountHeading.value?.focus({ preventScroll: true }),
-  );
-}
-function openDestinationSettings() {
-  const change = () => {
-    settingsFromDestinations = true;
-    destinationsOpen.value = false;
-    void nextTick().then(() => settings.value?.show());
-  };
-  if (!props.workspace.writing.deferViewChange(change)) change();
-}
 const paneScroll = new Map<HTMLElement, number>();
 const boardHeader = ref<HTMLElement | null>(null);
 watch(boardHeader, (header, _, onCleanup) => {
@@ -352,11 +326,6 @@ function settingsOpenChanged(open: boolean) {
 }
 function settingsFocusReturn(event: Event) {
   event.preventDefault();
-  if (settingsFromDestinations) {
-    settingsFromDestinations = false;
-    void nextTick().then(focusDestinationsTrigger);
-    return;
-  }
   if (boardsDocked.value) boardsCollapsed.value = false;
   else {
     focusSettingsOnDrawerOpen = true;
@@ -597,13 +566,6 @@ const sections: Section[] = [
   "notices",
   "drafts",
 ];
-const secondarySections: Section[] = [
-  "boards",
-  "search",
-  "saved",
-  "notices",
-  "drafts",
-];
 const sectionInfo = computed(() => {
   const section = state.value.section;
   if (
@@ -619,13 +581,34 @@ const sectionInfo = computed(() => {
     heading: text.value[`${section}Heading`],
     description: text.value[`${section}Overview`],
     secondary: [text.value.draftsScope],
-    nativeURL:
-      "https://www.tsdm39.com/home.php?mod=space&do=thread&view=me&type=thread&filter=save",
+    nativeURL: `${props.forumOrigin}/home.php?mod=space&do=thread&view=me&type=thread&filter=save`,
   };
+});
+const nativeHref = computed(() => {
+  const { destination, section, result } = state.value;
+  // Passive personal entries use the directory URL for workspace history.
+  if (describeDestination(destination)?.kind !== "directory")
+    return nativeDestination(destination);
+  const home = `${props.forumOrigin}/home.php?mod=space`;
+  if (section === "messages")
+    return nativeDestination(
+      result?.kind === "messages" ? result.messages.url : `${home}&do=pm`,
+    );
+  if (section === "notices") return nativeDestination(`${home}&do=notice`);
+  if (section === "saved")
+    return nativeDestination(`${home}&do=favorite&type=thread`);
+  if (sectionInfo.value) {
+    const loaded = props.workspace.drafts.value.result;
+    return nativeDestination(
+      loaded?.kind === "drafts"
+        ? loaded.drafts.url
+        : sectionInfo.value.nativeURL,
+    );
+  }
+  return nativeDestination(destination);
 });
 function selectSection(section: Section) {
   const change = () => {
-    if (destinationsOpen.value) changeDestinations(false);
     if (section === "boards") {
       if (state.value.result?.kind === "directory") {
         canvasWritingKey.value = null;
@@ -645,7 +628,6 @@ function selectSection(section: Section) {
 }
 function selectPrimaryThreads() {
   const change = () => {
-    if (destinationsOpen.value) changeDestinations(false);
     rememberBrowsingReader();
     rememberPaneScroll();
     props.workspace.openRetainedBoardResults();
@@ -1004,12 +986,10 @@ function resize() {
   const positions = viewportPositions;
   const revision = readingRestoreRevision;
   const active = host.shadowRoot?.activeElement;
-  const focusPrimaryNavigation =
-    active !== null &&
-    (active === mainDestinationsTrigger.value ||
-      !!primaryNavigation.value?.contains(active ?? null));
-  const crossedPrimaryBreakpoint =
-    boardsDocked.value !== window.innerWidth >= 960;
+  const losingBoardFocus =
+    boardsDocked.value &&
+    window.innerWidth < 960 &&
+    active?.closest("#boards-pane");
   appearanceAnchors = [];
   rememberPaneScroll();
   // Carry the pre-reflow row through a responsive hide/show as well as a
@@ -1033,8 +1013,10 @@ function resize() {
   if (
     drawer.value &&
     (drawer.value === "boards" ? boardsDocked.value : threadsDocked.value)
-  )
+  ) {
+    if (drawer.value === "boards") boardsCollapsed.value = false;
     changeDrawer(null);
+  }
   void nextTick().then(() => {
     // A later history restoration owns both panes; stale resize work must not
     // replace their positions with the newly mounted panes' pre-restore offsets.
@@ -1061,8 +1043,7 @@ function resize() {
     // Resize may clip the still-focused source without a new focus event.
     // Scroll its existing node; focusing it again would disturb composition.
     const focused = host.shadowRoot?.activeElement;
-    if (crossedPrimaryBreakpoint && focusPrimaryNavigation)
-      focusDestinationsTrigger();
+    if (losingBoardFocus) boardsTrigger.value?.focus({ preventScroll: true });
     if (
       !magnified &&
       focused instanceof HTMLElement &&
@@ -1489,7 +1470,7 @@ function openFilters() {
 function returnFilterFocus() {
   const target = filterTrigger.value?.getClientRects().length
     ? filterTrigger.value
-    : (threadsTrigger.value ?? mainDestinationsTrigger.value);
+    : threadsTrigger.value;
   target?.focus({ preventScroll: true });
 }
 function filterEscape(event: KeyboardEvent) {
@@ -2477,7 +2458,6 @@ onMounted(() => {
   };
   props.workspace.setViewAdapter({
     dismissForHistory() {
-      destinationsOpen.value = false;
       if (!drawer.value) return;
       rememberPaneScroll();
       drawer.value = null;
@@ -2562,6 +2542,11 @@ onMounted(() => {
           : {}),
       });
       return position;
+    },
+    inheritResultsPosition(from, to) {
+      const browsing = browsingPositions.get(from);
+      if (browsing?.row && from.resultsScrollTop)
+        browsingPositions.set(to, browsing);
     },
     captureReading: () => {
       const reader =
@@ -2971,86 +2956,11 @@ function boardIdFrom(url: string) {
         </DialogContent>
       </DialogPortal>
     </DialogRoot>
-    <DialogRoot :open="destinationsOpen" @update:open="changeDestinations">
-      <DialogPortal :to="portal">
-        <DialogOverlay class="dialog-overlay" />
-        <DialogContent
-          class="dialog-content destination-dialog"
-          :aria-describedby="undefined"
-          @escape-key-down="guardEscape"
-          @close-auto-focus.prevent
-        >
-          <div class="destination-dialog-heading">
-            <DialogTitle as-child>
-              <h2
-                ref="accountHeading"
-                :tabindex="showingAccount ? -1 : undefined"
-              >
-                {{
-                  showingAccount
-                    ? text.destinationAccount
-                    : boardsDocked
-                      ? text.mainDestinations
-                      : text.moreDestinations
-                }}
-              </h2>
-            </DialogTitle>
-            <button @click="changeDestinations(false)">{{ text.close }}</button>
-          </div>
-          <p v-if="showingAccount">{{ accountLabel }}</p>
-          <div v-else class="destination-entries">
-            <button
-              v-if="!boardsDocked"
-              :aria-current="primaryThreadsList ? 'page' : undefined"
-              @click="selectPrimaryThreads"
-            >
-              <WorkspaceIcon name="threads" />{{ text.destinationThreads }}
-            </button>
-            <button
-              v-for="section in boardsDocked ? sections : secondarySections"
-              :key="section"
-              :aria-current="
-                state.section === section &&
-                (section !== 'boards' || directorySelected)
-                  ? 'page'
-                  : undefined
-              "
-              @click="selectSection(section)"
-            >
-              <WorkspaceIcon :name="section" />
-              {{ section === "boards" ? text.allBoards : text[section] }}
-            </button>
-            <button @click="showAccount">
-              <WorkspaceIcon name="about" />{{ text.destinationAccount }}
-            </button>
-            <button @click="openDestinationSettings">
-              <WorkspaceIcon name="settings" />{{ text.settings }}
-            </button>
-            <a
-              v-if="!boardsDocked"
-              :href="
-                nativeDestination(sectionInfo?.nativeURL ?? state.destination)
-              "
-            >
-              <WorkspaceIcon name="native" />{{ text.native }}
-            </a>
-            <slot
-              name="destination-tools"
-              :close="() => changeDestinations(false)"
-            />
-          </div>
-        </DialogContent>
-      </DialogPortal>
-    </DialogRoot>
     <header v-show="!publicWritingCanvas">
       <a class="brand" href="https://www.tsdm39.com/" aria-label="TSDM"
         ><WorkspaceBrand />TSDM</a
       >
-      <nav
-        ref="primaryNavigation"
-        class="header-navigation"
-        :aria-label="boardsDocked ? text.actions : text.mainDestinations"
-      >
+      <nav class="header-navigation" :aria-label="text.navigation">
         <button
           v-if="personalCanvas && state.canBack"
           class="header-action"
@@ -3063,9 +2973,6 @@ function boardIdFrom(url: string) {
           }}</span>
         </button>
         <button
-          v-if="
-            boardsDocked || (!personalCanvas && state.result?.kind !== 'thread')
-          "
           ref="boardsTrigger"
           class="header-action"
           :title="text.boardsPane"
@@ -3079,71 +2986,41 @@ function boardIdFrom(url: string) {
           }}</span>
         </button>
         <button
-          v-if="boardsDocked && !standaloneTaskReader"
           ref="threadsTrigger"
           class="header-action"
-          :title="text.threadsPane"
-          :aria-label="text.threadsPane"
-          :aria-expanded="resultsVisible"
-          aria-controls="thread-list-pane"
-          @click="togglePane('threads')"
+          :title="
+            threadsPaneToggle ? text.threadsPane : text.destinationThreads
+          "
+          :aria-label="
+            threadsPaneToggle ? text.threadsPane : text.destinationThreads
+          "
+          :aria-expanded="threadsPaneToggle ? resultsVisible : undefined"
+          :aria-current="
+            !threadsPaneToggle &&
+            (primaryThreadsList || state.result?.kind === 'board')
+              ? 'page'
+              : undefined
+          "
+          :aria-controls="threadsPaneToggle ? 'thread-list-pane' : undefined"
+          @click="
+            threadsPaneToggle ? togglePane('threads') : selectPrimaryThreads()
+          "
         >
           <WorkspaceIcon name="threads" /><span class="header-action-label">{{
-            text.threadsPane
-          }}</span>
-        </button>
-        <button
-          v-else-if="
-            !boardsDocked && !personalCanvas && state.result?.kind === 'thread'
-          "
-          ref="threadsTrigger"
-          class="header-action context-return"
-          :title="text.destinationThreads"
-          :aria-label="text.destinationThreads"
-          @click="selectPrimaryThreads"
-        >
-          <WorkspaceIcon name="back" /><span>{{
             text.destinationThreads
           }}</span>
         </button>
-        <ReplyRecoveryDialog :workspace="workspace" :portal="portal" />
-        <button
-          v-if="!boardsDocked"
-          class="header-action messages-entry"
-          :aria-label="text.messages"
-          :title="text.messages"
-          :aria-current="state.section === 'messages' ? 'page' : undefined"
-          @click="selectSection('messages')"
-        >
-          <WorkspaceIcon name="messages" /><span class="header-action-label">{{
-            text.messages
-          }}</span>
-        </button>
-        <button
-          ref="mainDestinationsTrigger"
-          class="header-action main-destinations-trigger"
-          :aria-label="
-            boardsDocked ? text.mainDestinations : text.destinationMore
-          "
-          :title="boardsDocked ? text.mainDestinations : text.destinationMore"
-          aria-haspopup="dialog"
-          :aria-expanded="destinationsOpen"
-          @click="changeDestinations(true)"
-        >
-          <WorkspaceIcon name="more" /><span class="header-action-label">{{
-            boardsDocked ? text.mainDestinations : text.destinationMore
-          }}</span>
-        </button>
         <a
-          v-if="boardsDocked"
           class="header-action"
           :aria-label="text.native"
           :title="text.native"
-          :href="nativeDestination(sectionInfo?.nativeURL ?? state.destination)"
-          ><WorkspaceIcon name="native" /><span class="header-action-label">{{
-            text.native
-          }}</span></a
+          :href="nativeHref"
         >
+          <WorkspaceIcon name="native" /><span class="header-action-label">{{
+            text.nativeForum
+          }}</span>
+        </a>
+        <ReplyRecoveryDialog :workspace="workspace" :portal="portal" />
       </nav>
     </header>
     <Teleport :to="contextTools ?? portal" :disabled="!contextTools">
@@ -3639,17 +3516,33 @@ function boardIdFrom(url: string) {
               <p v-if="!noticeContext">{{ text.noticesHeading }}</p>
             </nav>
             <div ref="boardContextTools" class="board-context-tools" />
+            <slot
+              name="destination-tools"
+              :close="
+                () => {
+                  if (drawer) closeDrawer();
+                }
+              "
+            />
           </div>
           <footer class="navigation-footer">
-            <p class="navigation-account" :title="accountLabel">
-              <template v-if="accountPresentation.name !== null">
-                <small>{{ accountPresentation.status }}</small>
-                <strong>{{ accountPresentation.name }}</strong>
-              </template>
-              <template v-else>{{ accountLabel }}</template>
-            </p>
+            <details class="account-details">
+              <summary
+                :aria-label="`${text.destinationAccount} · ${accountLabel}`"
+                :title="accountLabel"
+              >
+                <span class="navigation-account">
+                  <template v-if="accountPresentation.name !== null">
+                    <small>{{ accountPresentation.status }}</small>
+                    <strong>{{ accountPresentation.name }}</strong>
+                  </template>
+                  <template v-else>{{ accountLabel }}</template>
+                </span>
+                <WorkspaceIcon name="disclosure" />
+              </summary>
+              <p>{{ accountLabel }}</p>
+            </details>
             <SettingsDialog
-              ref="settings"
               :workspace="workspace"
               :portal="portal"
               @open-change="settingsOpenChanged"
@@ -3928,147 +3821,164 @@ function boardIdFrom(url: string) {
         data-scroll-pane="results"
         :aria-label="text.threadResults"
       >
-        <header
-          ref="boardHeader"
-          class="board-header"
-          :data-category="listCategory.role"
-        >
-          <div class="board-heading board-identity">
-            <span
-              class="board-symbol"
-              :data-category="listCategory.role"
-              aria-hidden="true"
-            >
-              <WorkspaceIcon name="boards" />
-            </span>
-            <div>
+        <CollapsibleRoot v-model:open="boardAboutOpen" as-child>
+          <header
+            ref="boardHeader"
+            class="board-header"
+            :data-category="listCategory.role"
+          >
+            <div class="board-heading board-identity">
               <span
-                v-if="listCategory.label"
-                class="category-label"
+                class="board-symbol"
                 :data-category="listCategory.role"
-                >{{ listCategory.label }}</span
+                aria-hidden="true"
               >
-              <h1 :title="boardContext.title">{{ boardContext.title }}</h1>
-            </div>
-          </div>
-          <BoardWritingActions
-            :workspace="workspace"
-            :portal="portal"
-            :board-id="boardContext.id"
-            :board-result="state.result?.kind === 'board'"
-          />
-          <div
-            class="board-list-controls"
-            role="group"
-            :aria-label="text.boardListControls"
-          >
-            <button
-              ref="filterTrigger"
-              class="filter-trigger"
-              :aria-label="`${text.boardFilters} · ${boardContext.criteria.length}`"
-              :title="`${text.boardFilters} · ${boardContext.criteria.length}`"
-              :aria-expanded="filtersOpen"
-              @click="openFilters"
-            >
-              <WorkspaceIcon name="filter" />
-              <span aria-hidden="true"
-                >{{ text.boardFilters
-                }}<template v-if="boardContext.criteria.length">
-                  · {{ boardContext.criteria.length }}</template
-                ></span
-              >
-            </button>
-            <button
-              v-if="pinnedRows.length"
-              class="pin-disclosure"
-              :aria-label="`${text.pinnedThreads} · ${pinnedRows.length}`"
-              :title="`${text.pinnedThreads} · ${pinnedRows.length}`"
-              :aria-expanded="pinsExpanded"
-              :aria-controls="
-                pinnedRows.map((row) => `row-${row.rowId}`).join(' ')
-              "
-              @click="pinsExpanded = !pinsExpanded"
-            >
-              <WorkspaceIcon name="pin" />
-              <span aria-hidden="true"
-                >{{ pinnedRows.length }} {{ text.pinned }}</span
-              >
-            </button>
-            <button
-              :disabled="
-                state.loading ||
-                boardChecks.checking ||
-                (state.result?.kind !== 'board' &&
-                  !workspace.boardChecks.canRefresh())
-              "
-              @click="workspace.refreshBoard()"
-            >
-              {{ text.refresh }}
-            </button>
-          </div>
-        </header>
-        <CollapsibleRoot v-model:open="boardAboutOpen" class="board-about">
-          <CollapsibleTrigger class="board-about-trigger">
-            <WorkspaceIcon name="disclosure" />
-            {{ text.aboutBoard
-            }}<span v-if="boardContext.boards.length">
-              · {{ boardContext.boards.length }}
-              {{ text.subordinateBoards }}</span
-            >
-          </CollapsibleTrigger>
-          <CollapsibleContent class="board-about-content">
-            <p v-if="boardContext.statistics" class="board-statistics">
-              {{ boardContext.statistics }}
-            </p>
-            <p v-if="!boardContext.statistics && !boardContext.boards.length">
-              {{ text.boardInformationUnavailable }}
-            </p>
-            <section v-if="boardContext.boards.length">
-              <h2>{{ text.subordinateBoards }}</h2>
-              <div class="board-grid">
-                <a
-                  v-for="board in boardContext.boards"
-                  :key="board.url"
-                  :href="board.url"
-                  :aria-label="board.label"
-                  class="board-card"
-                  :data-category="categoryFor(board.id).role"
-                  ><strong>{{ board.label }}</strong
-                  ><span v-if="board.description">{{ board.description }}</span
-                  ><small v-if="board.stats">{{ board.stats }}</small></a
+                <WorkspaceIcon name="boards" />
+              </span>
+              <div>
+                <span
+                  v-if="listCategory.label"
+                  class="category-label"
+                  :data-category="listCategory.role"
+                  >{{ listCategory.label }}</span
                 >
+                <h1
+                  :title="boardContext.title"
+                  :aria-label="boardContext.title"
+                >
+                  <CollapsibleTrigger
+                    class="board-about-trigger"
+                    :title="text.aboutBoard"
+                    :aria-label="`${text.aboutBoard} · ${boardContext.title}${boardContext.boards.length ? ` · ${boardContext.boards.length} ${text.subordinateBoards}` : ''}`"
+                  >
+                    <span>{{ boardContext.title }}</span
+                    ><WorkspaceIcon name="disclosure" />
+                  </CollapsibleTrigger>
+                </h1>
               </div>
-            </section>
-          </CollapsibleContent>
-        </CollapsibleRoot>
-        <div class="board-list-context">
-          <button
-            class="icon-button"
-            :aria-label="text.checkNewThreads"
-            :title="text.checkNewThreads"
-            :disabled="
-              boardChecks.checking ||
-              boardChecks.retryMinutes > 0 ||
-              !workspace.boardChecks.canCheck()
-            "
-            @click="workspace.boardChecks.check()"
-          >
-            <WorkspaceIcon name="refresh" /><span>{{
-              text.checkNewThreads
-            }}</span>
-          </button>
-          <span
-            class="board-page-indicator"
-            role="img"
-            :aria-label="`${text.page} ${boardContext.pages.current}`"
-            :title="`${text.page} ${boardContext.pages.current}`"
-          >
-            <WorkspaceIcon name="page" />
-            <span aria-hidden="true"
-              >{{ text.page }} {{ boardContext.pages.current }}</span
+            </div>
+            <BoardWritingActions
+              :workspace="workspace"
+              :portal="portal"
+              :board-id="boardContext.id"
+              :board-result="state.result?.kind === 'board'"
+            />
+            <div
+              class="board-list-controls"
+              role="group"
+              :aria-label="text.boardListControls"
             >
-          </span>
-        </div>
+              <button
+                ref="filterTrigger"
+                class="filter-trigger"
+                :aria-label="`${text.boardFilters} · ${boardContext.criteria.length}`"
+                :title="`${text.boardFilters} · ${boardContext.criteria.length}`"
+                :aria-expanded="filtersOpen"
+                @click="openFilters"
+              >
+                <WorkspaceIcon name="filter" />
+                <span class="board-tool-label" aria-hidden="true">{{
+                  text.boardFilters
+                }}</span>
+                <span v-if="boardContext.criteria.length" aria-hidden="true">{{
+                  boardContext.criteria.length
+                }}</span>
+              </button>
+              <button
+                v-if="pinnedRows.length"
+                class="pin-disclosure"
+                :aria-label="`${text.pinnedThreads} · ${pinnedRows.length}`"
+                :title="`${text.pinnedThreads} · ${pinnedRows.length}`"
+                :aria-expanded="pinsExpanded"
+                :aria-controls="
+                  pinnedRows.map((row) => `row-${row.rowId}`).join(' ')
+                "
+                @click="pinsExpanded = !pinsExpanded"
+              >
+                <WorkspaceIcon name="pin" />
+                <span aria-hidden="true"
+                  >{{ pinnedRows.length }}
+                  <span class="board-tool-label">{{ text.pinned }}</span></span
+                >
+              </button>
+              <button
+                :disabled="
+                  state.loading ||
+                  boardChecks.checking ||
+                  (state.result?.kind !== 'board' &&
+                    !workspace.boardChecks.canRefresh())
+                "
+                :aria-label="text.refresh"
+                :title="text.refreshBoardPage"
+                @click="workspace.refreshBoard()"
+              >
+                <WorkspaceIcon name="refresh" /><span
+                  class="board-tool-label"
+                  >{{ text.refresh }}</span
+                >
+              </button>
+              <div class="board-list-context">
+                <button
+                  class="icon-button"
+                  :aria-label="text.checkNewThreads"
+                  :title="text.checkNewThreads"
+                  :disabled="
+                    boardChecks.checking ||
+                    boardChecks.retryMinutes > 0 ||
+                    !workspace.boardChecks.canCheck()
+                  "
+                  @click="workspace.boardChecks.check()"
+                >
+                  <WorkspaceIcon name="threads" /><span
+                    class="board-tool-label"
+                    >{{ text.checkNewThreads }}</span
+                  >
+                  <span class="board-tool-short" aria-hidden="true">{{
+                    text.checkNewThreadsShort
+                  }}</span>
+                </button>
+                <span
+                  class="board-page-indicator"
+                  role="img"
+                  :aria-label="`${text.page} ${boardContext.pages.current}`"
+                  :title="`${text.page} ${boardContext.pages.current}`"
+                >
+                  <WorkspaceIcon name="page" />
+                  <span aria-hidden="true"
+                    ><span class="board-tool-label">{{ text.page + " " }}</span
+                    >{{ boardContext.pages.current }}</span
+                  >
+                </span>
+              </div>
+            </div>
+            <CollapsibleContent class="board-about-content">
+              <p v-if="boardContext.statistics" class="board-statistics">
+                {{ boardContext.statistics }}
+              </p>
+              <p v-if="!boardContext.statistics && !boardContext.boards.length">
+                {{ text.boardInformationUnavailable }}
+              </p>
+              <section v-if="boardContext.boards.length">
+                <h2>{{ text.subordinateBoards }}</h2>
+                <div class="board-grid">
+                  <a
+                    v-for="board in boardContext.boards"
+                    :key="board.url"
+                    :href="board.url"
+                    :aria-label="board.label"
+                    class="board-card"
+                    :data-category="categoryFor(board.id).role"
+                    ><strong>{{ board.label }}</strong
+                    ><span v-if="board.description">{{
+                      board.description
+                    }}</span
+                    ><small v-if="board.stats">{{ board.stats }}</small></a
+                  >
+                </div>
+              </section>
+            </CollapsibleContent>
+          </header>
+        </CollapsibleRoot>
         <div
           v-if="
             boardChecks.checking ||
@@ -4352,18 +4262,7 @@ function boardIdFrom(url: string) {
                   >{{ reading.thread.parent.label }}</a
                 >
               </div>
-              <div class="reader-title-row">
-                <h1 :title="reading.thread.title">
-                  {{ reading.thread.title }}
-                </h1>
-                <ReaderActivityDetails
-                  :key="state.key"
-                  :portal="portal"
-                  :label="text.readerActivityDetails"
-                  :close-label="text.close"
-                  :explanation="readerActivityDetail"
-                />
-              </div>
+              <h1 :title="reading.thread.title">{{ reading.thread.title }}</h1>
             </section>
             <ThreadTools
               :workspace="workspace"
@@ -4371,6 +4270,7 @@ function boardIdFrom(url: string) {
               :thread="reading.thread"
               :position="readingPage"
               :filters="threadFilters"
+              :activity-detail="readerActivityDetail"
               @refresh="
                 state.result?.kind === 'thread'
                   ? workspace.refresh()

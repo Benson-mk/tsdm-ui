@@ -42,7 +42,7 @@ async function open(page: Page) {
   return requests;
 }
 
-test("B1.desktop: unopened board retains compact width when a visible thread opens", async ({
+test("B1.desktop: discovery uses the available width and docks the list when a visible thread opens", async ({
   page,
 }, info) => {
   const requests = await open(page);
@@ -56,7 +56,7 @@ test("B1.desktop: unopened board retains compact width when a visible thread ope
       contentType: "application/json",
     });
     const before = await list.boundingBox();
-    await expect(page.locator(".reader-placeholder")).toBeVisible();
+    await expect(page.locator(".conversation-region")).toBeHidden();
     await info.attach("before.png", {
       body: await page.screenshot(),
       contentType: "image/png",
@@ -79,15 +79,15 @@ test("B1.desktop: unopened board retains compact width when a visible thread ope
       body: JSON.stringify({ before, after }),
       contentType: "application/json",
     });
-    expect(after!.width).toBe(before!.width);
+    expect(before!.width).toBeGreaterThan(after!.width);
     expect(after!.x).toBe(before!.x);
-    expect(before!.width).toBeLessThanOrEqual(400);
+    expect(after!.width).toBeLessThanOrEqual(400);
     expect(
       await list
         .locator(".thread-row")
         .first()
         .evaluate((node) => getComputedStyle(node).boxShadow),
-    ).not.toBe("none");
+    ).toBe("none");
   } finally {
     await info.attach("after.png", {
       body: await page.screenshot(),
@@ -103,12 +103,15 @@ test("B1.desktop: unopened board retains compact width when a visible thread ope
 async function anchor(page: Page) {
   return page.locator("#thread-list-pane").evaluate((pane) => {
     const box = pane.getBoundingClientRect();
+    const top = pane
+      .querySelector(".board-header")!
+      .getBoundingClientRect().bottom;
     const row = [
       ...pane.querySelectorAll<HTMLElement>("[data-thread-id]"),
-    ].find((row) => row.getBoundingClientRect().bottom > box.top + 1)!;
+    ].find((row) => row.getBoundingClientRect().bottom > top + 1)!;
     return {
       id: row.dataset.threadId!,
-      offset: row.getBoundingClientRect().top - box.top,
+      offset: row.getBoundingClientRect().top - top,
       scrollTop: pane.scrollTop,
       width: box.width,
       x: box.x,
@@ -128,10 +131,13 @@ async function chooseVisible(page: Page, keyboard = false) {
   const list = page.locator("#thread-list-pane");
   const target = await list.evaluate((pane) => {
     const box = pane.getBoundingClientRect();
+    const top = pane
+      .querySelector(".board-header")!
+      .getBoundingClientRect().bottom;
     const link = [...pane.querySelectorAll<HTMLAnchorElement>(".subject")].find(
       (link) => {
         const b = link.getBoundingClientRect();
-        return b.top > box.top + 20 && b.bottom < box.bottom - 20;
+        return b.top > top + 20 && b.bottom < box.bottom - 20;
       },
     )!;
     const b = link.getBoundingClientRect();
@@ -180,7 +186,7 @@ for (const keyboard of [false, true])
       await clickThreadTool(page, "Back");
       await expectAnchor(page, switched);
       await clickThreadTool(page, "Back");
-      await expect(page.locator(".reader-placeholder")).toBeVisible();
+      await expect(page.locator(".conversation-region")).toBeHidden();
       await expectAnchor(page, before);
       if (keyboard) await expect(list.locator(".subject:focus")).toHaveCount(1);
       observations.push(await anchor(page));
@@ -231,7 +237,7 @@ for (const back of [false, true])
       if (back) await clickThreadTool(page, "Back");
       else
         await page
-          .getByRole("button", { name: "Threads pane", exact: true })
+          .getByRole("button", { name: "Threads", exact: true })
           .click();
       await expect(list).toBeVisible();
       observations.push(await anchor(page));
@@ -242,9 +248,7 @@ for (const back of [false, true])
       expect((await anchor(page)).scrollTop).not.toBe(before.scrollTop);
       await chooseVisible(page, true);
       await expect(list).toBeHidden();
-      await page
-        .getByRole("button", { name: "Threads pane", exact: true })
-        .click();
+      await page.getByRole("button", { name: "Threads", exact: true }).click();
       await expectAnchor(page, before);
       expect(
         requests.filter(
@@ -285,10 +289,12 @@ test("B1.clipped-resize: shrinking a heavily clipped row retains the next comple
       page.getByRole("heading", { name: "閱讀 42", exact: true }),
     ).toBeVisible();
     await list.evaluate((pane) => {
-      // Place the complete next row, independently of inter-row whitespace.
+      // The sticky header covers the pane top. Start at the first readable pixel.
       const row = pane.querySelector<HTMLElement>('[data-thread-id="46"]')!;
-      pane.scrollTop +=
-        row.getBoundingClientRect().top - pane.getBoundingClientRect().top - 20;
+      const top = pane
+        .querySelector(".board-header")!
+        .getBoundingClientRect().bottom;
+      pane.scrollTop += row.getBoundingClientRect().top - top - 20;
     });
     await page.evaluate(
       () =>
@@ -299,6 +305,9 @@ test("B1.clipped-resize: shrinking a heavily clipped row retains the next comple
     const geometry = () =>
       list.evaluate((pane) => {
         const rect = pane.getBoundingClientRect();
+        const top = pane
+          .querySelector(".board-header")!
+          .getBoundingClientRect().bottom;
         return {
           width: rect.width,
           scrollTop: pane.scrollTop,
@@ -307,7 +316,7 @@ test("B1.clipped-resize: shrinking a heavily clipped row retains the next comple
               `[data-thread-id="${id}"]`,
             )!;
             const box = row.getBoundingClientRect();
-            return { id, offset: box.top - rect.top, height: box.height };
+            return { id, offset: box.top - top, height: box.height };
           }),
         };
       });
@@ -321,9 +330,7 @@ test("B1.clipped-resize: shrinking a heavily clipped row retains the next comple
       contentType: "image/png",
     });
     await page.setViewportSize({ width: 390, height: 844 });
-    await page
-      .getByRole("button", { name: "Threads pane", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Threads", exact: true }).click();
     await expect(list).toBeVisible();
     const narrow = await geometry();
     observed.push(narrow);

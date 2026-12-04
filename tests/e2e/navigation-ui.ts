@@ -108,10 +108,8 @@ export async function preparePostReply(
 }
 
 export async function openReaderActivityDetails(page: Page) {
-  await page
-    .getByRole("button", { name: "Reader activity details", exact: true })
-    .click();
-  const details = page.getByRole("dialog", {
+  const menu = await openThreadMore(page);
+  const details = menu.getByRole("region", {
     name: "Reader activity details",
     exact: true,
   });

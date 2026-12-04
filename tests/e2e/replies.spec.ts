@@ -144,6 +144,53 @@ async function fixture(
   return state;
 }
 
+for (const initial of ["3", ""] as const)
+  test(`Forum IM.reply-category-${initial || "required"}: a returned reply field preserves its default or focuses the required choice`, async ({
+    page,
+  }, info) => {
+    const state = await fixture(page);
+    const addCategory = (body: string, selected: string) =>
+      body.replace(
+        "</textarea>",
+        `</textarea><select name="typeid" required><option value=""${selected === "" ? " selected" : ""}>Choose</option><option value="3"${selected === "3" ? " selected" : ""}>Listening notes</option><option value="4"${selected === "4" ? " selected" : ""}>Discussion</option></select>`,
+      );
+    state.formChange = (body) => addCategory(body, initial);
+    state.sourceChange = (body) =>
+      addCategory(body, state.posts.at(-1)?.get("typeid") ?? initial);
+    await page.getByRole("button", { name: "Reply to thread" }).click();
+    const editor = page.getByRole("textbox", { name: "Visual post content" });
+    await editor.fill("Keep the native reply choice.");
+    const category = page.getByRole("combobox", {
+      name: "Category",
+      exact: true,
+    });
+    await expect(category).toBeHidden();
+    const send = page.getByRole("button", { name: "Send reply" });
+    if (initial === "") {
+      await send.click();
+      await expect(category).toBeFocused();
+      await expect(category).toHaveAttribute("aria-invalid", "true");
+      await expect(editor).toHaveText("Keep the native reply choice.");
+      expect(state.posts).toHaveLength(0);
+      await category.selectOption("4");
+      await page.keyboard.press("Escape");
+    }
+    await send.click();
+    await expect.poll(() => state.posts.length).toBe(1);
+    expect(state.posts[0]!.get("typeid")).toBe(initial || "4");
+    expect(state.posts[0]!.get("message")).toBe(
+      "Keep the native reply choice.",
+    );
+    await info.attach("reply-category.json", {
+      body: JSON.stringify({
+        initial,
+        submitted: state.posts[0]!.get("typeid"),
+        requests: state.requests,
+      }),
+      contentType: "application/json",
+    });
+  });
+
 // Observe the actual durable operation owner; historical session copies are raw
 // evidence and do not become current result authority after #111.
 async function replyRow(page: Page): Promise<ReplyRow> {

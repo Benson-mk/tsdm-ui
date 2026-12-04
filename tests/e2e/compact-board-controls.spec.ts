@@ -242,8 +242,12 @@ test("D6.compact-controls: visible native controls and exact clear destination r
 }, info) => {
   const requests = await open(page, filteredBoard);
   try {
-    const controls = page.locator(".board-list-controls");
-    const context = page.locator(".board-list-context");
+    const header = page.locator(".board-header");
+    const controls = header.locator(".board-list-controls");
+    const context = header.locator(".board-list-context");
+    await expect(
+      header.getByRole("button", { name: /^About this board/ }),
+    ).toBeVisible();
     const filter = controls.getByRole("button", {
       name: "Board filters · 0",
       exact: true,

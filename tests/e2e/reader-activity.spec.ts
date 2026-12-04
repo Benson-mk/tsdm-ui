@@ -188,19 +188,19 @@ async function inspect(
   phase: string,
   detail: RegExp,
 ) {
-  const trigger = button(page, "Reader activity details");
+  const trigger = button(page, "More thread options");
   await expect.soft(trigger).toBeVisible({ timeout: 600 });
   if (!(await trigger.isVisible())) return;
   await trigger.focus();
   await page.keyboard.press("Enter");
-  const dialog = page.getByRole("dialog", {
+  const details = page.getByRole("region", {
     name: "Reader activity details",
     exact: true,
   });
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText(detail);
+  await expect(details).toBeVisible();
+  await expect(details).toContainText(detail);
   await info.attach(`${phase}-details-ax.txt`, {
-    body: await dialog.ariaSnapshot(),
+    body: await details.ariaSnapshot(),
     contentType: "text/plain",
   });
   await info.attach(`${phase}-details.png`, {
@@ -208,7 +208,7 @@ async function inspect(
     contentType: "image/png",
   });
   await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
+  await expect(details).toBeHidden();
   await expect(trigger).toBeFocused();
 }
 

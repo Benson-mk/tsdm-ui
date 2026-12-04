@@ -486,23 +486,19 @@ for (const [width, language, size] of [
       .selectOption(language);
     await closeSettingsToWorkspace(page);
     await expect(page.locator(".board-check-status")).toHaveCount(0);
-    const statusHeight = await page
-      .locator(".filter-trigger")
-      .evaluate(
-        (node) =>
-          node.getBoundingClientRect().top -
-          node
-            .closest(".results-pane")!
-            .querySelector(".board-about")!
-            .getBoundingClientRect().bottom,
-      );
-    expect(statusHeight).toBeLessThan(40);
     const pane = page.locator(".results-pane");
     const setupScroll = await pane.evaluate((node) => node.scrollTop);
     // Start at the actual top after Settings focus restoration.
     await pane.evaluate((node) => {
       node.scrollTop = 0;
     });
+    const statusHeight = await pane.evaluate(
+      (node) =>
+        node.querySelector(".thread-row")!.getBoundingClientRect().top -
+        node.querySelector(".board-header")!.getBoundingClientRect().bottom,
+    );
+    expect(statusHeight).toBeGreaterThanOrEqual(0);
+    expect(statusHeight).toBeLessThan(40);
     const check = page.getByRole("button", {
       name: language === "en" ? "Check for new threads" : "检查新主题",
       exact: true,

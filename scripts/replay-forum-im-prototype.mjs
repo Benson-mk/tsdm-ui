@@ -91,22 +91,22 @@ async function capture(page, name, targets = {}) {
   };
   return boxes;
 }
+const boardsButton = (page) => button(page, "Boards pane");
+const headerNative = (page) =>
+  link(page.locator(".header-navigation"), "Continue in native forum");
+async function openBoards(page) {
+  if (!(await page.locator("#boards-pane").isVisible()))
+    await boardsButton(page).click();
+}
 async function destination(page, name) {
-  if (
-    page.viewportSize().width < 960 &&
-    !["Boards", "Threads", "Messages"].includes(name)
-  ) {
+  if (await page.locator(".destination-bar").isVisible()) {
+    if (name === "Messages")
+      return button(page.locator(".destination-bar"), name).click();
     await button(page, "More").click();
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name, exact: true })
-      .click();
-  } else {
-    await page
-      .getByRole("navigation", { name: "Main destinations", exact: true })
-      .getByRole("button", { name, exact: true })
-      .click();
+    return button(page.getByRole("dialog"), name).click();
   }
+  await openBoards(page);
+  await button(page.locator("#boards-pane"), name).click();
 }
 async function session(label, viewport, built, run, variant = "index") {
   const context = await browser.newContext({
@@ -256,6 +256,11 @@ async function phoneReaderJourney(page, name, redesigned) {
 }
 async function personalJourney(page, requests, name, redesigned) {
   await destination(page, "Messages");
+  if (redesigned)
+    await expect(headerNative(page)).toHaveAttribute(
+      "href",
+      /do=pm&tsdm-native=1$/,
+    );
   check(
     `${name} passive Messages makes no inbox request`,
     !requests.some((r) => r.path.includes("do=pm")),
@@ -294,6 +299,11 @@ async function personalJourney(page, requests, name, redesigned) {
   }
   await peer.click();
   await expect(page.locator("#pmlist_101")).toBeVisible();
+  if (redesigned)
+    await expect(headerNative(page)).toHaveAttribute(
+      "href",
+      /subop=view&touid=9.*tsdm-native=1/,
+    );
   await button(page, "Write private message").click();
   const message = page.getByRole("textbox", { name: "Private message text" });
   await message.fill("I have both recordings.");
@@ -306,6 +316,11 @@ async function personalJourney(page, requests, name, redesigned) {
   await expect(page.locator(".private-dock")).toContainText("Mika");
   await page.setViewportSize(phone);
   await destination(page, "Notices");
+  if (redesigned)
+    await expect(headerNative(page)).toHaveAttribute(
+      "href",
+      /do=notice&tsdm-native=1$/,
+    );
   await button(page, "Load notices").click();
   const noticeLink = page.locator("#notice-21 a").first();
   await expect(noticeLink).toBeVisible();
@@ -348,9 +363,19 @@ async function personalJourney(page, requests, name, redesigned) {
   ).toBeVisible();
   check(`${name} deliberate Search dispatches once`, countQueries() === 1);
   await destination(page, "Saved");
+  if (redesigned)
+    await expect(headerNative(page)).toHaveAttribute(
+      "href",
+      /do=favorite&type=thread&tsdm-native=1$/,
+    );
   await button(page, "Load saved threads").click();
   await expect(page.locator("[data-favorite-id]").first()).toBeVisible();
   await destination(page, "Drafts");
+  if (redesigned)
+    await expect(headerNative(page)).toHaveAttribute(
+      "href",
+      /filter=save&tsdm-native=1$/,
+    );
   await button(page, "Load forum drafts").click();
   await expect(button(page, "Resume Winter broadcast set list")).toBeVisible();
   check(
@@ -359,13 +384,12 @@ async function personalJourney(page, requests, name, redesigned) {
   );
 }
 async function previewJourney(page) {
-  const destinations = button(page, "Main destinations");
   const workspace = await box(page.locator(".workspace"));
   check(
     "Desktop uses the full viewport for the workspace",
     workspace.y === 0 && buttonBottom(workspace) === desktop.height,
   );
-  await chooseLayout(page, destinations, "Latest replies");
+  await chooseLayout(page, "Latest replies");
   await expect(page.locator(".latest-index")).toBeVisible();
   const latest = page.locator('.latest-index [data-thread-id="43"] a');
   await expect(latest).toHaveAttribute("href", /tid=43&page=1#pid4303$/);
@@ -375,12 +399,16 @@ async function previewJourney(page) {
     "data-targeted",
     "true",
   );
-  await chooseLayout(page, destinations, "Reading focus");
+  await expect(headerNative(page)).toHaveAttribute(
+    "href",
+    /tid=43&page=1&tsdm-native=1#pid4303$/,
+  );
+  await chooseLayout(page, "Reading focus");
   await expect(page.locator(".board-thread-list")).toBeHidden();
   await capture(page, "variant-focus-reader");
   await button(page, "Threads pane").click();
   await expect(row(page)).toBeVisible();
-  await chooseLayout(page, destinations, "Board index");
+  await chooseLayout(page, "Board index");
   await expect(page).toHaveURL(/variant=index/);
   await expect(row(page)).toBeVisible();
   const editorName = page
@@ -392,25 +420,23 @@ async function previewJourney(page) {
   await editorName.fill("A line to retain through layout changes");
   await editorName.press("ArrowLeft");
   await expect(page).toHaveURL(/variant=index/);
-  await chooseLayout(page, destinations, "Latest replies");
+  await chooseLayout(page, "Latest replies");
   await expect(editorName).toHaveText(
     "A line to retain through layout changes",
   );
-  await chooseLayout(page, destinations, "Reading focus");
+  await chooseLayout(page, "Reading focus");
   await expect(editorName).toBeVisible();
-  await chooseLayout(page, destinations, "Board index");
+  await chooseLayout(page, "Board index");
   check(
     "Switching layouts preserves the Thread, editor text and caret keys",
     await page.locator("#pid4303").isVisible(),
   );
-  await destinations.click();
+  await openLayoutChoices(page);
   await page.getByText("Inspect prototype operations", { exact: true }).click();
-  await expect(page.getByRole("dialog").locator("pre")).toContainText(
+  await expect(page.locator("#boards-pane pre")).toContainText(
     '"layout": "index"',
   );
-  await page.keyboard.press("Escape");
-  await expect(destinations).toBeFocused();
-  await link(page, "Continue in native forum").first().click();
+  await headerNative(page).click();
   await expect(
     page.getByRole("dialog", { name: "Destination URL" }),
   ).toContainText("tsdm-native=1");
@@ -425,25 +451,25 @@ async function previewJourney(page) {
     true,
   );
 }
-async function chooseLayout(page, trigger, name) {
-  await trigger.click();
-  const option = page
-    .getByRole("dialog")
-    .getByRole("button", { name, exact: true });
-  await option.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(trigger).toBeFocused();
+async function openLayoutChoices(page) {
+  await openBoards(page);
+  const choices = page.locator(".preview-layout");
+  if ((await choices.getAttribute("open")) === null)
+    await choices.locator(":scope > summary").click();
+  return choices;
+}
+async function chooseLayout(page, name) {
+  const choices = await openLayoutChoices(page);
+  await button(choices, name).press("Enter");
+  if (page.viewportSize().width < 960) {
+    await expect(page.locator(".pane-drawer")).toBeHidden();
+    await expect(boardsButton(page)).toBeFocused();
+  } else await expect(button(choices, name)).toBeFocused();
 }
 async function phonePreviewJourney(page) {
-  const navigation = page.getByRole("navigation", {
-    name: "Main destinations",
-  });
-  const destinations = navigation.getByRole("button", { name: "More" });
-  await expect(navigation.getByRole("button")).toHaveCount(3);
-  await expect(
-    navigation.getByRole("button", { name: "Messages" }),
-  ).toBeInViewport();
+  const navigation = page.locator(".header-navigation");
+  await expect(navigation.getByRole("button")).toHaveCount(2);
+  await expect(headerNative(page)).toBeInViewport();
   await expect(
     navigation.getByRole("button", { name: "Boards pane" }),
   ).toBeInViewport();
@@ -454,13 +480,13 @@ async function phonePreviewJourney(page) {
       buttonBottom(await box(page.locator(".board-thread-list"))) ===
         phone.height,
   );
-  await destinations.click();
+  await boardsButton(page).click();
   await expect(
     page.getByRole("dialog").getByRole("button", { name: "Settings" }),
   ).toBeVisible();
-  await capture(page, "variant-phone-more");
+  await capture(page, "variant-phone-boards");
   await page.keyboard.press("Escape");
-  await chooseLayout(page, destinations, "Latest replies");
+  await chooseLayout(page, "Latest replies");
   await expect(page).toHaveURL(/variant=split/);
   await page.reload();
   await expect(page.locator(".workspace")).toHaveAttribute(
@@ -486,7 +512,7 @@ async function phonePreviewJourney(page) {
       buttonBottom(boxes.send) <= phone.height &&
       buttonBottom(boxes.navigation) <= 64,
   );
-  await chooseLayout(page, destinations, "Board index");
+  await chooseLayout(page, "Board index");
   await expect(editor).toHaveText("A phone reply beside navigation.");
   await button(page, "Threads").click();
   await expect(row(page)).toBeInViewport();
@@ -494,14 +520,10 @@ async function phonePreviewJourney(page) {
   await expect(editor).toHaveText("A phone reply beside navigation.");
   await destination(page, "Messages");
   await expect(button(page, "Load messages")).toBeInViewport();
-  await destinations.click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Threads", exact: true })
-    .click();
+  await button(navigation, "Threads").click();
   await expect(row(page)).toBeInViewport();
   check(
-    "A Reader returns to its Thread list in one tap and Messages can return to it through More",
+    "A phone Reader and Messages both return to the retained Thread list in one tap",
     true,
   );
 }
@@ -524,14 +546,14 @@ async function edgeJourney(page, requests) {
     "data-theme",
     "dark",
   );
-  await page
-    .locator(".header-navigation")
-    .getByRole("button", { name: "私訊", exact: true })
-    .click();
+  const boards = page.locator("#boards-pane");
+  await expect(boards).toBeVisible();
+  await button(boards, "私訊").click();
   await page.locator(".messages-pane .list-load").click();
   const peer = page.locator("#peer-9 .peer-open");
   await expect(peer).toContainText("Mika");
-  const selected = page.locator('.header-navigation [aria-current="page"]');
+  await button(page, "版塊面板").press("Enter");
+  const selected = boards.locator('.main-destinations [aria-current="page"]');
   await expect(selected).toHaveCSS("background-color", "rgb(235, 245, 232)");
   await expect(selected.locator(".workspace-icon")).toHaveCSS(
     "color",
@@ -541,6 +563,7 @@ async function edgeJourney(page, requests) {
     "Selected Messages uses the legacy black foreground on mint in Dark",
     true,
   );
+  await page.keyboard.press("Escape");
   const loadCount = requests.length;
   await page.locator("#peer-9 summary").focus();
   await page.keyboard.press("Enter");
@@ -553,9 +576,7 @@ async function edgeJourney(page, requests) {
   const boxes = await capture(page, "prototype-dark-large-insets", {
     peer,
     list: page.locator(".messages-pane"),
-    menu: page
-      .locator(".header-navigation")
-      .getByRole("button", { name: "更多", exact: true }),
+    menu: link(page.locator(".header-navigation"), "在原版論壇中繼續"),
     first: page.locator(".workspace > header .brand"),
   });
   check(
@@ -604,8 +625,8 @@ async function edgeJourney(page, requests) {
   );
 }
 async function navigationJourney(page, requests) {
-  const menu = button(page, "More");
-  await menu.press("Enter");
+  const boards = boardsButton(page);
+  await boards.press("Enter");
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "All boards" })
@@ -630,32 +651,28 @@ async function navigationJourney(page, requests) {
     .getByRole("button", { name: "Close", exact: true })
     .click();
   await expect(button(page, "Boards pane")).toBeFocused();
-  await menu.click();
-  await expect(
-    page
-      .getByRole("dialog")
-      .getByRole("link", { name: "Continue in native forum" }),
-  ).toHaveAttribute("href", /fid=5.*tsdm-native=1/);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Account" })
-    .click();
-  await expect(page.getByRole("dialog")).toContainText("Hana");
+  await expect(headerNative(page)).toHaveAttribute(
+    "href",
+    /fid=5.*tsdm-native=1/,
+  );
+  await boards.click();
+  const account = page.locator(".account-details");
+  await account.locator("summary").press("Enter");
+  await expect(account.locator("p")).toContainText("Hana");
   await page.keyboard.press("Escape");
-  await expect(menu).toBeFocused();
+  await expect(boards).toBeFocused();
 
   await page.setViewportSize({ width: 959, height: 800 });
-  await menu.press("Enter");
+  await boards.press("Enter");
   await page.setViewportSize({ width: 960, height: 800 });
-  await expect(
-    page.getByRole("dialog", { name: "Main destinations" }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(button(page, "Main destinations")).toBeFocused();
+  await expect(page.locator(".pane-drawer")).toBeHidden();
+  await expect(page.locator("#boards-pane")).toBeVisible();
+  await expect(boards).toBeFocused();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(menu).toBeFocused();
+  await expect(page.locator("#boards-pane")).toBeHidden();
+  await expect(boards).toBeFocused();
   check(
-    "Footer-free directory filtering, Board drawer, account, native handoff and 959/960 menu focus are reachable",
+    "Directory filtering, Board drawer, account, native handoff and 959/960 focus are reachable",
     true,
   );
 
@@ -667,6 +684,8 @@ async function navigationJourney(page, requests) {
   ]) {
     await destination(page, "Settings");
     await page.getByRole("radio", { name: theme, exact: true }).check();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".navigation-settings")).toBeFocused();
     await page.keyboard.press("Escape");
     const header = page.locator(".board-header");
     await expect(header).toHaveCSS("background-color", color);
@@ -688,8 +707,8 @@ async function navigationJourney(page, requests) {
   await expect(button(page, "Threads")).toBeInViewport();
   const targets = await capture(page, "prototype-small-reader-insets", {
     threads: button(page, "Threads"),
-    messages: button(page, "Messages"),
-    more: menu,
+    boards,
+    native: headerNative(page),
   });
   check(
     "320px Reader header targets fit the simulated lateral safe area",
@@ -713,6 +732,9 @@ async function publicWriterJourney(page, requests) {
   await button(page, "New thread").click();
   const title = page.getByLabel("Title", { exact: true });
   await title.fill("Saturday score notes");
+  await expect(page.getByRole("combobox", { name: "Category" })).toHaveValue(
+    "3",
+  );
   const draft = page.getByRole("textbox", {
     name: "Complete source",
     exact: true,
@@ -738,7 +760,146 @@ async function publicWriterJourney(page, requests) {
       page.viewportSize().height && requests.every((r) => r.method === "GET"),
   );
 }
+async function annotatedReaderJourney(page) {
+  await row(page).click();
+  await button(page, "Reply to thread").click();
+  const editor = page.getByRole("textbox", { name: "Visual post content" });
+  await editor.fill("Keep this reply to Thread 43.");
+  const header = page.locator(".header-navigation");
+  const list = page.locator(".board-thread-list");
+  const boardHead = list.locator(".board-header");
+  const tools = page.getByRole("group", { name: "Page and thread options" });
+  const widths = [1013, 932, 919];
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 872 });
+    await capture(page, `marked-reader-${width}`, {
+      navigation: header,
+      board: boardHead,
+      list,
+      title: page.locator(".thread-heading h1"),
+      tools,
+      posts: page.locator(".reading-pane"),
+      composer: page.locator(".reply-composer"),
+      send: button(page, "Send reply"),
+    });
+  }
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 872 });
+    const boards = boardsButton(page);
+    const threads = button(header, "Threads pane");
+    const native = headerNative(page);
+    await expect(header.getByRole("button")).toHaveCount(2);
+    await expect(header.getByRole("link")).toHaveCount(1);
+    await expect(native).toHaveAttribute(
+      "href",
+      /viewthread&tid=43.*tsdm-native=1/,
+    );
+    for (const [control, label] of [
+      [boards, "Boards"],
+      [threads, "Threads"],
+      [native, "Native forum"],
+    ]) {
+      await expect(control.getByText(label, { exact: true })).toBeVisible();
+    }
+    await threads.press("Enter");
+    await expect(list).toBeHidden();
+    await expect(editor).toHaveText("Keep this reply to Thread 43.");
+    await threads.press("Enter");
+    await expect(list).toBeVisible();
+    const about = boardHead.getByRole("button", { name: /^About this board/ });
+    const checkThreads = button(boardHead, "Check for new threads");
+    const pageIndicator = boardHead.getByRole("img", { name: "Page 1" });
+    await list.evaluate((node) => {
+      node.scrollTop = 250;
+    });
+    for (const control of [
+      about,
+      checkThreads,
+      pageIndicator,
+      button(boardHead, "Refresh"),
+    ])
+      await expect(control).toBeInViewport();
+    await about.press("Enter");
+    await expect(list.locator(".board-statistics")).toBeInViewport();
+    const [boardBox, listBox] = await Promise.all([box(boardHead), box(list)]);
+    check(
+      `${width}px Board header keeps About, current page and both checks reachable while scrolling`,
+      boardBox.height < listBox.height / 2,
+    );
+    await about.press("Enter");
+    await list.evaluate((node) => {
+      node.scrollTop = 0;
+    });
+    if (width >= 960) {
+      await boards.click();
+      await expect(page.locator("#boards-pane")).toBeHidden();
+    }
+    await boards.click();
+    for (const name of [
+      "Messages",
+      "Search",
+      "Saved",
+      "Notices",
+      "Drafts",
+      "Settings",
+    ])
+      await expect(button(page.locator("#boards-pane"), name)).toBeVisible();
+    if (width < 960) await page.keyboard.press("Escape");
+    await native.click();
+    await expect(
+      page.getByRole("dialog", { name: "Destination URL" }),
+    ).toContainText("mod=viewthread&tid=43");
+    await button(page, "Return to preview").click();
+    check(
+      `${width}px header reaches Boards, Threads and the exact native Thread while retaining the reply`,
+      await editor.isVisible(),
+    );
+  }
+  const category = page.getByRole("combobox", {
+    name: "Category",
+    exact: true,
+  });
+  await expect(category).toBeHidden();
+  await button(page, "Reply tools").click();
+  await button(page, "Current form options").click();
+  await expect(page.getByRole("checkbox", { name: "Signature" })).toBeChecked();
+  await expect(category).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  const pagePicker = button(tools, "Page 1");
+  const refresh = button(tools, "Refresh thread");
+  const more = button(tools, "More thread options");
+  for (const control of [pagePicker, refresh, more]) {
+    await expect(control.locator("svg")).toBeVisible();
+    const bounds = await box(control);
+    assert.ok(bounds.width >= 44 && bounds.height >= 44);
+  }
+  await pagePicker.press("Enter");
+  await expect(
+    page.getByRole("dialog", { name: "Thread pages" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(pagePicker).toBeFocused();
+  await expect(button(page, "Reader activity details")).toHaveCount(0);
+  await more.press("Enter");
+  await expect(
+    page.getByRole("region", { name: "Reader activity details" }),
+  ).toContainText("No fresh check");
+  await capture(page, "marked-reader-activity");
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+  await expect(editor).toHaveText("Keep this reply to Thread 43.");
+  check(
+    "Ordinary preview reply, native form options, 44px Reader icons and passive check details are independently reachable",
+    true,
+  );
+}
 try {
+  await session(
+    "annotations",
+    { width: 1013, height: 872 },
+    null,
+    annotatedReaderJourney,
+  );
   for (const [name, build, redesigned] of [
     ["current", baseline, false],
     ["prototype", candidate, true],

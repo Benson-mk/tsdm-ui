@@ -82,7 +82,8 @@ test("D2-D5.details: count disclosure keeps focus and row-relative bounds withou
     }
   }
   expect(requests).toHaveLength(before);
-  await expect(page.locator(".reader-placeholder")).toBeVisible();
+  await expect(current).toBeVisible();
+  await expect(page.locator(".conversation-region")).toBeHidden();
   await info.attach("stationary-details.json", {
     body: JSON.stringify({ closed, observations, requests }),
     contentType: "application/json",

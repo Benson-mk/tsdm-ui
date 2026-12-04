@@ -175,7 +175,9 @@ const categoryIssue = computed(() =>
 );
 const optionIssue = (name: string) =>
   state.value.validationIssues.find(
-    (issue) => issue.field === "option" && issue.name === name,
+    (issue) =>
+      (issue.field === "option" || issue.field === "category") &&
+      issue.name === name,
   );
 const optionErrorId = (name: string) =>
   `writing-option-${encodeURIComponent(name)}-error`;
@@ -195,20 +197,19 @@ watch(
     const id = state.value.context?.id;
     await nextTick();
     if (state.value.composing || state.value.context?.id !== id) return;
-    if (state.value.validationIssues[0]?.field === "title")
-      titleInput.value?.focus();
-    else if (state.value.validationIssues[0]?.field === "source")
-      editor.value?.focus(false, true);
-    else if (state.value.validationIssues[0]?.field === "category")
+    const issue = state.value.validationIssues[0];
+    if (issue?.field === "title") titleInput.value?.focus();
+    else if (issue?.field === "source") editor.value?.focus(false, true);
+    else if (issue?.field === "category" && !ordinaryReply.value)
       categoryInput.value?.focus();
-    else if (state.value.validationIssues[0]?.field === "option") {
+    else if (issue?.field === "option" || issue?.field === "category") {
       if (ordinaryReply.value) {
         toolsOpen.value = true;
         optionsOpen.value = true;
         await nextTick();
         await nextTick();
       }
-      const name = state.value.validationIssues[0].name;
+      const name = issue.name;
       Array.from(
         optionFields.value?.querySelectorAll<HTMLElement>(
           "[data-writing-option]",
@@ -349,14 +350,18 @@ function uploadLabel(
   return `${attachment(status)} · ${upload.name}`;
 }
 const removeUpload = ref<string | null>(null);
-const currentOptions = computed(
-  () =>
-    state.value.context?.options.filter(
-      (option) =>
-        !state.value.context?.draft ||
-        !["addfeed", "adddynamic", "adddynamic_doing"].includes(option.name),
-    ) ?? [],
-);
+const currentOptions = computed(() => {
+  const context = state.value.context;
+  if (!context) return [];
+  const options = context.options.filter(
+    (option) =>
+      !context.draft ||
+      !["addfeed", "adddynamic", "adddynamic_doing"].includes(option.name),
+  );
+  return ordinaryReply.value && context.category
+    ? [context.category, ...options]
+    : options;
+});
 
 const resendDraftAttempt = computed(() =>
   state.value.context?.draftAttempts?.find(
@@ -405,6 +410,7 @@ function packetText(value: string) {
   return description(value, props.workspace.preferences.state.value.language);
 }
 function optionCaption(option: WritingOption) {
+  if (option.name === "typeid") return text.value.writingCategory;
   return state.value.context?.redPacket && option.name.startsWith("hb_")
     ? packetText(option.label)
     : option.label;
@@ -717,7 +723,7 @@ function updateOption(option: WritingOption, event: Event) {
           validationText(titleIssue, workspace.preferences.state.value.language)
         }}
       </p>
-      <label v-if="state.context.category"
+      <label v-if="!ordinaryReply && state.context.category"
         >{{ text.writingCategory
         }}<select
           ref="categoryInput"
@@ -745,7 +751,11 @@ function updateOption(option: WritingOption, event: Event) {
           </option>
         </select></label
       >
-      <p v-if="categoryIssue" id="writing-category-error" role="alert">
+      <p
+        v-if="!ordinaryReply && categoryIssue"
+        id="writing-category-error"
+        role="alert"
+      >
         {{
           validationText(
             categoryIssue,
