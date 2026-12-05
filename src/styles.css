@@ -253,6 +253,51 @@ article header {
 .board-card:focus-visible > strong {
   text-decoration: underline;
 }
+.board-directory-item {
+  min-width: 0;
+}
+.board-directory-item:has(.local-reply-links) {
+  background: var(--soft);
+  border-radius: 24px;
+  box-shadow: var(--floating-shadow);
+}
+.board-directory-item:has(.local-reply-links) > .board-card {
+  background: transparent;
+  box-shadow: none;
+}
+.board-directory-item > .local-reply-links {
+  padding: 0 16px 8px;
+}
+.board-directory-item .board-card > :empty {
+  display: none;
+}
+.local-reply-links button,
+.local-reply-links summary,
+.thread-row .local-reply-indicator {
+  min-height: 44px;
+  padding: 4px 8px;
+  font-size: calc(0.875rem * var(--text-scale, 1));
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.local-reply-links summary {
+  align-content: center;
+  cursor: pointer;
+}
+.local-reply-links button,
+.thread-row .local-reply-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+}
+.local-reply-links svg,
+.local-reply-indicator svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
 .board-filter {
   display: flex;
   flex-wrap: wrap;
@@ -325,9 +370,9 @@ article header {
 .thread-row > time {
   font-size: calc(0.875rem * var(--text-scale, 1));
 }
-article[data-targeted="true"] {
+.reading-pane > article:is([data-targeted="true"], :focus-visible) {
   outline: 3px solid var(--ink);
-  outline-offset: 3px;
+  outline-offset: -3px;
 }
 .post-content pre,
 .post-content .code-block,
@@ -1497,6 +1542,10 @@ select {
   padding: 16px 0;
   margin: 0;
 }
+:host .reading-pane > article:is([data-targeted="true"], :focus-visible) {
+  margin-inline: -6px;
+  padding-inline: 6px;
+}
 :host([data-spacing="compact"]) .boards-region {
   padding: 12px;
 }
@@ -2071,7 +2120,8 @@ select {
   display: none;
 }
 .thread-row > span,
-.thread-row > time {
+.thread-row > time,
+.thread-row > .local-reply-indicator {
   color: var(--muted);
   font-weight: 400;
 }
@@ -3607,25 +3657,67 @@ input {
 }
 .reply-composer > .writing-content {
   flex: 0 1 auto;
-  min-height: 64px;
+  min-height: 54px;
+}
+.reply-field {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--boundary);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.reply-entry > button.reply-field {
+  min-height: 54px;
+  justify-content: flex-start;
+  gap: 12px;
+  padding-inline: 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.reply-entry > .reply-field:hover {
+  background: var(--soft);
+}
+.reply-entry-target {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.875em;
+}
+.reply-entry {
+  padding-bottom: calc(
+    var(--composer-bottom) + var(--workspace-content-bottom)
+  );
+}
+/* The editor scrolls flush with the dock. Paint focus inside its surface
+   so all four sides survive clipping, including in forced colors. */
+.reply-field:focus-visible,
+.reply-field:has(.ProseMirror:focus, textarea:focus) {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+.reply-composer :is(button, a):focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+@media (forced-colors: active) {
+  .reply-field:focus-visible,
+  .reply-field:has(.ProseMirror:focus, textarea:focus) {
+    outline-color: Highlight;
+  }
 }
 .reply-composer .reply-input-row {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: end;
-  gap: 8px;
+  gap: 4px;
+  padding: 4px;
 }
 .reply-input-shell {
   position: relative;
   min-width: 0;
-  background: var(--surface);
-  border: 1px solid var(--boundary);
-  border-radius: 8px;
   padding-right: 44px;
-}
-.reply-input-shell:focus-within {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
 }
 .reply-composer .reply-input-shell .ProseMirror,
 .reply-composer .reply-input-shell textarea {
@@ -3634,6 +3726,7 @@ input {
   max-height: min(140px, max(44px, calc(var(--view-height, 100dvh) * 0.2)));
   border: 0;
   outline: 0;
+  box-shadow: none;
   padding: 10px;
   margin: 0;
   resize: none;
@@ -3643,6 +3736,22 @@ input {
 }
 .reply-composer .reply-input-shell textarea {
   field-sizing: content;
+}
+.reply-input-shell textarea::placeholder,
+.reply-input-shell
+  .ProseMirror:has(
+    > p:only-child > br.ProseMirror-trailingBreak:only-child
+  )::before {
+  color: var(--muted);
+}
+.reply-input-shell
+  .ProseMirror:has(
+    > p:only-child > br.ProseMirror-trailingBreak:only-child
+  )::before {
+  content: attr(data-placeholder);
+  float: inline-start;
+  height: 0;
+  pointer-events: none;
 }
 .reply-composer.writing-expanded .reply-input-shell .ProseMirror,
 .reply-composer.writing-expanded .reply-input-shell textarea {
@@ -3718,7 +3827,6 @@ input {
   color: var(--category-ink);
   align-items: start;
 }
-.reply-composer .reply-target-strip strong,
 .reply-composer .reply-target-strip p {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -3726,6 +3834,27 @@ input {
   overflow: hidden;
   font-size: calc(0.875rem * var(--text-scale, 1));
   line-height: 1.4;
+}
+.reply-composer .reply-target-strip strong a {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  white-space: nowrap;
+}
+.reply-target-author {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reply-target-author + span {
+  flex: none;
+}
+.reply-composer:not(.writing-expanded) .reply-target-strip p {
+  -webkit-line-clamp: 1;
+}
+@media (max-height: 480px) {
+  .reply-composer:not(.writing-expanded) .reply-target-strip p {
+    display: none;
+  }
 }
 .reply-insert-quote {
   width: 44px;
@@ -3826,7 +3955,8 @@ input {
   flex: 1 0 auto;
 }
 .reply-editing-expanded .reply-input-row {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   flex: 1 0 220px;
   align-items: stretch;
 }
@@ -3849,6 +3979,7 @@ input {
 }
 .reply-editing-expanded .reply-review {
   align-self: end;
+  justify-self: end;
 }
 .reply-icon-tools.editor-controls {
   flex: none;
@@ -4369,7 +4500,8 @@ input {
     grid-row: 1;
     font-size: calc(1.02rem * var(--text-scale, 1));
   }
-  .board-thread-list .thread-row > span {
+  .board-thread-list .thread-row > span,
+  .board-thread-list .local-reply-indicator {
     grid-column: 1;
   }
   .board-thread-list .thread-row-footer {

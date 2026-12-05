@@ -7,7 +7,11 @@ import {
   type TestInfo,
 } from "@playwright/test";
 import { chooseAttachments } from "./editor-controls";
-import { openSettings, closeSettingsToWorkspace } from "./navigation-ui";
+import {
+  openSettings,
+  closeSettingsToWorkspace,
+  revealNavigation,
+} from "./navigation-ui";
 
 const origin = "https://www.tsdm39.com";
 const directory = `${origin}/forum.php`;
@@ -431,7 +435,7 @@ async function draftJourney(page: Page, info: TestInfo, width: number) {
   await page.getByLabel("Text size").press("End");
   await expect(page.getByLabel("Text size")).toHaveValue("150");
   await closeSettingsToWorkspace(page);
-  await button(page, "More").click();
+  await revealNavigation(page);
   await button(page, "Drafts").click();
   allow(page, responseURL(draftList), draftListBody);
   await button(page, "Load forum drafts").click();

@@ -79,6 +79,16 @@ const attachmentPicker = ref<HTMLInputElement | null>(null);
 const ordinaryReply = computed(() =>
   ["reply", "quick-quote"].includes(ownerState.value.context?.action ?? ""),
 );
+const hasLocalReply = computed(() =>
+  props.workspace.writing.localReplyThreads.value.includes(
+    state.value.context?.replyTarget?.threadId ?? "",
+  ),
+);
+defineExpose({
+  focusReply: () => {
+    if (ordinaryReply.value) editor.value?.focus(true);
+  },
+});
 const replyText = (value: string) =>
   editorText(value, props.workspace.preferences.state.value.language);
 function toggleTools() {
@@ -96,6 +106,12 @@ function closeTools(event: KeyboardEvent) {
   event.preventDefault();
   toolsOpen.value = false;
   editor.value?.focus();
+}
+function parkReply() {
+  toolsOpen.value = false;
+  previewOpen.value = false;
+  emit("resize", false);
+  emit("park");
 }
 watch(
   () => props.expanded,
@@ -592,7 +608,10 @@ function updateOption(option: WritingOption, event: Event) {
     </div>
     <WritingDestination
       v-if="state.context && !publicCanvas"
-      :class="{ 'sr-only': ordinaryReply && !elsewhere }"
+      :class="{
+        'sr-only':
+          ordinaryReply && !elsewhere && !!workspace.state.value.reading,
+      }"
       :writing="state.context"
       :current-actor="workspace.writing.currentActor.value"
       :language="workspace.preferences.state.value.language"
@@ -608,17 +627,26 @@ function updateOption(option: WritingOption, event: Event) {
       :aria-label="text.replyTarget"
     >
       <div>
-        <strong
-          ><a v-if="replyPostURL" :href="replyPostURL">{{
-            insert(text.addressedTo, state.context.replyTarget.author).replace(
-              "{post}",
-              state.context.replyTarget.postId,
-            )
-          }}</a
-          ><template v-else>{{
-            state.context.replyTarget.author
-          }}</template></strong
-        >
+        <strong>
+          <a
+            v-if="replyPostURL"
+            :href="replyPostURL"
+            :aria-label="
+              insert(
+                text.addressedTo,
+                state.context.replyTarget.author,
+              ).replace('{post}', state.context.replyTarget.postId)
+            "
+          >
+            <span class="reply-target-author">{{
+              state.context.replyTarget.author
+            }}</span>
+            <span
+              >· {{ text.post }} {{ state.context.replyTarget.postId }}</span
+            >
+          </a>
+          <template v-else>{{ state.context.replyTarget.author }}</template>
+        </strong>
         <p>{{ replyExcerpt || text.replyExcerptUnavailable }}</p>
       </div>
       <button
@@ -897,6 +925,7 @@ function updateOption(option: WritingOption, event: Event) {
             v-if="
               sourceMode ||
               workspace.writing.replyFormCheckNeeded.value ||
+              hasLocalReply ||
               state.context.replyTarget?.postId
             "
             :modal="false"
@@ -950,15 +979,9 @@ function updateOption(option: WritingOption, event: Event) {
                   "
                   >{{ text.ordinaryReply }}</DropdownMenuItem
                 >
-                <DropdownMenuItem
-                  v-if="
-                    workspace.writing.localReplyThreads.value.includes(
-                      state.context.replyTarget?.threadId ?? '',
-                    )
-                  "
-                  @select="emit('park')"
-                  >{{ text.returnReading }}</DropdownMenuItem
-                >
+                <DropdownMenuItem v-if="hasLocalReply" @select="parkReply">{{
+                  text.returnReading
+                }}</DropdownMenuItem>
               </DropdownMenuContent></DropdownMenuPortal
             >
           </DropdownMenuRoot>

@@ -8,7 +8,7 @@ The supplied build gives Boards, Threads, Messages and More a permanent row unde
 
 ## What changed for the member
 
-Each measurement uses the same authored forum responses, account, text size and viewport for the supplied userscript and the prototype userscript. Coordinates are CSS pixels. The phone measurements start before scrolling. They describe reach and layout, not completion times.
+Each measurement uses the same authored forum responses, account, text size and viewport for the supplied userscript and the prototype userscript. The table records the first seven annotations at `54863be`. The December 6 measurements below cover the revised reply composer. Coordinates are CSS pixels. The phone measurements start before scrolling.
 
 | Task and viewport | Supplied build | Prototype |
 | --- | --- | --- |
@@ -33,6 +33,22 @@ The footer accounts for **51px** of recovered list and reading height on the pho
 | 7 | The circled “i” explained whether displayed Posts had been freshly checked, restored or retained after failure. | Open **More thread options** to read that explanation beside the check mode and time. Loading, a restored snapshot, a failed check, Retry and new replies surface in the Reader when applicable. |
 
 The matched preview used Thread 43 with the same ordinary reply text, a 300px Threads pane and an 872px viewport height. At **1013px**, visible Post height increased from **416px to 522px**. At **932px and 919px** it increased from **498px to 578px**. In all three views the composer went from **164px to 84px** and the sticky Board header went from **218px to 138px**. The earlier view also had two control rows below the sticky header. [Before](../../output/playwright/2026-12-04-forum-im/comparison-msedge-ovvfKO/marked-reader-1013.png) · [After at 1013px](../../output/playwright/2026-12-04-forum-im/comparison-msedge-THSXY0/marked-reader-1013.png) · [After at 932px](../../output/playwright/2026-12-04-forum-im/comparison-msedge-THSXY0/marked-reader-932.png) · [After at 919px](../../output/playwright/2026-12-04-forum-im/comparison-msedge-THSXY0/marked-reader-919.png)
+
+## Five reply annotations
+
+On December 6, 2026 the member marked three presentations of writing and two places to resume it. The revised interaction keeps the reply field at the foot of the Reader. A member who has moved on can pick up that same reply from its Board.
+
+| Mark | Revised interaction |
+| --- | --- |
+| 1 · Fresh reply | The full-width **Reply to thread** field opens the editor and takes keyboard focus. Reading the Thread issues zero reply-form requests. |
+| 2 · Compact reply | The same field holds text, tools and Send. Choosing Reply on a Post focuses the editor and identifies the author and exact Post. The native form determines the destination. |
+| 3 · Expanded reply | The writing area keeps the same width, with Send beneath the text. Visual and source editing paint a complete focus outline. Compacting returns to the same content and target. |
+| 4 · Returning from Boards | A Board with one local reply draft shows its Thread title and a direct resume action. A Board with several offers a list. A Thread row and **Drafts → Local reply drafts** provide two other entries. A failed Thread read offers recovery beside the error. |
+| 5 · Parked in the Reader | **Return to writing** uses the original field’s footprint and includes the author and Post number for an addressed reply. It restores the text and target. |
+
+At **1030 × 872**, the previous fresh button measured **141 × 44 px** and the previous parked button measured **151 × 102 px**. Both revised fields measure **466 × 54 px** at the same position. The compact field grows to 78px when the second line wraps. The Reader moves 24px to keep the highlighted Post above it. At **390 × 844**, all four states use a 358px-wide field. The matched ordinary-reply capture leaves 478px for Posts, compared with 486px in the preceding prototype and 435px in the supplied build. [Previous reply states and bounds](../../output/playwright/2026-12-04-forum-im/comparison-msedge-PP8tQ6/manifest.json)
+
+[Compact reply](../../output/playwright/2026-12-04-forum-im/comparison-chrome-5jLfSr/reply-1030-compact.png) · [Expanded reply](../../output/playwright/2026-12-04-forum-im/comparison-chrome-5jLfSr/reply-1030-expanded.png) · [Parked reply](../../output/playwright/2026-12-04-forum-im/comparison-chrome-5jLfSr/reply-1030-parked.png) · [Owning Board](../../output/playwright/2026-12-04-forum-im/comparison-chrome-5jLfSr/reply-1030-boards.png) · [Phone](../../output/playwright/2026-12-04-forum-im/comparison-chrome-5jLfSr/reply-390-compact.png)
 
 ## Layout and surface decisions
 
@@ -87,6 +103,10 @@ Color roles follow the legacy [DESIGN.md](../../../tsdm-ui-experiment/DESIGN.md)
 10. **Board controls.** A title and chevron take the place of a separate About row. The header keeps the page, Refresh and Check new visible through scrolling. A 300px pane uses a compose icon and short tool labels. This relies on recognizable icons and tooltips. Expanded About caps its height at the smaller of 28% of the viewport or 16rem, so a long subordinate Board list requires its own scroll.
 11. **Reply categories.** A compact reply keeps the text field, tools and Send together. Editing a genuine optional Category takes two toolbar actions. A required missing choice opens and receives focus. The ordinary preview form now omits its artificial category. The real parser and submission path still honor offered defaults, choices and disabled states.
 12. **Reader controls and freshness.** A page icon and number, Refresh icon and ellipsis preserve 44px targets. Their compact presentation makes labels available on hover or to assistive technology. Reading the passive freshness explanation costs a menu opening. Active loading, restored content and actionable failures and arrivals retain their visible presentation.
+13. **Entering and focusing a reply.** The resting field is a keyboard-operable button. One activation prepares the native reply form and moves focus into the editor. This adds an activation before the first character and avoids a form read on each Thread visit. A successful Post-menu Reply hands focus to the addressed editor so the next keystroke goes into the reply.
+14. **Writing space and highlights.** The shared field outline is drawn inward. Expanded writing gives the text the full row and assigns Send a row of its own. This uses some writing height and adds 8px to the matched compact phone dock. An on-screen addressed Post that fits can move as the editor grows. A Post taller than the available Reader stays scrollable.
+15. **Target identity.** The compact strip gives the exact Post number priority over a long author name. Its excerpt takes one line and disappears when the viewport is 480px high or shorter. The target link keeps the full accessible name, and the Post supplies the full text. The parked field shows the addressee in one line. The writing destination and actor details are available on reopening the reply.
+16. **Resuming elsewhere.** Placing ordinary reply recovery on its Board frees the bottom edge of unrelated destinations. Recovering from another destination involves finding the Board, Thread or Drafts. Several drafts add a disclosure on the Board card. Thread titles come from the loaded list or reading history, with the Thread number as a fallback. New-thread, edit and private writing use their existing recovery surfaces.
 
 ## Reproduce and inspect
 
@@ -103,8 +123,20 @@ TSDM_E2E_CHANNEL=chrome node scripts/replay-forum-im-prototype.mjs
 
 Each invocation writes a fresh `output/playwright/2026-12-04-forum-im/comparison-<channel>-*/` directory. `manifest.json` records the exact builds, browser, checks, fixture requests, viewport, bounds, exceptions and screenshot hashes. Supplied-build suites used an isolated `a5939f5` checkout with `dist/tsdm-ui.user.js` replaced by the file provided.
 
+The seven writing suites exercise `dist/tsdm-ui.user.js`. The JSON report includes their assertions and attachments.
+
+```sh
+PLAYWRIGHT_JSON_OUTPUT_NAME=output/playwright/2026-12-04-forum-im/reply-annotations-final.json \
+  npm run test:e2e -- tests/e2e/reply-layout.spec.ts tests/e2e/writing-presentation.spec.ts \
+  tests/e2e/writing-entry.spec.ts tests/e2e/replies.spec.ts tests/e2e/public-writing-canvas.spec.ts \
+  tests/e2e/post-actions.spec.ts tests/e2e/retained-replies.spec.ts --workers=3 --reporter=json
+```
+
 | Final evidence | Result |
 | --- | --- |
+| December 6 reply replay in Edge and Chrome | Each browser passed 80 checks and produced 43 screenshots. Both recorded the same field widths, full Post number and keyboard handoff. The Edge run repeated after a local preview timeout and a browser-context startup stall. [Edge manifest](../../output/playwright/2026-12-04-forum-im/comparison-msedge-teNb6t/manifest.json) · [Chrome manifest](../../output/playwright/2026-12-04-forum-im/comparison-chrome-5jLfSr/manifest.json) |
+| December 6 writing workflows | All 262 cases passed in a single Edge run. The seven suites cover ordinary and addressed replies, editor presentation, Post actions, public writing, attachments, confirmation, and retained drafts. [Writing workflow report](../../output/playwright/2026-12-04-forum-im/reply-annotations-final.json) |
+| Two tabs editing one saved revision | Four timing-sensitive cases now open and verify the same saved source in both tabs before introducing another edit or send. All four passed three consecutive times in Edge. [Repeated two-tab cases](../../output/playwright/2026-12-04-forum-im/reply-annotations-two-tabs.json) |
 | Annotated Edge replay | 58 checks and 31 screenshots on `158.0.4370.45`. [Edge manifest](../../output/playwright/2026-12-04-forum-im/comparison-msedge-THSXY0/manifest.json) |
 | Annotated Chrome replay | 58 checks and 31 screenshots on `158.0.8127.108`. [Chrome manifest](../../output/playwright/2026-12-04-forum-im/comparison-chrome-BClvDP/manifest.json) |
 | Matched phone writing captures | Same ordinary form and reply text at 390 × 844. [Supplied build](../../output/playwright/2026-12-04-forum-im/comparison-msedge-THSXY0/current-phone-writing.png) · [Revised prototype](../../output/playwright/2026-12-04-forum-im/comparison-msedge-THSXY0/prototype-phone-writing.png) |
@@ -112,7 +144,7 @@ Each invocation writes a fresh `output/playwright/2026-12-04-forum-im/comparison
 | First prototype at `360d172` | 50 checks and 27 captures per browser, with 46 selected workflows passing in Edge. [Historical Edge manifest](../../output/playwright/2026-12-04-forum-im/comparison-msedge-kXfaNq/manifest.json) · [Historical Chrome manifest](../../output/playwright/2026-12-04-forum-im/comparison-chrome-c25ajc/manifest.json) · [Previous workflows](../../output/playwright/2026-12-04-forum-im/final-workflows.json) |
 | Supplied userscript in Edge | 96 of 97 selected cases passed. [Core receipt](../../output/playwright/2026-12-04-forum-im/baseline-cases.json) · [Extended receipt](../../output/playwright/2026-12-04-forum-im/baseline-extended.json) |
 
-The revised prototype userscript is 2,613,848 bytes, SHA-256 `79244e1fe7dfa57465fc98864a839346e4f7cf850f43247df37bf293f86a188b`. The userscript and portable library built successfully. Type checking, formatting, project lint and the clean external consumer passed. The local receipts live under `output/` and `evidence/runs/`. The replay and this review travel with the branch.
+The seven-annotation userscript at `54863be` was 2,613,848 bytes, SHA-256 `79244e1fe7dfa57465fc98864a839346e4f7cf850f43247df37bf293f86a188b`. The December 6 reply revision is **2,625,763 bytes**, SHA-256 `63e63f7cedc44f79d5cd5a336adcbc005e911a24f2dd5d621eb218a14816f548`. The userscript and portable library built successfully. Type checking, formatting, project lint and the clean external consumer passed. The lint run excluded local archived checkouts and generated browser evidence. [External consumer receipt](../../evidence/runs/consumer-2026-12-05T19-35-17.515Z/receipt.json)
 
 **Baseline exception.** The supplied build passed 72 of 72 core cases and 24 of 25 extended cases in Edge. `UI88.keyboard-defaults` verified the Board and Thread separator steps, then expected `Resize Writing` for an expanded ordinary reply. That writer docks inside the Reader. Wide non-reply writing exposes a horizontal separator. Keep that discrepancy visible when interpreting the historical case. The branch changes earlier visual expectations for an always-visible destination footer, an idle Reader, shadows on each Thread row and permanently expanded Search criteria.
 

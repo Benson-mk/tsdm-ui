@@ -2421,6 +2421,9 @@ test("UX107.after-dispatch: a conflict retains the active immutable publication 
   const other = await context.newPage();
   await other.goto(boardURL);
   await choose(other, "42");
+  const competingEditor = await selectSourceEditor(other);
+  await expect(competingEditor).toHaveValue("Original immutable sent source");
+  await waitForReplySaved(other);
   let release!: () => void;
   state.postGate = new Promise<void>((resolve) => {
     release = resolve;
@@ -2432,9 +2435,7 @@ test("UX107.after-dispatch: a conflict retains the active immutable publication 
         state.requests.filter((request) => request.method === "POST").length,
     )
     .toBe(1);
-  await (
-    await selectSourceEditor(other)
-  ).fill("Competing writing after dispatch");
+  await competingEditor.fill("Competing writing after dispatch");
   await expect(
     other.getByRole("region", { name: "Conflicting local reply drafts" }),
   ).toBeVisible();
@@ -2510,9 +2511,12 @@ test("UX107.independent-conflict: a retained conflict in another thread cannot b
   const other = await context.newPage();
   await other.goto(boardURL);
   await choose(other, "42");
+  const competingEditor = await selectSourceEditor(other);
+  await expect(competingEditor).toHaveValue("Shared before conflict");
+  await waitForReplySaved(other);
   await (await selectSourceEditor(page)).fill("First thread version A");
   await waitForReplySaved(page);
-  await (await selectSourceEditor(other)).fill("First thread version B");
+  await competingEditor.fill("First thread version B");
   await expect(
     other.getByRole("region", { name: "Conflicting local reply drafts" }),
   ).toBeVisible();
@@ -3060,6 +3064,11 @@ for (const phase of ["preparation", "acknowledgement"] as const) {
     const other = await context.newPage();
     await other.goto(boardURL);
     await choose(other, "42");
+    const competingEditor = await selectSourceEditor(other);
+    await expect(competingEditor).toHaveValue(
+      "Shared before delayed continuation",
+    );
+    await waitForReplySaved(other);
     await (
       await selectSourceEditor(page)
     ).fill("Captured owner before delayed continuation");
@@ -3132,9 +3141,7 @@ for (const phase of ["preparation", "acknowledgement"] as const) {
         .poll(() => page.evaluate(() => "release107Ack" in window))
         .toBe(true);
     }
-    await (
-      await selectSourceEditor(other)
-    ).fill("Competing branch during delayed continuation");
+    await competingEditor.fill("Competing branch during delayed continuation");
     await expect(
       other.getByRole("region", { name: "Conflicting local reply drafts" }),
     ).toBeVisible();

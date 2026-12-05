@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import ReplyRecoveryDialog from "../components/ReplyRecoveryDialog.vue";
 import BoardWritingActions from "../components/BoardWritingActions.vue";
+import LocalReplyLinks from "../components/LocalReplyLinks.vue";
 import type { ViewPosition } from "../workspace/navigation";
 import {
   computed,
@@ -1342,10 +1343,65 @@ const resumeReply = computed(() => {
   );
 });
 const replyEntry = ref<HTMLButtonElement | null>(null);
+function enterReaderReply() {
+  const thread = reading.value?.thread;
+  if (!thread) return;
+  if (resumeReply.value) {
+    props.workspace.writing.show();
+  } else if (thread.parent) {
+    void props.workspace.writing.prepareReply(boardIdFrom(thread.parent.url), {
+      threadId: thread.id,
+      postId: null,
+      author: "",
+      authorId: null,
+    });
+  }
+}
 function parkReply() {
   props.workspace.writing.parkReply();
   void nextTick().then(() => replyEntry.value?.focus({ preventScroll: true }));
 }
+watch(
+  () => {
+    const target = writing.value.context?.replyTarget;
+    return writing.value.visible &&
+      !writingExpanded.value &&
+      target?.threadId === reading.value?.thread.id
+      ? target?.postId
+      : null;
+  },
+  (id, _, onCleanup) => {
+    if (!id) return;
+    const pane =
+      conversationRegion.value?.querySelector<HTMLElement>(".reading-pane");
+    const post = pane?.querySelector<HTMLElement>(`#pid${CSS.escape(id)}`);
+    if (!pane || !post) return;
+    let previousHeight = pane.getBoundingClientRect().height;
+    let entering = true;
+    const observer = new ResizeObserver(() => {
+      const bounds = pane.getBoundingClientRect();
+      const rect = post.getBoundingClientRect();
+      // The target strip and each new editor line can shorten the Reader.
+      // Keep an on-screen Post in view without pulling back a reader who left it.
+      if (
+        (entering || bounds.height < previousHeight) &&
+        rect.height > 0 &&
+        rect.height <= bounds.height &&
+        rect.top < bounds.top + previousHeight &&
+        rect.bottom > bounds.top
+      ) {
+        if (rect.bottom > bounds.bottom)
+          pane.scrollTop += Math.ceil(rect.bottom - bounds.bottom);
+        else if (entering && rect.top < bounds.top)
+          pane.scrollTop -= Math.ceil(bounds.top - rect.top);
+      }
+      previousHeight = bounds.height;
+      entering = false;
+    });
+    observer.observe(pane);
+    onCleanup(() => observer.disconnect());
+  },
+);
 let conversationObserver: ResizeObserver | undefined;
 onMounted(() => {
   conversationObserver = new ResizeObserver(() => {
@@ -1407,6 +1463,77 @@ const boardResultsAvailable = computed(
     !!boardContext.value &&
     (state.value.section === "boards" || state.value.result?.kind === "board"),
 );
+const localReplies = computed(() => {
+  const account = props.workspace.accountObservation.value;
+  return props.workspace.writing.localReplyThreads.value.flatMap((threadId) => {
+    const reply = props.workspace.writing.replySlot(threadId);
+    if (!reply) return [];
+    const url = new URL("/forum.php", props.forumOrigin);
+    url.search = new URLSearchParams({
+      mod: "viewthread",
+      tid: threadId,
+    }).toString();
+    const known = account
+      ? props.workspace.threadHistory.find(url.href, account)
+      : null;
+    const label =
+      (reading.value?.thread.id === threadId
+        ? reading.value.thread.title
+        : null) ||
+      boardContext.value?.threads.find((row) => row.id === threadId)?.label ||
+      known?.thread.title ||
+      insert(text.value.writingThread, threadId);
+    return [{ threadId, boardId: reply.board.id, url: url.href, label }];
+  });
+});
+const failedReplyThread = computed(() => {
+  if (
+    (!state.value.failure && !state.value.missing) ||
+    state.value.loading ||
+    reading.value
+  )
+    return null;
+  const route = describeDestination(state.value.destination);
+  if (route?.kind !== "thread" && route?.kind !== "redirect") return null;
+  const query = new URL(route.url).searchParams;
+  const id = query.get("ptid") ?? query.get("tid");
+  return localReplies.value.some((reply) => reply.threadId === id) ? id : null;
+});
+async function resumeLocalReply(threadId: string) {
+  if (
+    props.workspace.writing.deferViewChange(
+      () => void resumeLocalReply(threadId),
+    )
+  )
+    return;
+  const draft = localReplies.value.find((reply) => reply.threadId === threadId);
+  const slot = props.workspace.writing.replySlot(threadId);
+  if (!draft || !slot?.replyTarget) return;
+  const current = state.value.result;
+  if (
+    failedReplyThread.value !== threadId &&
+    (current?.kind !== "thread" || current.thread.id !== threadId)
+  ) {
+    await props.workspace.openThread(draft.url, threadId);
+  }
+  const opened = state.value.result;
+  if (
+    props.workspace.pendingThread.value ||
+    (failedReplyThread.value !== threadId &&
+      (opened?.kind !== "thread" || opened.thread.id !== threadId)) ||
+    props.workspace.writing.replySlot(threadId)?.id !== slot.id
+  )
+    return;
+  narrowBrowsing.value = false;
+  if (writing.value.context?.id === slot.id) {
+    if (!writing.value.visible) props.workspace.writing.show();
+    await nextTick();
+    sourceWriter.value?.focusReply();
+  } else {
+    await props.workspace.writing.prepareReply(slot.board.id, slot.replyTarget);
+  }
+}
+const sourceWriter = ref<InstanceType<typeof SourceWriting> | null>(null);
 const pinsExpanded = ref(false);
 const boardAboutOpen = ref(false);
 const pinnedRows = computed(
@@ -3280,6 +3407,12 @@ function boardIdFrom(url: string) {
           }}
         </p>
       </section>
+      <button
+        v-if="failedReplyThread && !writing.visible"
+        @click="resumeLocalReply(failedReplyThread)"
+      >
+        <WorkspaceIcon name="compose" />{{ text.returnWriting }}
+      </button>
     </div>
     <section
       v-if="favorite.message"
@@ -3560,6 +3693,17 @@ function boardIdFrom(url: string) {
         data-scroll-pane="results"
       >
         <h1>{{ sectionInfo.title }}</h1>
+        <section
+          v-if="state.section === 'drafts' && localReplies.length"
+          :aria-label="text.localReplies"
+        >
+          <h2>{{ text.localReplies }}</h2>
+          <LocalReplyLinks
+            :replies="localReplies"
+            :language="workspace.preferences.state.value.language"
+            @resume="resumeLocalReply"
+          />
+        </section>
         <h2>{{ sectionInfo.heading }}</h2>
         <p>{{ sectionInfo.description }}</p>
         <template v-if="state.section === 'drafts'">
@@ -3787,17 +3931,30 @@ function boardIdFrom(url: string) {
         >
           <h2>{{ group.title }}</h2>
           <div class="board-grid">
-            <a
+            <div
               v-for="board in group.boards"
               :key="board.url"
-              :href="board.url"
-              :aria-label="board.label"
-              class="board-card"
-              data-category="neutral"
-              ><strong>{{ board.label }}</strong
-              ><span>{{ board.description }}</span
-              ><small>{{ board.stats }}</small></a
+              class="board-directory-item"
             >
+              <a
+                :href="board.url"
+                :aria-label="board.label"
+                class="board-card"
+                data-category="neutral"
+              >
+                <strong>{{ board.label }}</strong
+                ><span>{{ board.description }}</span
+                ><small>{{ board.stats }}</small>
+              </a>
+              <LocalReplyLinks
+                :replies="
+                  localReplies.filter((reply) => reply.boardId === board.id)
+                "
+                :language="workspace.preferences.state.value.language"
+                group-on-board
+                @resume="resumeLocalReply"
+              />
+            </div>
           </div>
         </section>
         <nav :aria-label="text.directoryPages">
@@ -4076,10 +4233,13 @@ function boardIdFrom(url: string) {
           class="thread-row"
           :data-thread-id="row.id"
         >
-          <span
+          <button
             v-if="workspace.writing.localReplyThreads.value.includes(row.id)"
             class="local-reply-indicator"
-            >{{ text.localReplyDraft }}</span
+            :aria-label="`${text.localReplyDraft} · ${insert(text.continueReplyIn, row.label)}`"
+            @click="resumeLocalReply(row.id)"
+          >
+            <WorkspaceIcon name="compose" />{{ text.localReplyDraft }}</button
           ><span v-if="row.pinned">{{ text.pinned }}</span
           ><span v-if="row.moved">{{ text.moved }}</span
           ><span v-if="row.category" class="thread-category">{{
@@ -4453,6 +4613,7 @@ function boardIdFrom(url: string) {
                       ? boardIdFrom(reading.thread.parent.url)
                       : null
                   "
+                  @focus-reply="sourceWriter?.focusReply()"
                 />
               </header>
               <ContentView
@@ -4726,39 +4887,33 @@ function boardIdFrom(url: string) {
             (reading.thread.parent || resumeReply) &&
             !writing.visible
           "
-          class="composer-entry"
+          class="composer-entry reply-entry"
         >
           <button
-            v-if="resumeReply"
             ref="replyEntry"
-            @click="workspace.writing.show()"
-          >
-            {{ text.returnWriting }}
-          </button>
-          <WritingDestination
-            v-if="resumeReply && writing.context"
-            :writing="writing.context"
-            :current-actor="workspace.writing.currentActor.value"
-            :language="workspace.preferences.state.value.language"
-            :category="writingCategory"
-            compact
-          />
-          <button
-            v-else-if="reading.thread.parent"
-            ref="replyEntry"
-            @click="
-              workspace.writing.prepareReply(
-                boardIdFrom(reading.thread.parent.url),
-                {
-                  threadId: reading.thread.id,
-                  postId: null,
-                  author: '',
-                  authorId: null,
-                },
-              )
+            class="reply-field"
+            :aria-label="resumeReply ? text.returnWriting : text.replyToThread"
+            :aria-describedby="
+              resumeReply && writing.context?.replyTarget?.postId
+                ? 'parked-reply-target'
+                : undefined
             "
+            :disabled="writing.preparing && !resumeReply"
+            :aria-busy="writing.preparing || undefined"
+            @click="enterReaderReply"
           >
-            {{ text.replyToThread }}
+            <WorkspaceIcon name="compose" />
+            <span>{{
+              resumeReply ? text.returnWriting : text.replyToThread
+            }}</span>
+            <span
+              v-if="resumeReply && writing.context?.replyTarget?.postId"
+              id="parked-reply-target"
+              class="reply-entry-target"
+            >
+              {{ writing.context.replyTarget.author }} · {{ text.post }}
+              {{ writing.context.replyTarget.postId }}
+            </span>
           </button>
         </div>
         <section
@@ -4795,6 +4950,7 @@ function boardIdFrom(url: string) {
         <SourceWriting
           v-if="writing.context"
           v-show="writing.visible"
+          ref="sourceWriter"
           :key="writing.context.id"
           :workspace="workspace"
           :portal="portal"
@@ -4814,11 +4970,9 @@ function boardIdFrom(url: string) {
     <div
       v-if="
         writing.context &&
+        !writing.context.replyTarget &&
         ((browsingCanvas && !conversationVisible) ||
-          (!writing.visible &&
-            !ownsHiddenReply &&
-            !(ownsPrivateDock && conversationVisible))) &&
-        !workspace.writing.replyParked.value
+          (!writing.visible && !(ownsPrivateDock && conversationVisible)))
       "
       class="bottom-resume"
     >

@@ -45,6 +45,11 @@ const state = shallowRef<EditorSnapshot>(session.state);
 const text = computed(() =>
   strings(props.workspace.preferences.state.value.language),
 );
+const replyPlaceholder = computed(() =>
+  writing.state.value.context?.replyTarget?.postId
+    ? text.value.quickQuote
+    : text.value.replyToThread,
+);
 const source = ref<HTMLTextAreaElement | null>(null);
 const controls = ref<HTMLElement | null>(null);
 const sourceError = ref<HTMLParagraphElement | null>(null);
@@ -66,15 +71,15 @@ function editorAttributes() {
     role: "textbox",
     "aria-label": t("Visual post content"),
     "aria-multiline": "true",
+    ...(props.reply ? { "data-placeholder": replyPlaceholder.value } : {}),
     ...(inputDescription.value
       ? { "aria-describedby": inputDescription.value }
       : {}),
     ...(sourceIssue.value ? { "aria-invalid": "true" } : {}),
   };
 }
-watch(
-  () => writing.state.value.validationIssues,
-  () => view?.setProps({ attributes: editorAttributes() }),
+watch([() => writing.state.value.validationIssues, replyPlaceholder], () =>
+  view?.setProps({ attributes: editorAttributes() }),
 );
 const mount = ref<HTMLDivElement | null>(null);
 let view: EditorView | null = null;
@@ -975,7 +980,7 @@ onBeforeUnmount(() => {
               )
       }}
     </p>
-    <div :class="reply ? 'reply-input-row' : undefined">
+    <div :class="reply ? 'reply-input-row reply-field' : undefined">
       <slot name="leading" />
       <div :class="reply ? 'reply-input-shell' : undefined">
         <div
@@ -999,6 +1004,7 @@ onBeforeUnmount(() => {
             :aria-invalid="sourceIssue ? 'true' : undefined"
             :aria-describedby="inputDescription || undefined"
             :value="state.display"
+            :placeholder="reply ? replyPlaceholder : undefined"
             :rows="reply ? 1 : expanded ? 14 : 6"
             spellcheck="false"
             @input="input"

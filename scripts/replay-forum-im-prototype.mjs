@@ -893,7 +893,224 @@ async function annotatedReaderJourney(page) {
     true,
   );
 }
+async function replyDockJourney(page, requests) {
+  const width = page.viewportSize().width;
+  const editor = page.getByRole("textbox", { name: "Visual post content" });
+  const writer = page.locator(".reply-composer");
+  const field = writer.locator(".reply-field");
+  const subject = "久石讓的弦樂編排 · Listening to the quiet parts";
+  await page.locator('[data-thread-id="44"] .latest-reply').click();
+  const post = page.locator("#pid4403");
+  await expect(post).toHaveAttribute("data-targeted", "true");
+  const entry = button(page, "Reply to thread");
+  await expect(entry).toBeVisible();
+  const idle = await capture(page, `reply-${width}-idle`, {
+    entry,
+    reader: page.locator(".conversation-region"),
+  });
+  const forms = () =>
+    requests.filter(
+      (r) => new URL(r.path, origin).searchParams.get("action") === "reply",
+    ).length;
+  assert.equal(forms(), 0);
+  await entry.press("Enter");
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveAttribute("data-placeholder", "Reply to thread");
+  const initialFormCount = forms();
+  assert.ok(initialFormCount > 0);
+  await editor.fill("Listen for the viola.");
+  await button(page, "Post 4403 actions").click();
+  await page.getByRole("menuitem", { name: "Reply", exact: true }).click();
+  const target = writer.getByRole("group", { name: "Reply target" });
+  const addressedLink = target.getByRole("link", {
+    name: "Addressed to Yui · Post 4403",
+    exact: true,
+  });
+  await expect(addressedLink).toBeVisible();
+  await expect(editor).toHaveAttribute(
+    "data-placeholder",
+    "Reply to this post",
+  );
+  check(
+    `${width}px the entire addressed Post number is visible`,
+    await addressedLink.evaluate((link) => {
+      const last = link.lastChild;
+      if (!last?.textContent?.trimEnd().endsWith("4403")) return false;
+      const range = link.ownerDocument.createRange();
+      range.selectNodeContents(last);
+      const bounds = link.getBoundingClientRect();
+      const number = range.getBoundingClientRect();
+      return number.width > 0 && number.right <= bounds.right + 1;
+    }),
+  );
+  await expect(editor).toHaveText("Listen for the viola.");
+  await expect(page.getByRole("menu")).toBeHidden();
+  await settle(page);
+  await expect(editor).toBeFocused();
+  await page.keyboard.press("End");
+  await page.keyboard.insertText(" I’ll bring headphones.");
+  const addressedSource = "Listen for the viola. I’ll bring headphones.";
+  await expect(editor).toHaveText(addressedSource);
+  const compact = await capture(page, `reply-${width}-compact`, {
+    field,
+    editor,
+    target,
+    post,
+    reader: page.locator(".reading-pane"),
+    send: button(page, "Send reply"),
+  });
+  const checkRing = async (mode) => {
+    const ring = await field.evaluate((node) => {
+      const style = globalThis.getComputedStyle(node);
+      const r = node.getBoundingClientRect();
+      const outset = Math.max(
+        0,
+        parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth),
+      );
+      for (
+        let ancestor = node.parentElement;
+        ancestor;
+        ancestor = ancestor.parentElement
+      ) {
+        const bounds = ancestor.getBoundingClientRect();
+        const css = globalThis.getComputedStyle(ancestor);
+        if (
+          (css.overflowY !== "visible" &&
+            (r.top - outset < bounds.top - 1 ||
+              r.bottom + outset > bounds.bottom + 1)) ||
+          (css.overflowX !== "visible" &&
+            (r.left - outset < bounds.left - 1 ||
+              r.right + outset > bounds.right + 1))
+        )
+          return false;
+      }
+      return (
+        style.outlineStyle === "solid" &&
+        parseFloat(style.outlineWidth) >= 2 &&
+        outset === 0
+      );
+    });
+    check(
+      `${width}px ${mode} has a complete focus outline inside the scroll boundaries`,
+      ring,
+    );
+  };
+  await button(page, "Expand writing").click();
+  await expect(editor).toBeFocused();
+  const expanded = await capture(page, `reply-${width}-expanded`, {
+    field,
+    editor,
+    target,
+    send: button(page, "Send reply"),
+  });
+  await checkRing("expanded visual editing");
+  await button(page, "Compact writing").click();
+  await expect(editor).toBeFocused();
+  await checkRing("compact visual editing");
+  await button(page, "Reply tools").click();
+  await button(page, "More writing actions").click();
+  await page.getByRole("menuitem", { name: "Return to reading" }).click();
+  const parked = button(page, "Return to writing");
+  await expect(parked).toBeFocused();
+  const resting = await capture(page, `reply-${width}-parked`, {
+    entry: parked,
+  });
+  await parked.press("Enter");
+  await expect(editor).toBeFocused();
+  const prepared = forms();
+  await destination(page, "All boards");
+  const card = page
+    .locator(".board-directory-item")
+    .filter({ has: link(page, "Soundtrack listening club") });
+  await capture(page, `reply-${width}-boards`, { card });
+  check(
+    `${width}px fresh, compact, expanded and parked replies use the same field width`,
+    idle.entry.width > idle.reader.width * 0.8 &&
+      [compact.field, expanded.field, resting.entry].every(
+        (r) =>
+          r &&
+          Math.abs(r.width - idle.entry.width) <= 2 &&
+          Math.abs(r.x - idle.entry.x) <= 2,
+      ),
+  );
+  check(
+    `${width}px the addressed Post fits entirely above the compact editor`,
+    compact.post.y >= compact.reader.y - 1 &&
+      buttonBottom(compact.post) <= buttonBottom(compact.reader) + 1,
+  );
+  await expect(page.locator(".bottom-resume")).toHaveCount(0);
+  const otherBoard = page
+    .locator(".board-directory-item")
+    .filter({ has: link(page, "Cover art studio") });
+  await expect(otherBoard.locator(".local-reply-links")).toHaveCount(0);
+  await button(card, `Continue reply in ${subject}`).click();
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveText(addressedSource);
+  await expect(addressedLink).toBeVisible();
+  check(
+    `${width}px the owning Board resumes the original addressed reply without preparing it again`,
+    forms() === prepared,
+  );
+  await openBoards(page);
+  await link(page.locator("#boards-pane"), "Soundtrack listening club").click();
+  await button(page, `Local draft · Continue reply in ${subject}`).click();
+  await expect(editor).toBeFocused();
+  await expect(target).toContainText("4403");
+  check(
+    `${width}px the matching Thread row resumes the draft without another form read`,
+    forms() === prepared,
+  );
+  if (width < 768) await button(page, "Threads").click();
+  await row(page).click();
+  await expect(entry).toBeVisible();
+  await entry.click();
+  await editor.fill("Notes for the opening theme.");
+  await button(page, "Reply tools").click();
+  await button(page, "More writing actions").click();
+  await page.getByRole("menuitem", { name: "Return to reading" }).click();
+  await expect(parked).toBeFocused();
+  await destination(page, "All boards");
+  await card.locator("summary").click();
+  await expect(button(card, `Continue reply in ${subject}`)).toBeVisible();
+  await expect(
+    button(
+      card,
+      "Continue reply in Which opening theme still stops you in your tracks?",
+    ),
+  ).toBeVisible();
+  await destination(page, "Drafts");
+  await button(page, `Continue reply in ${subject}`).click();
+  await expect(editor).toHaveText(addressedSource);
+  await expect(target).toContainText("4403");
+  await page.emulateMedia({ forcedColors: "active" });
+  await button(page, "Expand writing").click();
+  await button(page, "Switch to source editor").click();
+  const source = page.getByRole("textbox", {
+    name: "Complete source",
+    exact: true,
+  });
+  await expect(source).toBeFocused();
+  await expect(source).toHaveAttribute("placeholder", "Reply to this post");
+  await expect(source).toHaveValue(addressedSource);
+  await checkRing("expanded source editing in forced colors");
+  await button(page, "Compact writing").click();
+  await expect(source).toBeFocused();
+  await checkRing("compact source editing in forced colors");
+  await capture(page, `reply-${width}-source-forced-colors`, { field, source });
+  check(
+    `${width}px two Thread drafts remain independently reachable through Boards and Drafts`,
+    requests.every((r) => r.method === "GET"),
+  );
+}
 try {
+  for (const viewport of [{ width: 1030, height: 872 }, phone]) {
+    await session(
+      `reply-${viewport.width}`,
+      viewport,
+      candidate,
+      replyDockJourney,
+    );
+  }
   await session(
     "annotations",
     { width: 1013, height: 872 },
