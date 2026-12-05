@@ -120,5 +120,6 @@ export interface ViewAdapter {
     position: ViewPosition | null,
     target: string | null,
     selection: string | null,
+    preserveFocus?: boolean,
   ): void;
 }

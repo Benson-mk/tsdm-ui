@@ -275,10 +275,11 @@ test("REVIEW126.board-refresh: the qualified retained Board refreshes beside the
   await settle(page);
   const before = await position(page);
   const readingTop = await reader.evaluate((node) => node.scrollTop);
-  const refresh = button(
-    pane.getByRole("group", { name: "Board list controls" }),
-    "Refresh",
-  );
+  const more = button(pane, "Board actions");
+  await more.press("Enter");
+  const refresh = page.getByRole("menuitem", {
+    name: "Refresh this board page",
+  });
   await expect(refresh).toBeVisible({ timeout: 1000 });
   await geometry(page, "retained Board refresh", { refresh }, true);
   await capture(
@@ -327,9 +328,12 @@ for (const width of [390, 1440]) {
       name: "Board list controls",
       exact: true,
     });
-    const refresh = button(group, "Refresh");
-    await expect(refresh).toBeVisible({ timeout: 1500 });
-    await geometry(page, "deep Board refresh", { refresh }, true);
+    const checkNew = button(group, "Check for new threads");
+    await expect(checkNew).toBeVisible({ timeout: 1500 });
+    await geometry(page, "deep Board check", { checkNew }, true);
+    await expect(group.getByRole("button", { name: /refresh/i })).toHaveCount(
+      0,
+    );
     await expect(
       group.getByRole("button", { name: "Board filters · 0" }),
     ).toBeVisible();
@@ -337,7 +341,7 @@ for (const width of [390, 1440]) {
       group.getByRole("button", { name: "Pinned threads · 1" }),
     ).toBeVisible();
     const fills = await Promise.all(
-      [newThread, filter, pins, refresh, more].map((control) =>
+      [newThread, filter, pins, checkNew, more].map((control) =>
         control.evaluate((node) => getComputedStyle(node).backgroundColor),
       ),
     );
@@ -353,9 +357,10 @@ for (const width of [390, 1440]) {
     await expect(
       menu.getByRole("menuitem", { name: "Save board" }),
     ).toBeVisible();
-    await expect(
-      menu.getByRole("menuitem", { name: "Refresh", exact: true }),
-    ).toHaveCount(0);
+    const refresh = menu.getByRole("menuitem", {
+      name: "Refresh this board page",
+    });
+    await geometry(page, "deep Board refresh", { refresh }, true);
     await page.keyboard.press("Escape");
     await expect(more).toBeFocused();
     await geometry(page, "Board overflow focus return", { more });
@@ -386,6 +391,7 @@ for (const width of [390, 1440]) {
     );
     await expect(button(pane, "Board filters · 1")).toBeFocused();
     allow(page, filtered, boardPage(true, true));
+    await more.click();
     await refresh.click();
     await expect(link(pane, subject(99))).toBeVisible();
     expect(
@@ -578,6 +584,7 @@ test("CONTROLS129.direct: unknown total and unqualified Latest stay honest witho
   await expect(menu.getByRole("menuitem", { name: "Save board" })).toHaveCount(
     0,
   );
+  await expect(menu.getByRole("menuitem", { name: /refresh/i })).toHaveCount(0);
   await capture(page, info, "qualified-parent-fallback", menu);
   await page.keyboard.press("Escape");
   await expect(more).toBeFocused();

@@ -2686,15 +2686,20 @@ input {
 .reader-heading-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0 16px;
+  align-items: flex-start;
+  column-gap: 12px;
 }
-.reader-heading-row .thread-heading {
-  flex: 1 1 260px;
+.reader-heading-row h1 {
+  flex: 1 1 15ch;
   min-width: 0;
 }
 .conversation-heading .thread-heading h1 {
+  margin: 0;
   font-size: calc(26px * var(--text-scale, 1));
+}
+/* Center the first line against a touch target; later lines keep their natural leading. */
+.reader-heading-row h1::first-line {
+  line-height: max(44px, 1.35em);
 }
 .reader-control-stack {
   flex: 0 1 auto;
@@ -2754,10 +2759,15 @@ input {
   visibility: hidden;
 }
 .conversation-heading[data-compact="true"] .thread-heading h1 {
+  flex-basis: 10ch;
   font-size: calc(16px * var(--text-scale, 1));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.conversation-heading[data-compact="true"][data-keep-breadcrumb="false"]
+  .thread-heading {
+  padding-block: 0;
 }
 .conversation-heading[data-compact="true"][data-keep-breadcrumb="false"]
   .reader-breadcrumb {
@@ -3240,6 +3250,7 @@ input {
   background: var(--category-fill);
   color: var(--category-ink);
   padding: 0 10px;
+  margin-block-end: 4px;
   border-radius: 8px;
 }
 .reader-breadcrumb .board-context-link,
@@ -4362,6 +4373,7 @@ input {
 }
 .board-header {
   border-bottom: 0;
+  border-radius: 0 0 12px 12px;
   box-shadow: var(--floating-shadow);
   margin-inline: calc(0px - var(--board-start)) calc(0px - var(--board-end));
   padding: 10px var(--board-end) 8px var(--board-start);
@@ -4400,10 +4412,6 @@ input {
     outline-color: Highlight;
   }
 }
-.board-list-context > .icon-button {
-  width: auto;
-}
-.board-tool-short,
 .board-writing-actions .primary-action .workspace-icon {
   display: none;
 }
@@ -4416,12 +4424,8 @@ input {
     gap: 0 8px;
   }
   .board-header .board-symbol,
-  .board-tool-label,
-  .board-list-context .icon-button .workspace-icon {
+  .board-tool-label {
     display: none;
-  }
-  .board-tool-short {
-    display: inline;
   }
   .board-list-controls,
   .board-list-context {

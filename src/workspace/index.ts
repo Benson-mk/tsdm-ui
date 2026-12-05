@@ -1121,6 +1121,9 @@ export function createWorkspace(
     restoreRemembered = false,
   ) {
     const current = ++sequence;
+    const rereadingBoard =
+      state.value.result?.kind === "board" &&
+      state.value.result === entry.result;
     listFailures.delete(entry);
     threadHistory.cancelPending();
     privateHistory.cancelPending();
@@ -1247,6 +1250,7 @@ export function createWorkspace(
               ? result.conversation.target
               : null,
           entry.selection,
+          rereadingBoard && result.kind === "board",
         );
         if (readingPosition) view?.restoreReading(readingPosition);
       });

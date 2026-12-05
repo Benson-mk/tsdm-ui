@@ -412,8 +412,7 @@ const english = {
   threadCheckUnavailable:
     "Checks unavailable: no supported newest-page target.",
   checkNewThreads: "Check for new threads",
-  checkNewThreadsShort: "Check new",
-  refreshBoardPage: "Refresh the current board page",
+  refreshBoardPage: "Refresh this board page",
   boardChecking: "Checking board…",
   boardCheckFailed: "Board check failed.",
   boardCheckUnavailable:
@@ -1029,7 +1028,6 @@ const simplified: Strings = {
   retryCheck: "重试检查",
   threadCheckUnavailable: "无法检查：没有受支持的最新页目标。",
   checkNewThreads: "检查新主题",
-  checkNewThreadsShort: "查新主题",
   refreshBoardPage: "刷新当前版块页",
   boardChecking: "正在检查版块…",
   boardCheckFailed: "版块检查失败，请手动重试。",
@@ -1631,7 +1629,6 @@ const traditional: Strings = {
   retryCheck: "重試檢查",
   threadCheckUnavailable: "無法檢查：沒有受支援的最新頁目標。",
   checkNewThreads: "檢查新主題",
-  checkNewThreadsShort: "查新主題",
   refreshBoardPage: "重新整理目前版面頁面",
   boardChecking: "正在檢查版塊…",
   boardCheckFailed: "版塊檢查失敗，請手動重試。",

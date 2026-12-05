@@ -760,6 +760,137 @@ async function publicWriterJourney(page, requests) {
       page.viewportSize().height && requests.every((r) => r.method === "GET"),
   );
 }
+async function readerHeaderJourney(page) {
+  const { width } = page.viewportSize();
+  await row(page).click();
+  const heading = page.locator(".conversation-heading");
+  const title = heading.getByRole("heading", {
+    name: "Which opening theme still stops you in your tracks?",
+    exact: true,
+  });
+  const posts = page.locator(".reading-pane");
+  const tools = heading.getByRole("group", { name: "Page and thread options" });
+  const board = page.locator(".board-header");
+  for (const [phase, scroll] of [
+    ["open", 0],
+    ["scrolled", 140],
+  ]) {
+    await posts.evaluate((node, y) => {
+      node.scrollTop = y;
+    }, scroll);
+    await expect(heading).toHaveAttribute("data-compact", String(scroll > 0));
+    const name = `header-${width}-${phase}`;
+    const bounds = await capture(page, name, {
+      heading,
+      title,
+      tools,
+      board,
+      posts,
+      page: tools.getByRole("button", { name: /^Page 1/ }),
+      refresh: button(tools, "Refresh thread"),
+      more: button(tools, "More thread options"),
+    });
+    const firstLineCenter = await title.evaluate((node) => {
+      const range = node.ownerDocument.createRange();
+      range.setStart(node.firstChild, 0);
+      range.setEnd(node.firstChild, 1);
+      const rect = range.getBoundingClientRect();
+      return rect.y + rect.height / 2;
+    });
+    receipt.captures[name].firstLineCenter = firstLineCenter;
+    const sameRow = bounds.title.x + bounds.title.width <= bounds.tools.x + 1;
+    for (const control of [bounds.page, bounds.refresh, bounds.more]) {
+      assert.ok(control.width >= 44 && control.height >= 44);
+      assert.ok(control.x + control.width <= width);
+      if (scroll || width >= 768 || sameRow)
+        assert.ok(
+          sameRow &&
+            Math.abs(firstLineCenter - (control.y + control.height / 2)) <= 2,
+          `${name}: first title line at ${firstLineCenter}, control center at ${control.y + control.height / 2}`,
+        );
+      else assert.ok(control.y >= bounds.title.y + bounds.title.height);
+    }
+    check(
+      `${width}px ${phase} Reader keeps the first title line aligned with its controls or gives a narrow expanded title its own row`,
+      true,
+    );
+  }
+  await posts.evaluate((node) => {
+    node.scrollTop = 0;
+  });
+  await expect(heading).toHaveAttribute("data-compact", "false");
+  await expect(title).toHaveText(
+    "Which opening theme still stops you in your tracks?",
+  );
+  if (width !== 783) return;
+  const list = page.locator(".board-thread-list");
+  const about = board.getByRole("button", { name: /^About this board/ });
+  const checkNew = button(board, "Check for new threads");
+  await about.press("Enter");
+  await list.evaluate((node) => {
+    node.scrollTop = 230;
+  });
+  const disclosure = await capture(page, "header-783-about", {
+    board,
+    list,
+    about,
+    checkNew,
+  });
+  await expect(board.locator(".board-statistics")).toBeInViewport();
+  const scrollTop = await list.evaluate((node) => node.scrollTop);
+  const corners = await board.evaluate((node) => {
+    const css = globalThis.getComputedStyle(node);
+    return [
+      css.borderTopLeftRadius,
+      css.borderTopRightRadius,
+      css.borderBottomLeftRadius,
+      css.borderBottomRightRadius,
+    ].map(parseFloat);
+  });
+  receipt.captures["header-783-about"].corners = corners;
+  receipt.captures["header-783-about"].scrollTop = scrollTop;
+  check(
+    "The scrolled Board header keeps its top flush, rounds both lower corners and leaves at least half the list accessible with About open",
+    scrollTop > 0 &&
+      corners[0] === 0 &&
+      corners[1] === 0 &&
+      corners[2] > 0 &&
+      corners[2] === corners[3] &&
+      disclosure.board.x === disclosure.list.x &&
+      disclosure.board.y === disclosure.list.y &&
+      Math.abs(disclosure.board.width - disclosure.list.width) <= 1 &&
+      disclosure.board.height < disclosure.list.height / 2,
+  );
+  await about.press("Enter");
+  await expect(checkNew).toHaveText("");
+  await expect(checkNew).toHaveAttribute("title", "Check for new threads");
+  await expect(checkNew.locator("svg")).toBeVisible();
+  const refreshGlyph = await button(tools, "Refresh thread")
+    .locator("svg path")
+    .getAttribute("d");
+  assert.ok(refreshGlyph);
+  await expect(checkNew.locator("svg path")).toHaveAttribute("d", refreshGlyph);
+  const filter = await box(board.locator(".filter-trigger"));
+  const pageIndicator = await box(board.getByRole("img", { name: "Page 1" }));
+  const checkTarget = await box(checkNew);
+  check(
+    "The 300px Board pane shows a named refresh icon with a 44px target beside filters, pins and the page number",
+    checkTarget.width >= 44 &&
+      checkTarget.height >= 44 &&
+      checkTarget.y === filter.y &&
+      pageIndicator.y === filter.y,
+  );
+  const more = button(board, "Board actions");
+  await more.press("Enter");
+  const refresh = page.getByRole("menuitem", {
+    name: "Refresh this board page",
+    exact: true,
+  });
+  await expect(refresh).toBeInViewport();
+  await capture(page, "header-783-board-actions", { board, refresh });
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+}
 async function annotatedReaderJourney(page) {
   await row(page).click();
   await button(page, "Reply to thread").click();
@@ -816,9 +947,20 @@ async function annotatedReaderJourney(page) {
       about,
       checkThreads,
       pageIndicator,
-      button(boardHead, "Refresh"),
+      button(boardHead, "Board actions"),
     ])
       await expect(control).toBeInViewport();
+    await expect(
+      boardHead.getByRole("button", { name: /refresh/i }),
+    ).toHaveCount(0);
+    await button(boardHead, "Board actions").press("Enter");
+    await expect(
+      page.getByRole("menuitem", {
+        name: "Refresh this board page",
+        exact: true,
+      }),
+    ).toBeInViewport();
+    await page.keyboard.press("Escape");
     await about.press("Enter");
     await expect(list.locator(".board-statistics")).toBeInViewport();
     const [boardBox, listBox] = await Promise.all([box(boardHead), box(list)]);
@@ -1103,6 +1245,14 @@ async function replyDockJourney(page, requests) {
   );
 }
 try {
+  for (const width of [783, 768, 767, 390]) {
+    await session(
+      `headers-${width}`,
+      { width, height: width === 390 ? 844 : 872 },
+      candidate,
+      readerHeaderJourney,
+    );
+  }
   for (const viewport of [{ width: 1030, height: 872 }, phone]) {
     await session(
       `reply-${viewport.width}`,

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { selectSourceEditor } from "./editor-controls";
 import { clickBoardTool } from "./navigation-ui";
@@ -50,6 +50,13 @@ const rows = (page: Page) =>
       top: n.getBoundingClientRect().top,
     })),
   );
+function firstThreadGap(pane: Locator) {
+  return pane.evaluate((node) => {
+    const header = node.querySelector(".board-header")!.getBoundingClientRect();
+    const first = node.querySelector(".thread-row")!.getBoundingClientRect();
+    return first.top - header.bottom;
+  });
+}
 const refresh = (page: Page) =>
   page
     .getByRole("button", { name: "Check for new threads", exact: true })
@@ -132,21 +139,28 @@ test("UI90.filtered-distant: source first-page baseline ignores old rows and exp
   page,
 }) => {
   let ids = [42, 43, 44];
+  let secondPage = [60, 61];
   const suffix = "&filter=typeid&typeid=3&orderby=dateline";
   const requests = await open(
     page,
     (url) =>
       board(
-        url.searchParams.get("page") === "2" ? [60, 61] : ids,
+        url.searchParams.get("page") === "2" ? secondPage : ids,
         "7",
         Number(url.searchParams.get("page") ?? 1),
         suffix,
       ),
     boardURL + suffix + "&page=2",
   );
+  secondPage = [60, 62];
+  await clickBoardTool(page, "Refresh");
+  await expect(page.locator('[data-thread-id="62"]')).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Board actions" }),
+  ).toBeFocused();
   await refresh(page);
   await expect(page.locator(".board-check-status")).toHaveCount(0);
-  expect((await rows(page)).map((r) => r.id)).toEqual(["60", "61"]);
+  expect((await rows(page)).map((r) => r.id)).toEqual(["60", "62"]);
   await expect(
     page.getByRole("button", { name: /^Show \d+ new threads?/ }),
   ).toHaveCount(0);
@@ -159,12 +173,39 @@ test("UI90.filtered-distant: source first-page baseline ignores old rows and exp
     })
     .click();
   expect((await rows(page)).map((r) => r.id)).toEqual(["46", "42", "43"]);
-  for (const r of requests.slice(1)) {
+  expect(requests.map((r) => new URL(r.url).searchParams.get("page"))).toEqual([
+    "2",
+    "2",
+    "1",
+    "1",
+  ]);
+  for (const r of requests) {
     const u = new URL(r.url);
-    expect(u.searchParams.get("page")).toBe("1");
     expect(u.searchParams.get("typeid")).toBe("3");
     expect(u.searchParams.get("orderby")).toBe("dateline");
   }
+});
+
+test("A Board page refresh lets the member move focus while waiting for the response", async ({
+  page,
+}) => {
+  let release: (() => void) | undefined;
+  let waiting = false;
+  await open(page, async () => {
+    if (!waiting) return board();
+    await new Promise<void>((done) => {
+      release = done;
+    });
+    return board([46, 42, 43]);
+  });
+  waiting = true;
+  await clickBoardTool(page, "Refresh");
+  await expect.poll(() => Boolean(release)).toBe(true);
+  const about = page.getByRole("button", { name: /^About this board/ });
+  await about.focus();
+  release!();
+  await expect(page.locator('[data-thread-id="46"]')).toBeVisible();
+  await expect(about).toBeFocused();
 });
 
 test("UI90.stale-context: a delayed original board check cannot stage into another filter", async ({
@@ -492,22 +533,22 @@ for (const [width, language, size] of [
     await pane.evaluate((node) => {
       node.scrollTop = 0;
     });
-    const statusHeight = await pane.evaluate(
-      (node) =>
-        node.querySelector(".thread-row")!.getBoundingClientRect().top -
-        node.querySelector(".board-header")!.getBoundingClientRect().bottom,
-    );
+    const statusHeight = await firstThreadGap(pane);
     expect(statusHeight).toBeGreaterThanOrEqual(0);
     expect(statusHeight).toBeLessThan(40);
-    const check = page.getByRole("button", {
-      name: language === "en" ? "Check for new threads" : "检查新主题",
-      exact: true,
-    });
+    const checkLabel =
+      language === "en" ? "Check for new threads" : "检查新主题";
+    const check = page.getByRole("button", { name: checkLabel, exact: true });
+    await expect(check).toHaveAttribute("title", checkLabel);
+    await expect(check).toHaveText("");
+    await expect(check.locator('svg[aria-hidden="true"]')).toBeVisible();
     // Establish a visible control before measuring; locator.click would otherwise
     // scroll a header hidden by Settings focus restoration during the measurement.
     await check.scrollIntoViewIfNeeded();
     const target = (await check.boundingBox())!;
     const bounds = (await pane.boundingBox())!;
+    expect(target.width).toBeGreaterThanOrEqual(44);
+    expect(target.height).toBeGreaterThanOrEqual(44);
     expect(target.y).toBeGreaterThanOrEqual(bounds.y);
     expect(target.y + target.height).toBeLessThanOrEqual(
       bounds.y + bounds.height,
@@ -808,16 +849,8 @@ test("UX99.board-quiet-cycle: no passive band; asynchronous statuses preserve th
   });
   const pane = page.locator(".results-pane");
   await expect(page.locator(".board-check-status")).toHaveCount(0);
-  const gap = await page
-    .locator(".filter-trigger")
-    .evaluate(
-      (node) =>
-        node.getBoundingClientRect().top -
-        node
-          .closest(".results-pane")!
-          .querySelector(".board-about")!
-          .getBoundingClientRect().bottom,
-    );
+  const gap = await firstThreadGap(pane);
+  expect(gap).toBeGreaterThanOrEqual(0);
   expect(gap).toBeLessThan(40);
   const check = page.getByRole("button", {
     name: "Check for new threads",

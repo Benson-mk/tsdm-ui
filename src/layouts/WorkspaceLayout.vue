@@ -2745,7 +2745,7 @@ onMounted(() => {
         post.focus({ preventScroll: true });
       if (!preservePosition) followPendingReadingImages(reader, post, null);
     },
-    restore(position, target, selection) {
+    restore(position, target, selection, preserveFocus = false) {
       suppressAutomaticHistory();
       stopReadingImageRestore?.();
 
@@ -2841,7 +2841,8 @@ onMounted(() => {
           if (bounds.top < viewport.top || bounds.bottom > viewport.bottom)
             selected.scrollIntoView({ block: "nearest" });
         }
-        focusTarget?.focus({ preventScroll: true });
+        if (!preserveFocus || !root.shadowRoot?.activeElement)
+          focusTarget?.focus({ preventScroll: true });
       }
       if (container && (node || requested))
         followPendingReadingImages(
@@ -4018,7 +4019,9 @@ function boardIdFrom(url: string) {
               :workspace="workspace"
               :portal="portal"
               :board-id="boardContext.id"
-              :board-result="state.result?.kind === 'board'"
+              :board-page="
+                state.result?.kind === 'board' ? 'current' : 'retained'
+              "
             />
             <div
               class="board-list-controls"
@@ -4058,22 +4061,6 @@ function boardIdFrom(url: string) {
                   <span class="board-tool-label">{{ text.pinned }}</span></span
                 >
               </button>
-              <button
-                :disabled="
-                  state.loading ||
-                  boardChecks.checking ||
-                  (state.result?.kind !== 'board' &&
-                    !workspace.boardChecks.canRefresh())
-                "
-                :aria-label="text.refresh"
-                :title="text.refreshBoardPage"
-                @click="workspace.refreshBoard()"
-              >
-                <WorkspaceIcon name="refresh" /><span
-                  class="board-tool-label"
-                  >{{ text.refresh }}</span
-                >
-              </button>
               <div class="board-list-context">
                 <button
                   class="icon-button"
@@ -4086,13 +4073,7 @@ function boardIdFrom(url: string) {
                   "
                   @click="workspace.boardChecks.check()"
                 >
-                  <WorkspaceIcon name="threads" /><span
-                    class="board-tool-label"
-                    >{{ text.checkNewThreads }}</span
-                  >
-                  <span class="board-tool-short" aria-hidden="true">{{
-                    text.checkNewThreadsShort
-                  }}</span>
+                  <WorkspaceIcon name="refresh" />
                 </button>
                 <span
                   class="board-page-indicator"
@@ -4398,46 +4379,46 @@ function boardIdFrom(url: string) {
           :data-compact="compactTitle"
           :data-keep-breadcrumb="keepBreadcrumb"
         >
-          <div class="reader-heading-row">
-            <section class="thread-heading">
-              <div
-                class="context-kind reader-breadcrumb"
-                :data-category="readerCategory.role"
-                @focusin="retainBreadcrumb"
+          <section class="thread-heading">
+            <div
+              class="context-kind reader-breadcrumb"
+              :data-category="readerCategory.role"
+              @focusin="retainBreadcrumb"
+            >
+              <span :class="{ 'sr-only': reading.thread.parent }"
+                >{{ text.thread }} {{ reading.thread.id }}</span
               >
-                <span :class="{ 'sr-only': reading.thread.parent }"
-                  >{{ text.thread }} {{ reading.thread.id }}</span
-                >
-                <span
-                  v-if="readerCategory.label"
-                  class="category-label"
-                  :data-category="readerCategory.role"
-                  >{{ readerCategory.label }}</span
-                >
-                <a
-                  v-if="reading.thread.parent"
-                  :href="reading.thread.parent.url"
-                  class="board-context-link"
-                  :data-category="readerCategory.role"
-                  >{{ reading.thread.parent.label }}</a
-                >
-              </div>
+              <span
+                v-if="readerCategory.label"
+                class="category-label"
+                :data-category="readerCategory.role"
+                >{{ readerCategory.label }}</span
+              >
+              <a
+                v-if="reading.thread.parent"
+                :href="reading.thread.parent.url"
+                class="board-context-link"
+                :data-category="readerCategory.role"
+                >{{ reading.thread.parent.label }}</a
+              >
+            </div>
+            <div class="reader-heading-row">
               <h1 :title="reading.thread.title">{{ reading.thread.title }}</h1>
-            </section>
-            <ThreadTools
-              :workspace="workspace"
-              :portal="portal"
-              :thread="reading.thread"
-              :position="readingPage"
-              :filters="threadFilters"
-              :activity-detail="readerActivityDetail"
-              @refresh="
-                state.result?.kind === 'thread'
-                  ? workspace.refresh()
-                  : workspace.threadHistory.refresh()
-              "
-            />
-          </div>
+              <ThreadTools
+                :workspace="workspace"
+                :portal="portal"
+                :thread="reading.thread"
+                :position="readingPage"
+                :filters="threadFilters"
+                :activity-detail="readerActivityDetail"
+                @refresh="
+                  state.result?.kind === 'thread'
+                    ? workspace.refresh()
+                    : workspace.threadHistory.refresh()
+                "
+              />
+            </div>
+          </section>
           <p
             class="reader-activity"
             :class="{ 'reader-activity-quiet': !readerActivity }"

@@ -452,7 +452,7 @@ for (const width of [905, 390])
       const target = await page.locator(".writing-destination").textContent();
       if (width === 390)
         await page
-          .getByRole("button", { name: "Threads pane", exact: true })
+          .getByRole("button", { name: "Threads", exact: true })
           .click();
       const trigger = page.getByRole("button", { name: /^Board filters ·/ });
       await trigger.click();
@@ -552,7 +552,7 @@ for (const width of [905, 390])
       await expect(source).toHaveValue("保留未發送的完整 [b]文字[/b]。");
       if (width === 390)
         await page
-          .getByRole("button", { name: "Threads pane", exact: true })
+          .getByRole("button", { name: "Threads", exact: true })
           .click();
       await expect(trigger).toBeVisible();
     } finally {
@@ -779,7 +779,7 @@ test("B3.native-escape: Escape closes a filter opened before narrow docking and 
     await dialog.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(
-      page.getByRole("button", { name: "Threads pane", exact: true }),
+      page.getByRole("button", { name: "Threads", exact: true }),
     ).toBeFocused();
     expect(requests).toHaveLength(2);
     await page.reload();
@@ -793,7 +793,7 @@ test("B3.native-escape: Escape closes a filter opened before narrow docking and 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(
-      page.getByRole("button", { name: "Threads pane", exact: true }),
+      page.getByRole("button", { name: "Threads", exact: true }),
     ).toBeFocused();
     expect(requests).toHaveLength(2);
   } finally {
@@ -809,7 +809,7 @@ test("B3.native-escape: Escape closes a filter opened before narrow docking and 
 });
 
 for (const variant of ["desktop", "narrow", "dark", "forced"] as const)
-  test(`Pane.icons-${variant}: soft thread rows and compact icon counts retain selection and keyboard boundaries`, async ({
+  test(`Pane.icons-${variant}: flat thread rows and compact icon counts retain selection and keyboard boundaries`, async ({
     page,
   }, info) => {
     const width = variant === "narrow" ? 390 : 1440;
@@ -858,7 +858,7 @@ for (const variant of ["desktop", "narrow", "dark", "forced"] as const)
       });
       await expect(pane.locator('.thread-row[data-thread-id="42"]')).toHaveCSS(
         "box-shadow",
-        variant === "forced" ? "none" : "rgba(0, 0, 0, 0.06) 0px 4px 16px 0px",
+        "none",
       );
       await info.attach("unselected-list.png", {
         body: await page.screenshot(),
@@ -870,18 +870,15 @@ for (const variant of ["desktop", "narrow", "dark", "forced"] as const)
       ).toBeVisible();
       if (variant === "narrow")
         await page
-          .getByRole("button", { name: "Threads pane", exact: true })
+          .getByRole("button", { name: "Threads", exact: true })
           .click();
       await expect(subject).toHaveAttribute("aria-current", "true");
       const row = pane.locator('.thread-row[data-thread-id="42"]');
       await expect(row).toHaveCSS(
         "border-bottom-width",
-        variant === "dark" || variant === "forced" ? "1px" : "0px",
+        variant === "dark" ? "1px" : "0px",
       );
-      await expect(row).toHaveCSS(
-        "box-shadow",
-        variant === "forced" ? "none" : "rgba(0, 0, 0, 0.06) 0px 4px 16px 0px",
-      );
+      await expect(row).toHaveCSS("box-shadow", "none");
       await filters.focus();
       await page.keyboard.press("Enter");
       await expect(
