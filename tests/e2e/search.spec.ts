@@ -1,3 +1,10 @@
+import {
+  flatPersonalRow,
+  focusedPhoneAction,
+  openPersonalDestinationByKeyboard,
+  personalPhone,
+  personalScreen,
+} from "./personal-destination-evidence";
 import { clickThreadTool } from "./navigation-ui";
 import {
   openSettings,
@@ -89,6 +96,7 @@ test("J3.search-overview: current controls are distinct from deliberate search a
     "maxlength",
     "40",
   );
+  await openSearchCriteria(page);
   await expect(page.getByLabel("Boards", { exact: true })).toHaveAttribute(
     "multiple",
     "",
@@ -165,6 +173,7 @@ test("J3.search-submit: explicit POST binds effective criteria while later edits
   await openSearch(page);
   await page.getByLabel("Keywords", { exact: true }).fill("autumn");
   await page.getByLabel("Author", { exact: true }).fill("Composer Nine");
+  await openSearchCriteria(page);
   await page.getByLabel("Boards", { exact: true }).selectOption("5");
   await page.getByLabel("Order", { exact: true }).selectOption("views");
   await page
@@ -553,6 +562,7 @@ test("J3.search-current-form: changed restrictions and unknown identity prevent 
   );
   await openSearch(page);
   await page.getByLabel("Keywords", { exact: true }).fill("autumn");
+  await openSearchCriteria(page);
   await page.getByLabel("Order", { exact: true }).selectOption("views");
   restricted = true;
   await page
@@ -1206,6 +1216,7 @@ test("J3.search-new-control: a newly offered default requires form review before
   );
   await openSearch(page);
   await page.getByLabel("Keywords", { exact: true }).fill("autumn");
+  await openSearchCriteria(page);
   await expect(
     page.getByRole("group", { name: "Time relation", exact: true }),
   ).toHaveCount(0);
@@ -1476,6 +1487,12 @@ for (const width of [1280, 960, 375]) {
     });
   });
 }
+async function openSearchCriteria(page: Page) {
+  await page
+    .getByText(/^(More search criteria|更多搜索条件|更多搜尋條件)/)
+    .click();
+}
+
 async function openSearch(page: Page) {
   await revealNavigation(page);
   if ((page.viewportSize()?.width ?? 1280) < 640)
@@ -1652,6 +1669,7 @@ for (const [
     await expect(search.getByLabel("作者", { exact: true })).toHaveValue(
       "Composer Nine",
     );
+    await openSearchCriteria(page);
     await expect(search.getByLabel(order, { exact: true })).toHaveValue(
       "lastpost",
     );
@@ -2018,6 +2036,7 @@ test("J3.search-integrated-legacy-label: missing provenance preserves stored fie
   await expect(page.getByLabel("Keywords", { exact: true })).toHaveValue(
     "autumn",
   );
+  await openSearchCriteria(page);
   await expect(page.getByLabel("Order", { exact: true })).toHaveValue(
     "lastpost",
   );
@@ -2047,6 +2066,7 @@ test("J3.search-integrated-restriction: a newly disallowed option names the gene
   );
   await openSearch(page);
   await page.getByLabel("Keywords", { exact: true }).fill("autumn");
+  await openSearchCriteria(page);
   await page.getByLabel("Order", { exact: true }).selectOption("views");
   await openSettings(page);
   await page.locator("#interface-language").selectOption("zh-TW");
@@ -2611,3 +2631,155 @@ test("IM65.search-pane-collapse: retained result list follows both global pane t
     contentType: "image/png",
   });
 });
+
+test("#139 phone Search: primary form, changed secondary criteria and one keyboard submission", async ({
+  page,
+  browser,
+}, info) => {
+  info.annotations.push({
+    type: "browser-version",
+    description: browser.version(),
+  });
+  await page.setViewportSize(personalPhone);
+  const requests = await open(page, `${origin}/forum.php`, (url, method) =>
+    url.pathname === "/search.php"
+      ? method === "POST"
+        ? results()
+        : form
+      : directory,
+  );
+  await openPersonalDestinationByKeyboard(page, "Search");
+  const pane = page.getByRole("region", {
+    name: "Search overview",
+    exact: true,
+  });
+  const keywords = pane.getByRole("textbox", { name: "Keywords", exact: true });
+  const author = pane.getByRole("textbox", { name: "Author", exact: true });
+  const submit = pane.getByRole("button", { name: "Search", exact: true });
+  await expect(keywords).toBeInViewport({ ratio: 1 });
+  await expect(author).toBeInViewport({ ratio: 1 });
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  const warning = pane.getByText(
+    "Search may use forum credits and is subject to frequency limits.",
+    { exact: true },
+  );
+  await expect(warning).toBeInViewport({ ratio: 1 });
+  await expect(submit).toHaveAccessibleDescription(await warning.innerText());
+  const criteria = pane.getByText(/^More search criteria/);
+  await expect(criteria).toHaveText("More search criteria");
+  const order = pane.getByRole("combobox", { name: "Order", exact: true });
+  await expect(order).toHaveCount(0);
+  await keywords.fill("autumn");
+  await author.fill("Composer Nine");
+  await page.keyboard.press("Tab");
+  const initialFocus = await focusedPhoneAction(criteria);
+  await personalScreen(page, info, "139-search-primary-keyboard");
+  await page.keyboard.press("Enter");
+  await expect(order).toHaveValue("lastpost");
+  await order.selectOption("views");
+  const timeRange = pane.getByRole("combobox", {
+    name: "Time range",
+    exact: true,
+  });
+  await expect(timeRange).toHaveValue("0");
+  await timeRange.selectOption("604800");
+  await expect(criteria).toContainText("2 changed");
+  await timeRange.selectOption("0");
+  await expect(criteria).toContainText("1 changed");
+  await criteria.press("Enter");
+  await expect(order).toHaveCount(0);
+  await expect(criteria).toContainText("1 changed");
+  expect(
+    requests.filter(({ url }) => new URL(url).pathname === "/search.php"),
+  ).toEqual([{ method: "GET", url: advancedSearchRead, body: null }]);
+  await page.keyboard.press("Tab");
+  const submitFocus = await focusedPhoneAction(submit);
+  await personalScreen(page, info, "139-search-collapsed-changed-keyboard");
+  await page.keyboard.press("Enter");
+  const result = pane.getByRole("link", {
+    name: "Autumn 1 listening",
+    exact: true,
+  });
+  await expect(result).toBeVisible();
+  await flatPersonalRow(result.locator(".."));
+  const searchRequests = requests.filter(
+    ({ url }) => new URL(url).pathname === "/search.php",
+  );
+  expect(searchRequests).toEqual([
+    { method: "GET", url: advancedSearchRead, body: null },
+    { method: "GET", url: advancedSearchRead, body: null },
+    {
+      ...nativeSearchSubmission,
+      method: "POST",
+      body: "formhash=private-token&searchsubmit=yes&seltableid=0&srchtxt=autumn&srchuname=Composer+Nine&srchfrom=0&orderby=views&ascdesc=desc&srchfid%5B%5D=all",
+    },
+  ]);
+  await personalScreen(page, info, "139-search-submitted-results");
+  await info.attach("139-search-focus-and-requests.json", {
+    body: JSON.stringify({
+      viewport: personalPhone,
+      initialFocus,
+      submitFocus,
+      searchRequests,
+    }),
+    contentType: "application/json",
+  });
+});
+
+for (const primary of ["absent", "read-only or disabled"] as const) {
+  test(`#139 phone Search fallback: show all supplied fields when both primary inputs are ${primary}`, async ({
+    page,
+    browser,
+  }, info) => {
+    info.annotations.push({
+      type: "browser-version",
+      description: browser.version(),
+    });
+    await page.setViewportSize(personalPhone);
+    const fallback =
+      primary === "absent"
+        ? form
+            .replace(/<tr><th><label for="keywords"[\s\S]*?<\/tr>/, "")
+            .replace(/<tr><th><label for="author"[\s\S]*?<\/tr>/, "")
+        : form
+            .replace('id="keywords"', 'id="keywords" readonly')
+            .replace('id="author"', 'id="author" disabled');
+    const requests = await open(page, `${origin}/forum.php`, (url) =>
+      url.pathname === "/search.php" ? fallback : directory,
+    );
+    await openPersonalDestinationByKeyboard(page, "Search");
+    const pane = page.getByRole("region", {
+      name: "Search overview",
+      exact: true,
+    });
+    await expect(pane.getByText(/^More search criteria/)).toHaveCount(0);
+    await expect(pane.getByLabel("Time range", { exact: true })).toHaveValue(
+      "0",
+    );
+    await expect(pane.getByLabel("Boards", { exact: true })).toHaveValues([
+      "all",
+    ]);
+    await expect(
+      pane.getByRole("radio", { name: "Descending", exact: true }),
+    ).toBeChecked();
+    const order = pane.getByLabel("Order", { exact: true });
+    await expect(order).toHaveValue("lastpost");
+    await order.focus();
+    const focus = await focusedPhoneAction(order);
+    await order.selectOption("dateline");
+    await expect(order).toHaveValue("dateline");
+    expect(
+      requests.filter(({ url }) => new URL(url).pathname === "/search.php"),
+    ).toEqual([{ method: "GET", url: advancedSearchRead, body: null }]);
+    await personalScreen(page, info, "139-search-fallback-keyboard");
+    await info.attach("139-search-fallback-focus-and-requests.json", {
+      body: JSON.stringify({
+        viewport: personalPhone,
+        primary,
+        focus,
+        requests,
+      }),
+      contentType: "application/json",
+    });
+  });
+}

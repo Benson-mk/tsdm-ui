@@ -293,24 +293,40 @@ function formFrom(
   doc: Node,
   requested: string,
 ): { form: SearchForm; node: Element } | null {
+  const origin = new URL(requested).origin;
+  const hasSearchAction = (node: Element) => {
+    const url = safeURL(attr(node, "action"), requested);
+    if (!url || attr(node, "method").toLowerCase() !== "post") return false;
+    const action = new URL(url);
+    return (
+      action.origin === origin &&
+      action.pathname === "/search.php" &&
+      action.searchParams.get("mod") === "forum" &&
+      [...action.searchParams].every(
+        ([name, value]) => name === "mod" && value === "forum",
+      )
+    );
+  };
   const forms = descendants(
     doc,
     (n) =>
       n.tagName === "form" &&
-      descendants(n, (c) => attr(c, "name") === "srchuname").length > 0,
+      (descendants(n, (control) => attr(control, "name") === "srchuname")
+        .length > 0 ||
+        (hasSearchAction(n) &&
+          descendants(
+            n,
+            (control) =>
+              control.tagName === "input" &&
+              attr(control, "type") === "hidden" &&
+              attr(control, "name") === "searchsubmit" &&
+              attr(control, "value") === "yes",
+          ).length > 0)),
   );
   if (forms.length !== 1) return null;
   const form = forms[0]!;
-  const action = safeURL(attr(form, "action"), requested);
   if (
-    !action ||
-    new URL(action).origin !== new URL(requested).origin ||
-    new URL(action).pathname !== "/search.php" ||
-    new URL(action).searchParams.get("mod") !== "forum" ||
-    attr(form, "method").toLowerCase() !== "post" ||
-    [...new URL(action).searchParams].some(
-      ([name, value]) => name !== "mod" || value !== "forum",
-    ) ||
+    !hasSearchAction(form) ||
     (attr(form, "enctype") !== "" &&
       attr(form, "enctype").toLowerCase() !==
         "application/x-www-form-urlencoded")
@@ -435,6 +451,7 @@ function formFrom(
       values,
     });
   }
+  if (!fields.length) return null;
   const restrictions = descendants(
     form,
     (n) => hasClass(n, "search-restrictions") || hasClass(n, "xg1"),

@@ -1,0 +1,968 @@
+{
+  "ticket": 139,
+  "mode": "application-synthetic",
+  "candidateUserscript": {
+    "bytes": 2610048,
+    "sha256": "d83135554d438835790d668bb2e1ceb4b6ddc1d69ce913e135031cefca055e84"
+  },
+  "toolchain": {
+    "node": "24.22.0",
+    "npm": "11.21.1",
+    "playwright": "1.64.1"
+  },
+  "verifiedSources": {
+    "src/components/DestinationLoadStatus.vue": {
+      "bytes": 960,
+      "sha256": "5e75951464b9266a8f89d13390bbf6ead67aa9da941919ff6a97abe53fbfdd13"
+    },
+    "src/components/MessagesView.vue": {
+      "bytes": 4132,
+      "sha256": "623b3627dd8d40cbccf2598b40008cc069aad6901f4b8ce63f6bb4b037615f13"
+    },
+    "src/components/NoticesView.vue": {
+      "bytes": 3864,
+      "sha256": "0f5083d77df8be06444033c0fe0aa6d1fd0347992379c2970a1656e1e1ca706e"
+    },
+    "src/components/SearchView.vue": {
+      "bytes": 8117,
+      "sha256": "f94da66d00ac91d257e659b1582a8517bb003a328ce60579f86b2c2eab5e4c71"
+    },
+    "src/forum-client/search.ts": {
+      "bytes": 26238,
+      "sha256": "519de9b95910121be152a10d10cd8e51915f7e859b6f5806adcec70f55de2403"
+    },
+    "src/layouts/strings.ts": {
+      "bytes": 189075,
+      "sha256": "4755b0a4a62e3c845db1a9ac5d2b9cc54f0227385a7862f3fbe9411737083283"
+    },
+    "src/styles.css": {
+      "bytes": 95492,
+      "sha256": "06e8841ae82e097c55bc5207d563fafd9165d8cc21a09d96109e073fce64181e"
+    },
+    "tests/e2e/messages.spec.ts": {
+      "bytes": 31438,
+      "sha256": "9250f39588814d3497ed687f22b052d3732c71210a58b1f2696000fbe2511dc6"
+    },
+    "tests/e2e/notices.spec.ts": {
+      "bytes": 59348,
+      "sha256": "ca0c1e06e90d7a9bc6bf5b4523c25dc66da264fb02186ff69b9145c89bb5d723"
+    },
+    "tests/e2e/private-history.spec.ts": {
+      "bytes": 47209,
+      "sha256": "4b8c220be06a7223b4f4af5b49aa25cc673fdc03923c95011553f304e057a9c8"
+    },
+    "tests/e2e/search.spec.ts": {
+      "bytes": 103174,
+      "sha256": "5a2448f203cbd3057ad0bd726097d60cf055b35d003e712835690aed02ba0f86"
+    },
+    "tests/e2e/personal-destination-evidence.ts": {
+      "bytes": 2113,
+      "sha256": "a6643f08b5e712ccf8b1f1fe523d1bcc753bdf2a8accde1d4427c3a7673e1d9a"
+    }
+  },
+  "failureFirst": {
+    "runId": "2026-12-06T09-45-31.079Z-msedge-FaBvCA",
+    "status": "failed",
+    "browser": "msedge",
+    "version": "158.0.4370.61",
+    "candidate": {
+      "sourceRevision": "fec654ac718e4a382322eb51d59b6bd677c9ebfb",
+      "sourceDirty": true,
+      "userscriptSha256": "6aeaa944c77b6fae278bbcbd0677a5597937e1dd4024db9c1ec87b3e9cb7b0b4",
+      "installedSha256": null
+    },
+    "receipt": {
+      "bytes": 80679,
+      "sha256": "3ef582822acb031a2f3c5a9268a6a7d94d006f5f9b93cd04197a10c9f2bd04aa"
+    },
+    "manifest": {
+      "bytes": 14607,
+      "sha256": "d2a2a8eec6cb59b795f110ed4695284d67a9788a4c7b96f32a4db65c8e3d0df1"
+    },
+    "passed": 0,
+    "total": 5,
+    "acceptanceCases": [
+      {
+        "case": "#139 phone Notices: deliberately load a complete Notice, follow its exact Post and return through retained, failed and empty states",
+        "status": "failed",
+        "failures": [
+          "Error: expect(received).toBeGreaterThanOrEqual(expected)\n\nExpected: >= 0\nReceived:    -184.375"
+        ]
+      },
+      {
+        "case": "#139 phone Peer: inspect a two-line preview locally before a separate private read",
+        "status": "failed",
+        "failures": [
+          "Error: expect(locator).toBeInViewport() failed\n\nLocator:  getByRole('link', { name: 'Read private conversation with Listener Nine', exact: true })\nExpected: in viewport\nReceived: viewport ratio 0\nTimeout:  5000ms\n\nCall log:"
+        ]
+      },
+      {
+        "case": "#139 phone Search: primary form, changed secondary criteria and one keyboard submission",
+        "status": "failed",
+        "failures": [
+          "Error: expect(locator).toBeInViewport() failed\n\nLocator:  getByRole('region', { name: 'Search overview', exact: true }).getByRole('button', { name: 'Search', exact: true })\nExpected: in viewport\nReceived: viewport ratio 0\nTimeout:  5000ms\n\nCall log:"
+        ]
+      },
+      {
+        "case": "#139 phone Search fallback: show all supplied fields when both primary inputs are absent",
+        "status": "failed",
+        "failures": [
+          "Error: expect(locator).toBeVisible() failed\n\nLocator: getByRole('heading', { name: 'Search', exact: true, level: 1 })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found\n\nCall log:"
+        ]
+      },
+      {
+        "case": "#139 phone Search fallback: show all supplied fields when both primary inputs are read-only or disabled",
+        "status": "failed",
+        "failures": [
+          "Error: expect(locator).toHaveValue(expected) failed\n\nLocator:  getByRole('region', { name: 'Search overview', exact: true }).getByLabel('Order', { exact: true })\nExpected: \"dateline\"\nReceived: \"lastpost\"\nTimeout:  5000ms\n\nCall log:"
+        ]
+      }
+    ]
+  },
+  "matchedReplay": {
+    "specs": [
+      "tests/e2e/messages.spec.ts",
+      "tests/e2e/private-history.spec.ts",
+      "tests/e2e/notices.spec.ts",
+      "tests/e2e/search.spec.ts",
+      "tests/e2e/task-canvas.spec.ts"
+    ],
+    "titlePattern": "#139 phone|J3\\.search-(overview|submit|pages-return|current-form|native-controls|form-integrity|readonly|integrated-legacy-label|integrated-restriction|section-layout)|J75\\.messages-(passive-entry|native-peers|sent-last-peer|returned-paging|locales|network-retry|transient-reload)|J67\\.messages-scroll-owner|J76\\.private-(open|page-retry|context-return|locales|browse-list)|J10\\.notices-(deliberate-complete|empty|effects-failure|responsive-categories|full-definition-body|native-body-targets|content-navigation)|#123 Notices|J138\\.destinations|CANVAS128\\.",
+    "runs": [
+      {
+        "runId": "2026-12-06T09-50-55.970Z-msedge-nK1H5e",
+        "status": "passed",
+        "browser": "msedge",
+        "version": "158.0.4370.61",
+        "candidate": {
+          "sourceRevision": "fec654ac718e4a382322eb51d59b6bd677c9ebfb",
+          "sourceDirty": true,
+          "userscriptSha256": "d83135554d438835790d668bb2e1ceb4b6ddc1d69ce913e135031cefca055e84",
+          "installedSha256": null
+        },
+        "receipt": {
+          "bytes": 120459,
+          "sha256": "70cadb1f2ce6284f7f17da51e02a0f7ab17049c027d78ce3e9a7430336174b11"
+        },
+        "manifest": {
+          "bytes": 42916,
+          "sha256": "19d6d33de1e376d9156430627c1c5c7d2a29c33e3224dde911786b25ccf6793c"
+        },
+        "passed": 55,
+        "total": 55,
+        "acceptanceCases": [
+          {
+            "case": "#139 phone Notices: deliberately load a complete Notice, follow its exact Post and return through retained, failed and empty states",
+            "status": "passed",
+            "screenshots": [
+              {
+                "state": "passive-keyboard",
+                "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-0.png",
+                "bytes": 22436,
+                "sha256": "cafa5aefcfe3f36d1c1e1483308140f23ba0e1e7203a3a2bc076c78f5fa4e41c"
+              },
+              {
+                "state": "pending",
+                "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-1.png",
+                "bytes": 20848,
+                "sha256": "516c6aa5402636b2d7290d870abfeace7eb1670d61aab334e96c1f325e5ef05c"
+              },
+              {
+                "state": "loaded",
+                "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-2.png",
+                "bytes": 60875,
+                "sha256": "ce36b006d938729a173a90da9685b9882b772f4ca9e2fb6077e6012f427e170a"
+              },
+              {
+                "state": "complete-post-link",
+                "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-3.png",
+                "bytes": 48416,
+                "sha256": "51fca3f47192a0a2429b466cb48c5e97864c3742f0b804e0dc3783cfdd9dabdb"
+              },
+              {
+                "state": "passive-return",
+                "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-4.png",
+                "bytes": 51275,
+                "sha256": "78bea68cbc4d651b7eda5cecd582cee24498b2d7995f2b4d64d6be816bb98383"
+              },
+              {
+                "state": "retained-pending",
+                "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-5.png",
+                "bytes": 60606,
+                "sha256": "d2a5938e4c2396f8b6c9c055db5798f7389179de2c188e1ebc3e45aa3e533d36"
+              },
+              {
+                "state": "retained-failed",
+                "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-6.png",
+                "bytes": 63371,
+                "sha256": "89097efccb3dbd2b66bb102005292d14328ab6ab3b991d552aa4563907b92264"
+              },
+              {
+                "state": "explicit-empty",
+                "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-7.png",
+                "bytes": 35877,
+                "sha256": "3cd9b137345a6c783b9c30fcef288a32e692e301c45c0c0fe072899edd1aa1d5"
+              }
+            ],
+            "measurementsAndRequests": {
+              "viewport": {
+                "width": 390,
+                "height": 844
+              },
+              "distance": 10.203125,
+              "loadFocus": {
+                "x": 240.078125,
+                "y": 78.1875,
+                "width": 133.921875,
+                "height": 44,
+                "visible": true,
+                "outlineStyle": "solid",
+                "outlineWidth": 3,
+                "outlineOffset": 2
+              },
+              "postLinkFocus": {
+                "x": 16,
+                "y": 645.984375,
+                "width": 135.109375,
+                "height": 44,
+                "visible": true,
+                "outlineStyle": "solid",
+                "outlineWidth": 3,
+                "outlineOffset": 2
+              },
+              "initialPostLinkY": 846.984375,
+              "ledger": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?tsdmapp=json",
+                  "method": "GET",
+                  "effect": 0
+                },
+                {
+                  "url": "https://www.tsdm39.com/home.php?mod=space&do=notice&tsdmapp=json",
+                  "method": "GET",
+                  "effect": 1
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=42&page=3&tsdmapp=json",
+                  "method": "GET",
+                  "effect": 1
+                },
+                {
+                  "url": "https://www.tsdm39.com/home.php?mod=space&do=notice&tsdmapp=json",
+                  "method": "GET",
+                  "effect": 2
+                },
+                {
+                  "url": "https://www.tsdm39.com/home.php?mod=space&do=notice&tsdmapp=json",
+                  "method": "GET",
+                  "effect": 3
+                }
+              ]
+            },
+            "measurementArtifact": {
+              "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-8.json",
+              "bytes": 886,
+              "sha256": "6969af515fa3baa273408c8afa332813f129c53a9692aec9d060411debf0a7f2"
+            }
+          },
+          {
+            "case": "#139 phone Peer: inspect a two-line preview locally before a separate private read",
+            "status": "passed",
+            "screenshots": [
+              {
+                "state": "collapsed-keyboard",
+                "path": "synthetic/5e350771f27fddedf65a-4dbaa7df915986dac5d6-0.png",
+                "bytes": 37438,
+                "sha256": "942395a1b9197e9eda7da40f17a36b2f02db040aa60ff4f1bb660679983f3d37"
+              },
+              {
+                "state": "full-preview-keyboard",
+                "path": "synthetic/5e350771f27fddedf65a-4dbaa7df915986dac5d6-1.png",
+                "bytes": 57596,
+                "sha256": "555fda754b75912c98ca662cefd8eb636a8913f54d7317a56b47e0e443a0d525"
+              },
+              {
+                "state": "deliberate-read",
+                "path": "synthetic/5e350771f27fddedf65a-4dbaa7df915986dac5d6-2.png",
+                "bytes": 30251,
+                "sha256": "dd0d9c72fd4661a2912bbb8a397ce1bc44116d47234cfb6de13977444d4e967f"
+              },
+              {
+                "state": "after-each",
+                "path": "synthetic/5e350771f27fddedf65a-4dbaa7df915986dac5d6-5.png",
+                "bytes": 30251,
+                "sha256": "dd0d9c72fd4661a2912bbb8a397ce1bc44116d47234cfb6de13977444d4e967f"
+              }
+            ],
+            "measurementsAndRequests": {
+              "viewport": {
+                "width": 390,
+                "height": 844
+              },
+              "excerptGeometry": {
+                "visibleHeight": 42,
+                "fullHeight": 168,
+                "lineHeight": 21
+              },
+              "closedFocus": {
+                "x": 315.4375,
+                "y": 232.078125,
+                "width": 58.5625,
+                "height": 44,
+                "visible": true,
+                "outlineStyle": "solid",
+                "outlineWidth": 3,
+                "outlineOffset": 2
+              },
+              "openFocus": {
+                "x": 68,
+                "y": 284.46875,
+                "width": 306,
+                "height": 44,
+                "visible": true,
+                "outlineStyle": "solid",
+                "outlineWidth": 3,
+                "outlineOffset": 2
+              },
+              "reads": [
+                {
+                  "url": "https://www.tsdm39.com/home.php?mod=space&do=pm&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/home.php?mod=space&do=pm&subop=view&touid=9&tsdmapp=json",
+                  "method": "GET"
+                }
+              ]
+            },
+            "measurementArtifact": {
+              "path": "synthetic/5e350771f27fddedf65a-4dbaa7df915986dac5d6-3.json",
+              "bytes": 589,
+              "sha256": "c0ab7df85453315cffe222e6c59cc0ef4c341b3078eb8eafd0f3e6217bff4345"
+            }
+          },
+          {
+            "case": "#139 phone Search: primary form, changed secondary criteria and one keyboard submission",
+            "status": "passed",
+            "screenshots": [
+              {
+                "state": "primary-keyboard",
+                "path": "synthetic/a088064de9fe351eef5f-a0333f2ff87b34de4f10-0.png",
+                "bytes": 31472,
+                "sha256": "b1cb58a5df181b76d30faed76ec5367b648f4b79416510e29463b8e9d153b1ec"
+              },
+              {
+                "state": "collapsed-changed-keyboard",
+                "path": "synthetic/a088064de9fe351eef5f-a0333f2ff87b34de4f10-1.png",
+                "bytes": 33231,
+                "sha256": "b928c794dd00bbddde40840aecf7eafdf1fe1865897352f6c07c2b72a4bf52ab"
+              },
+              {
+                "state": "submitted-results",
+                "path": "synthetic/a088064de9fe351eef5f-a0333f2ff87b34de4f10-2.png",
+                "bytes": 44830,
+                "sha256": "19a3f94fd9a84f119c1ac8b1600319f56fafdc97791c049ea0f65cda2c7a668f"
+              }
+            ],
+            "measurementsAndRequests": {
+              "viewport": {
+                "width": 390,
+                "height": 844
+              },
+              "initialFocus": {
+                "x": 16,
+                "y": 412.875,
+                "width": 358,
+                "height": 46.09375,
+                "visible": true,
+                "outlineStyle": "solid",
+                "outlineWidth": 3,
+                "outlineOffset": 2
+              },
+              "submitFocus": {
+                "x": 16,
+                "y": 547.15625,
+                "width": 79.765625,
+                "height": 44,
+                "visible": true,
+                "outlineStyle": "solid",
+                "outlineWidth": 3,
+                "outlineOffset": 2
+              },
+              "searchRequests": [
+                {
+                  "url": "https://www.tsdm39.com/search.php?mod=forum&adv=yes&tsdmapp=json",
+                  "method": "GET",
+                  "body": null
+                },
+                {
+                  "url": "https://www.tsdm39.com/search.php?mod=forum&adv=yes&tsdmapp=json",
+                  "method": "GET",
+                  "body": null
+                },
+                {
+                  "url": "https://www.tsdm39.com/search.php?mod=forum&tsdmapp=json",
+                  "method": "POST",
+                  "body": "formhash=private-token&searchsubmit=yes&seltableid=0&srchtxt=autumn&srchuname=Composer+Nine&srchfrom=0&orderby=views&ascdesc=desc&srchfid%5B%5D=all"
+                }
+              ]
+            },
+            "measurementArtifact": {
+              "path": "synthetic/a088064de9fe351eef5f-a0333f2ff87b34de4f10-3.json",
+              "bytes": 781,
+              "sha256": "b44d2a019838e5e247fe0bd51dbe2ac8a97d7f700e313c7fc82a00f8d6bb59a9"
+            }
+          },
+          {
+            "case": "#139 phone Search fallback: show all supplied fields when both primary inputs are absent",
+            "status": "passed",
+            "screenshots": [
+              {
+                "state": "fallback-keyboard",
+                "path": "synthetic/a088064de9fe351eef5f-97c9bbfad1b7f38b3644-0.png",
+                "bytes": 41221,
+                "sha256": "bbaa2209614419ff41c16dea6b9174d5d65c6481573eb74844e431f62f1500bc"
+              }
+            ],
+            "measurementsAndRequests": {
+              "viewport": {
+                "width": 390,
+                "height": 844
+              },
+              "primary": "absent",
+              "focus": {
+                "x": 16,
+                "y": 350.875,
+                "width": 358,
+                "height": 48,
+                "visible": true,
+                "outlineStyle": "solid",
+                "outlineWidth": 3,
+                "outlineOffset": 2
+              },
+              "requests": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?tsdmapp=json",
+                  "method": "GET",
+                  "body": null
+                },
+                {
+                  "url": "https://www.tsdm39.com/search.php?mod=forum&adv=yes&tsdmapp=json",
+                  "method": "GET",
+                  "body": null
+                }
+              ]
+            },
+            "measurementArtifact": {
+              "path": "synthetic/a088064de9fe351eef5f-97c9bbfad1b7f38b3644-1.json",
+              "bytes": 382,
+              "sha256": "b1d16b7967c1769a307621ff342f9014eef17851636dd7bb43b664588bf1d04a"
+            }
+          },
+          {
+            "case": "#139 phone Search fallback: show all supplied fields when both primary inputs are read-only or disabled",
+            "status": "passed",
+            "screenshots": [
+              {
+                "state": "fallback-keyboard",
+                "path": "synthetic/a088064de9fe351eef5f-6dfb1d93c11906667616-0.png",
+                "bytes": 32409,
+                "sha256": "f07974c8c8490fa83443caa897d3730837714288eab325dda5448b4f3265d82f"
+              }
+            ],
+            "measurementsAndRequests": {
+              "viewport": {
+                "width": 390,
+                "height": 844
+              },
+              "primary": "read-only or disabled",
+              "focus": {
+                "x": 16,
+                "y": 547.0625,
+                "width": 358,
+                "height": 48,
+                "visible": true,
+                "outlineStyle": "solid",
+                "outlineWidth": 3,
+                "outlineOffset": 2
+              },
+              "requests": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?tsdmapp=json",
+                  "method": "GET",
+                  "body": null
+                },
+                {
+                  "url": "https://www.tsdm39.com/search.php?mod=forum&adv=yes&tsdmapp=json",
+                  "method": "GET",
+                  "body": null
+                }
+              ]
+            },
+            "measurementArtifact": {
+              "path": "synthetic/a088064de9fe351eef5f-6dfb1d93c11906667616-1.json",
+              "bytes": 398,
+              "sha256": "00f19bc94683fc776cb08aa5f051556c350c16d49ac2ceaa902d830683e035c9"
+            }
+          }
+        ]
+      },
+      {
+        "runId": "2026-12-06T09-50-53.887Z-chrome-YaVarH",
+        "status": "passed",
+        "browser": "chrome",
+        "version": "158.0.8127.108",
+        "candidate": {
+          "sourceRevision": "fec654ac718e4a382322eb51d59b6bd677c9ebfb",
+          "sourceDirty": true,
+          "userscriptSha256": "d83135554d438835790d668bb2e1ceb4b6ddc1d69ce913e135031cefca055e84",
+          "installedSha256": null
+        },
+        "receipt": {
+          "bytes": 120474,
+          "sha256": "4b0510d6d637ed823b6f53123e36bdadd76dc0cc8c9fbfe979f5a2b39499f356"
+        },
+        "manifest": {
+          "bytes": 42916,
+          "sha256": "605e494ddab002b3a2bc223f971cec7e604a8aa63bad181e73bc811e832faf10"
+        },
+        "passed": 55,
+        "total": 55,
+        "acceptanceCases": [
+          {
+            "case": "#139 phone Notices: deliberately load a complete Notice, follow its exact Post and return through retained, failed and empty states",
+            "status": "passed",
+            "screenshots": [
+              {
+                "state": "passive-keyboard",
+                "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-0.png",
+                "bytes": 22436,
+                "sha256": "cafa5aefcfe3f36d1c1e1483308140f23ba0e1e7203a3a2bc076c78f5fa4e41c"
+              },
+              {
+                "state": "pending",
+                "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-1.png",
+                "bytes": 20848,
+                "sha256": "516c6aa5402636b2d7290d870abfeace7eb1670d61aab334e96c1f325e5ef05c"
+              },
+              {
+                "state": "loaded",
+                "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-2.png",
+                "bytes": 60875,
+                "sha256": "ce36b006d938729a173a90da9685b9882b772f4ca9e2fb6077e6012f427e170a"
+              },
+              {
+                "state": "complete-post-link",
+                "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-3.png",
+                "bytes": 48416,
+                "sha256": "51fca3f47192a0a2429b466cb48c5e97864c3742f0b804e0dc3783cfdd9dabdb"
+              },
+              {
+                "state": "passive-return",
+                "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-4.png",
+                "bytes": 51275,
+                "sha256": "78bea68cbc4d651b7eda5cecd582cee24498b2d7995f2b4d64d6be816bb98383"
+              },
+              {
+                "state": "retained-pending",
+                "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-5.png",
+                "bytes": 60606,
+                "sha256": "d2a5938e4c2396f8b6c9c055db5798f7389179de2c188e1ebc3e45aa3e533d36"
+              },
+              {
+                "state": "retained-failed",
+                "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-6.png",
+                "bytes": 63371,
+                "sha256": "89097efccb3dbd2b66bb102005292d14328ab6ab3b991d552aa4563907b92264"
+              },
+              {
+                "state": "explicit-empty",
+                "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-7.png",
+                "bytes": 35877,
+                "sha256": "3cd9b137345a6c783b9c30fcef288a32e692e301c45c0c0fe072899edd1aa1d5"
+              }
+            ],
+            "measurementsAndRequests": {
+              "viewport": {
+                "width": 390,
+                "height": 844
+              },
+              "distance": 10.203125,
+              "loadFocus": {
+                "x": 240.078125,
+                "y": 78.1875,
+                "width": 133.921875,
+                "height": 44,
+                "visible": true,
+                "outlineStyle": "solid",
+                "outlineWidth": 3,
+                "outlineOffset": 2
+              },
+              "postLinkFocus": {
+                "x": 16,
+                "y": 645.984375,
+                "width": 135.109375,
+                "height": 44,
+                "visible": true,
+                "outlineStyle": "solid",
+                "outlineWidth": 3,
+                "outlineOffset": 2
+              },
+              "initialPostLinkY": 846.984375,
+              "ledger": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?tsdmapp=json",
+                  "method": "GET",
+                  "effect": 0
+                },
+                {
+                  "url": "https://www.tsdm39.com/home.php?mod=space&do=notice&tsdmapp=json",
+                  "method": "GET",
+                  "effect": 1
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=42&page=3&tsdmapp=json",
+                  "method": "GET",
+                  "effect": 1
+                },
+                {
+                  "url": "https://www.tsdm39.com/home.php?mod=space&do=notice&tsdmapp=json",
+                  "method": "GET",
+                  "effect": 2
+                },
+                {
+                  "url": "https://www.tsdm39.com/home.php?mod=space&do=notice&tsdmapp=json",
+                  "method": "GET",
+                  "effect": 3
+                }
+              ]
+            },
+            "measurementArtifact": {
+              "path": "synthetic/617fdbcbc873e5bf66b5-3927264cf9f27f67c340-8.json",
+              "bytes": 886,
+              "sha256": "6969af515fa3baa273408c8afa332813f129c53a9692aec9d060411debf0a7f2"
+            }
+          },
+          {
+            "case": "#139 phone Peer: inspect a two-line preview locally before a separate private read",
+            "status": "passed",
+            "screenshots": [
+              {
+                "state": "collapsed-keyboard",
+                "path": "synthetic/5e350771f27fddedf65a-4dbaa7df915986dac5d6-0.png",
+                "bytes": 37438,
+                "sha256": "942395a1b9197e9eda7da40f17a36b2f02db040aa60ff4f1bb660679983f3d37"
+              },
+              {
+                "state": "full-preview-keyboard",
+                "path": "synthetic/5e350771f27fddedf65a-4dbaa7df915986dac5d6-1.png",
+                "bytes": 57596,
+                "sha256": "555fda754b75912c98ca662cefd8eb636a8913f54d7317a56b47e0e443a0d525"
+              },
+              {
+                "state": "deliberate-read",
+                "path": "synthetic/5e350771f27fddedf65a-4dbaa7df915986dac5d6-2.png",
+                "bytes": 30251,
+                "sha256": "dd0d9c72fd4661a2912bbb8a397ce1bc44116d47234cfb6de13977444d4e967f"
+              },
+              {
+                "state": "after-each",
+                "path": "synthetic/5e350771f27fddedf65a-4dbaa7df915986dac5d6-5.png",
+                "bytes": 30251,
+                "sha256": "dd0d9c72fd4661a2912bbb8a397ce1bc44116d47234cfb6de13977444d4e967f"
+              }
+            ],
+            "measurementsAndRequests": {
+              "viewport": {
+                "width": 390,
+                "height": 844
+              },
+              "excerptGeometry": {
+                "visibleHeight": 42,
+                "fullHeight": 168,
+                "lineHeight": 21
+              },
+              "closedFocus": {
+                "x": 315.4375,
+                "y": 232.078125,
+                "width": 58.5625,
+                "height": 44,
+                "visible": true,
+                "outlineStyle": "solid",
+                "outlineWidth": 3,
+                "outlineOffset": 2
+              },
+              "openFocus": {
+                "x": 68,
+                "y": 284.46875,
+                "width": 306,
+                "height": 44,
+                "visible": true,
+                "outlineStyle": "solid",
+                "outlineWidth": 3,
+                "outlineOffset": 2
+              },
+              "reads": [
+                {
+                  "url": "https://www.tsdm39.com/home.php?mod=space&do=pm&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/home.php?mod=space&do=pm&subop=view&touid=9&tsdmapp=json",
+                  "method": "GET"
+                }
+              ]
+            },
+            "measurementArtifact": {
+              "path": "synthetic/5e350771f27fddedf65a-4dbaa7df915986dac5d6-3.json",
+              "bytes": 589,
+              "sha256": "c0ab7df85453315cffe222e6c59cc0ef4c341b3078eb8eafd0f3e6217bff4345"
+            }
+          },
+          {
+            "case": "#139 phone Search: primary form, changed secondary criteria and one keyboard submission",
+            "status": "passed",
+            "screenshots": [
+              {
+                "state": "primary-keyboard",
+                "path": "synthetic/a088064de9fe351eef5f-a0333f2ff87b34de4f10-0.png",
+                "bytes": 31472,
+                "sha256": "b1cb58a5df181b76d30faed76ec5367b648f4b79416510e29463b8e9d153b1ec"
+              },
+              {
+                "state": "collapsed-changed-keyboard",
+                "path": "synthetic/a088064de9fe351eef5f-a0333f2ff87b34de4f10-1.png",
+                "bytes": 33231,
+                "sha256": "b928c794dd00bbddde40840aecf7eafdf1fe1865897352f6c07c2b72a4bf52ab"
+              },
+              {
+                "state": "submitted-results",
+                "path": "synthetic/a088064de9fe351eef5f-a0333f2ff87b34de4f10-2.png",
+                "bytes": 44830,
+                "sha256": "19a3f94fd9a84f119c1ac8b1600319f56fafdc97791c049ea0f65cda2c7a668f"
+              }
+            ],
+            "measurementsAndRequests": {
+              "viewport": {
+                "width": 390,
+                "height": 844
+              },
+              "initialFocus": {
+                "x": 16,
+                "y": 412.875,
+                "width": 358,
+                "height": 46.09375,
+                "visible": true,
+                "outlineStyle": "solid",
+                "outlineWidth": 3,
+                "outlineOffset": 2
+              },
+              "submitFocus": {
+                "x": 16,
+                "y": 547.15625,
+                "width": 79.765625,
+                "height": 44,
+                "visible": true,
+                "outlineStyle": "solid",
+                "outlineWidth": 3,
+                "outlineOffset": 2
+              },
+              "searchRequests": [
+                {
+                  "url": "https://www.tsdm39.com/search.php?mod=forum&adv=yes&tsdmapp=json",
+                  "method": "GET",
+                  "body": null
+                },
+                {
+                  "url": "https://www.tsdm39.com/search.php?mod=forum&adv=yes&tsdmapp=json",
+                  "method": "GET",
+                  "body": null
+                },
+                {
+                  "url": "https://www.tsdm39.com/search.php?mod=forum&tsdmapp=json",
+                  "method": "POST",
+                  "body": "formhash=private-token&searchsubmit=yes&seltableid=0&srchtxt=autumn&srchuname=Composer+Nine&srchfrom=0&orderby=views&ascdesc=desc&srchfid%5B%5D=all"
+                }
+              ]
+            },
+            "measurementArtifact": {
+              "path": "synthetic/a088064de9fe351eef5f-a0333f2ff87b34de4f10-3.json",
+              "bytes": 781,
+              "sha256": "b44d2a019838e5e247fe0bd51dbe2ac8a97d7f700e313c7fc82a00f8d6bb59a9"
+            }
+          },
+          {
+            "case": "#139 phone Search fallback: show all supplied fields when both primary inputs are absent",
+            "status": "passed",
+            "screenshots": [
+              {
+                "state": "fallback-keyboard",
+                "path": "synthetic/a088064de9fe351eef5f-97c9bbfad1b7f38b3644-0.png",
+                "bytes": 41236,
+                "sha256": "3b2c030b472e818b16b9273067938883ee02b79957758e3a9d9380f55d6ae469"
+              }
+            ],
+            "measurementsAndRequests": {
+              "viewport": {
+                "width": 390,
+                "height": 844
+              },
+              "primary": "absent",
+              "focus": {
+                "x": 16,
+                "y": 350.875,
+                "width": 358,
+                "height": 48,
+                "visible": true,
+                "outlineStyle": "solid",
+                "outlineWidth": 3,
+                "outlineOffset": 2
+              },
+              "requests": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?tsdmapp=json",
+                  "method": "GET",
+                  "body": null
+                },
+                {
+                  "url": "https://www.tsdm39.com/search.php?mod=forum&adv=yes&tsdmapp=json",
+                  "method": "GET",
+                  "body": null
+                }
+              ]
+            },
+            "measurementArtifact": {
+              "path": "synthetic/a088064de9fe351eef5f-97c9bbfad1b7f38b3644-1.json",
+              "bytes": 382,
+              "sha256": "b1d16b7967c1769a307621ff342f9014eef17851636dd7bb43b664588bf1d04a"
+            }
+          },
+          {
+            "case": "#139 phone Search fallback: show all supplied fields when both primary inputs are read-only or disabled",
+            "status": "passed",
+            "screenshots": [
+              {
+                "state": "fallback-keyboard",
+                "path": "synthetic/a088064de9fe351eef5f-6dfb1d93c11906667616-0.png",
+                "bytes": 32406,
+                "sha256": "d012e61dc0c2bf13ce7515482ba43c061384053da2a2256bd750373a6b729f93"
+              }
+            ],
+            "measurementsAndRequests": {
+              "viewport": {
+                "width": 390,
+                "height": 844
+              },
+              "primary": "read-only or disabled",
+              "focus": {
+                "x": 16,
+                "y": 547.0625,
+                "width": 358,
+                "height": 48,
+                "visible": true,
+                "outlineStyle": "solid",
+                "outlineWidth": 3,
+                "outlineOffset": 2
+              },
+              "requests": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?tsdmapp=json",
+                  "method": "GET",
+                  "body": null
+                },
+                {
+                  "url": "https://www.tsdm39.com/search.php?mod=forum&adv=yes&tsdmapp=json",
+                  "method": "GET",
+                  "body": null
+                }
+              ]
+            },
+            "measurementArtifact": {
+              "path": "synthetic/a088064de9fe351eef5f-6dfb1d93c11906667616-1.json",
+              "bytes": 398,
+              "sha256": "00f19bc94683fc776cb08aa5f051556c350c16d49ac2ceaa902d830683e035c9"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "broadEdgeComparison": {
+    "timeoutMs": 10000,
+    "candidatePhase": "Before adapting the preview and list-height regression fixtures",
+    "baseline": {
+      "report": {
+        "path": "regressions/baseline.json",
+        "bytes": 22923736,
+        "sha256": "881ee705a224227eb9defe9a2a4fb0434a00e1956e05d370daeb51daf872257b"
+      },
+      "passed": 191,
+      "total": 200,
+      "failed": [
+        "J75.messages-three-regions",
+        "J10.notices-native-default-pager",
+        "J10.notices-target-delayed-image",
+        "J10.notices-return-remount",
+        "J10.notices-layout-390",
+        "J76.private-writing-guard-375",
+        "J76.private-local-target-list",
+        "J76.private-drawer",
+        "IM65.search-pane-collapse"
+      ]
+    },
+    "intermediateCandidate": {
+      "report": {
+        "path": "regressions/candidate.json",
+        "bytes": 20186502,
+        "sha256": "378ae54e89eb16f5203c8be8db5409a68e9d9af2694fee102c264ad4efee22db"
+      },
+      "passed": 186,
+      "total": 200,
+      "failed": [
+        "J75.messages-passive-entry",
+        "J75.messages-native-peers",
+        "J75.messages-returned-paging",
+        "J75.messages-sent-last-peer",
+        "J75.messages-three-regions",
+        "J10.notices-native-default-pager",
+        "J10.notices-target-delayed-image",
+        "J10.notices-return-remount",
+        "J10.notices-layout-390",
+        "J76.private-context-return",
+        "J76.private-writing-guard-375",
+        "J76.private-local-target-list",
+        "J76.private-drawer",
+        "IM65.search-pane-collapse"
+      ]
+    },
+    "baselineMatchedFailures": [
+      "J75.messages-three-regions",
+      "J10.notices-native-default-pager",
+      "J10.notices-target-delayed-image",
+      "J10.notices-return-remount",
+      "J10.notices-layout-390",
+      "J76.private-writing-guard-375",
+      "J76.private-local-target-list",
+      "J76.private-drawer",
+      "IM65.search-pane-collapse"
+    ],
+    "fixtureUpdatesVerifiedInMatchedReplay": [
+      "J75.messages-native-peers",
+      "J75.messages-passive-entry",
+      "J75.messages-returned-paging",
+      "J75.messages-sent-last-peer",
+      "J76.private-context-return"
+    ]
+  },
+  "externalConsumer": {
+    "runId": "consumer-2026-12-06T09-52-00.859Z",
+    "receipt": {
+      "bytes": 22333,
+      "sha256": "1bfb04f7f135cf0d3243619b2d0f9d3fb0050191eab30f0ff70f1c594b0dac51"
+    },
+    "manifest": {
+      "bytes": 1279,
+      "sha256": "eaee6d5b0af825cea001e4a96b05850975095258d36c70a166c42f4387688031"
+    }
+  }
+}

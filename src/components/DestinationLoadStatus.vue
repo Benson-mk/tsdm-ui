@@ -8,6 +8,7 @@ const props = defineProps<{
   empty: boolean;
   pending: boolean;
   failed: boolean;
+  quietSuccess?: boolean;
   language: Preferences["language"];
 }>();
 
@@ -21,7 +22,11 @@ const status = computed(() => {
 </script>
 
 <template>
-  <p v-if="status" role="status">
+  <p
+    v-if="status"
+    role="status"
+    :class="{ 'sr-only': quietSuccess && loaded && !pending && !failed }"
+  >
     <span>{{ status }}</span>
     <template v-if="loaded && (pending || failed)">
       {{ " " + strings(language).destinationListPrevious }}

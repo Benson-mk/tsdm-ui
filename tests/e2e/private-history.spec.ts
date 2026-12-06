@@ -1,3 +1,10 @@
+import {
+  flatPersonalRow,
+  focusedPhoneAction,
+  openPersonalDestinationByKeyboard,
+  personalPhone,
+  personalScreen,
+} from "./personal-destination-evidence";
 import { selectSourceEditor } from "./editor-controls";
 import {
   openSettings,
@@ -17,7 +24,13 @@ const header =
 const publicThread = `${header}<div id="pt"><a href="forum.php?mod=forumdisplay&fid=5">Music discussion</a></div><div id="postlist"><h1 id="thread_subject">Public retained thread</h1><div id="post_900"><div class="authi"><a href="home.php?mod=space&uid=9">Listener Nine</a></div><a id="postnum900">1</a><div class="pcb">${"<p>Complete public reading.</p>".repeat(120)}</div></div></div>`;
 const replyForm = `${header}<form id="postform" method="post" action="forum.php?mod=post&action=reply&fid=5&tid=42&replysubmit=yes"><input name="formhash" value="authored-only"><input name="subject" value=""><textarea name="message"></textarea><button name="replysubmit">Continue</button></form>`;
 const directory = `${header}<div class="bm"><div class="bm_h">Listening</div><div id="category_1"><table><tr><td><h2><a href="forum.php?mod=forumdisplay&fid=5">Music discussion</a></h2></td></tr></table></div></div>`;
-const peers = `${header}<div id="ct"><ul class="tb"><li class="a"><a href="home.php?mod=space&do=pm&filter=privatepm">私人消息</a></li></ul><div class="pml">${["9", "10"].map((peer, i) => `<dl id="pmlist_${81 + i}"><dd class="avt"><a href="home.php?mod=space&uid=${peer}">Avatar</a></dd><dd class="pm_c"><a href="home.php?mod=space&uid=${peer}">${peer === "9" ? "Listener Nine" : "Reader Ten"}</a><br>Preview ${peer}<br><span class="xg1"><span title="2026-11-04 17:00">now</span></span><a id="pmlist_${81 + i}_a" href="${conversation(peer)}#last">回复</a></dd></dl>`).join("")}</div></div>`;
+function messageList(entries: [string, string][]) {
+  return `${header}<div id="ct"><ul class="tb"><li class="a"><a href="home.php?mod=space&do=pm&filter=privatepm">私人消息</a></li></ul><div class="pml">${entries.map(([peer, name], i) => `<dl id="pmlist_${81 + i}"><dd class="avt"><a href="home.php?mod=space&uid=${peer}">Avatar</a></dd><dd class="pm_c"><a href="home.php?mod=space&uid=${peer}">${name}</a><br>Preview ${peer}<br><span class="xg1"><span title="2026-11-04 17:00">now</span></span><a id="pmlist_${81 + i}_a" href="${conversation(peer)}#last">回复</a></dd></dl>`).join("")}</div></div>`;
+}
+const peers = messageList([
+  ["9", "Listener Nine"],
+  ["10", "Reader Ten"],
+]);
 function message(
   id: string,
   sender = "9",
@@ -499,10 +512,14 @@ test("J76.private-context-return: public to private to another peer and Back ret
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const tallPeers = peers.replace(
-    "Preview 9",
-    "Complete authored peer preview. ".repeat(180),
-  );
+  const tallPeers = messageList([
+    ...Array.from({ length: 10 }, (_, index): [string, string] => [
+      String(21 + index),
+      `Reader ${21 + index}`,
+    ]),
+    ["9", "Listener Nine"],
+    ["10", "Reader Ten"],
+  ]);
   const ledger = await open(
     page,
     (url) =>
@@ -1219,4 +1236,110 @@ test("J78.private-scroll-owner: qualified private approach uses the private read
   expect(
     ledger.filter((request) => request.url.includes("subop=view")),
   ).toHaveLength(2);
+});
+
+test("#139 phone Peer: inspect a two-line preview locally before a separate private read", async ({
+  page,
+  browser,
+}, info) => {
+  info.annotations.push({
+    type: "browser-version",
+    description: browser.version(),
+  });
+  await page.setViewportSize(personalPhone);
+  const preview = `${"A recording of the evening concert and the quiet encore. ".repeat(4)}This is the end of the returned preview.`;
+  const ledger = await open(
+    page,
+    () => history(),
+    `${origin}/forum.php`,
+    peers.replace("Preview 9", preview),
+  );
+  const reads = () =>
+    ledger.filter(({ url }) => new URL(url).searchParams.get("do") === "pm");
+  await openPersonalDestinationByKeyboard(page, "Messages");
+  expect(reads()).toEqual([]);
+  const load = page.getByRole("button", { name: "Load messages", exact: true });
+  await expect(load).toHaveAccessibleDescription(
+    /clear.*new.private.message prompt/i,
+  );
+  await load.press("Enter");
+  const peer = page.getByRole("link", {
+    name: "Read private conversation with Listener Nine",
+    exact: true,
+  });
+  const row = page.getByRole("article").filter({ has: peer });
+  await expect(peer).toBeInViewport({ ratio: 1 });
+  await flatPersonalRow(row);
+  await expect(peer.getByText("L", { exact: true })).toBeVisible();
+  await expect(peer).toHaveAccessibleDescription(/may mark it read/i);
+  const excerpt = peer.getByText(preview, { exact: true });
+  const excerptGeometry = await excerpt.evaluate((node) => ({
+    visibleHeight: node.clientHeight,
+    fullHeight: node.scrollHeight,
+    lineHeight: parseFloat(getComputedStyle(node).lineHeight),
+  }));
+  expect(
+    Math.abs(excerptGeometry.visibleHeight - 2 * excerptGeometry.lineHeight),
+  ).toBeLessThanOrEqual(1);
+  expect(excerptGeometry.fullHeight).toBeGreaterThan(
+    excerptGeometry.visibleHeight,
+  );
+  const native = row.getByRole("link", { name: /continue in native forum/i });
+  await expect(native).toHaveCount(0);
+  await peer.focus();
+  await page.keyboard.press("Tab");
+  const details = row.getByText("Details", { exact: true });
+  const closedFocus = await focusedPhoneAction(details);
+  await personalScreen(page, info, "139-peer-collapsed-keyboard");
+  await page.keyboard.press("Enter");
+  const full = row
+    .getByText(preview, { exact: true })
+    .filter({ visible: true });
+  await expect(full).toBeVisible();
+  expect(
+    await full.evaluate((node) => node.scrollHeight === node.clientHeight),
+  ).toBe(true);
+  await expect(native).toHaveAttribute(
+    "href",
+    `${conversation()}&tsdm-native=1#last`,
+  );
+  await expect(native).toHaveAccessibleDescription(/may mark it read/i);
+  const openFocus = await focusedPhoneAction(details);
+  await expect(
+    page.getByRole("region", {
+      name: "Private conversation with Listener Nine",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  expect(
+    reads().map(({ url, method }) => [
+      method,
+      new URL(url).searchParams.get("subop"),
+    ]),
+  ).toEqual([["GET", null]]);
+  await personalScreen(page, info, "139-peer-full-preview-keyboard");
+  await peer.press("Enter");
+  const reader = page.getByRole("region", {
+    name: "Private conversation with Listener Nine",
+    exact: true,
+  });
+  await expect(
+    reader.getByText("Complete private body 102.", { exact: true }),
+  ).toBeVisible();
+  await expect(reader.locator("#pmlist_102")).toBeFocused();
+  expect(reads()).toEqual([
+    { method: "GET", url: `${origin}/home.php?mod=space&do=pm&tsdmapp=json` },
+    { method: "GET", url: `${conversation()}&tsdmapp=json` },
+  ]);
+  await personalScreen(page, info, "139-peer-deliberate-read");
+  await info.attach("139-peer-focus-and-requests.json", {
+    body: JSON.stringify({
+      viewport: personalPhone,
+      excerptGeometry,
+      closedFocus,
+      openFocus,
+      reads: reads(),
+    }),
+    contentType: "application/json",
+  });
 });
