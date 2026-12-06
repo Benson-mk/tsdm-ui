@@ -3692,23 +3692,68 @@ input {
   flex: 0 1 auto;
   min-height: 64px;
 }
+.reply-field {
+  width: 100%;
+  min-width: 0;
+  min-height: 54px;
+  border: 1px solid var(--boundary);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.reply-entry {
+  padding-bottom: calc(
+    var(--composer-bottom) + var(--workspace-content-bottom)
+  );
+}
+.reply-entry > .reply-field {
+  justify-content: flex-start;
+  gap: 8px;
+  padding-inline: 12px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.reply-entry > .reply-field:hover {
+  background: var(--soft);
+}
+.reply-entry > .reply-field > :is(svg, span:first-of-type) {
+  flex: none;
+}
+.reply-entry-target {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+  min-width: 0;
+  font-size: 0.875em;
+  white-space: nowrap;
+}
+/* Paint the perimeter within the scrollable dock. */
+.reply-entry > .reply-field:focus-visible,
+.reply-field:has(.ProseMirror:focus, textarea:focus) {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+.reply-composer :is(button, a):focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+@media (forced-colors: active) {
+  .reply-entry > .reply-field:focus-visible,
+  .reply-field:has(.ProseMirror:focus, textarea:focus) {
+    outline-color: Highlight;
+  }
+}
 .reply-composer .reply-input-row {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: end;
   gap: 8px;
+  padding: 1px;
 }
 .reply-input-shell {
   position: relative;
   min-width: 0;
-  background: var(--surface);
-  border: 1px solid var(--boundary);
-  border-radius: 8px;
-  padding-right: 44px;
-}
-.reply-input-shell:focus-within {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
+  padding-inline-end: 44px;
 }
 .reply-composer .reply-input-shell .ProseMirror,
 .reply-composer .reply-input-shell textarea {
@@ -3726,6 +3771,22 @@ input {
 }
 .reply-composer .reply-input-shell textarea {
   field-sizing: content;
+}
+.reply-input-shell textarea::placeholder,
+.reply-input-shell
+  .ProseMirror:has(
+    > p:only-child > br.ProseMirror-trailingBreak:only-child
+  )::before {
+  color: var(--muted);
+}
+.reply-input-shell
+  .ProseMirror:has(
+    > p:only-child > br.ProseMirror-trailingBreak:only-child
+  )::before {
+  content: attr(data-placeholder);
+  float: inline-start;
+  height: 0;
+  pointer-events: none;
 }
 .reply-composer.writing-expanded .reply-input-shell .ProseMirror,
 .reply-composer.writing-expanded .reply-input-shell textarea {
@@ -3759,7 +3820,7 @@ input {
   height: 20px;
 }
 .reply-composer .editor-controls {
-  max-height: min(220px, 25dvh);
+  max-height: min(220px, calc(var(--view-height, 100dvh) * 0.25));
   overflow: auto;
   border-radius: 8px;
   background: var(--soft);
@@ -3791,7 +3852,7 @@ input {
   .reply-composer .reply-review {
     padding: 10px 12px;
   }
-  .reply-composer .reply-review span {
+  .reply-composer:not(.writing-expanded) .reply-review span {
     display: none;
   }
 }
@@ -3801,7 +3862,6 @@ input {
   color: var(--category-ink);
   align-items: start;
 }
-.reply-composer .reply-target-strip strong,
 .reply-composer .reply-target-strip p {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -3809,6 +3869,21 @@ input {
   overflow: hidden;
   font-size: calc(0.875rem * var(--text-scale, 1));
   line-height: 1.4;
+}
+.reply-target-strip strong a {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3em;
+  white-space: nowrap;
+  font-size: calc(0.875rem * var(--text-scale, 1));
+}
+.reply-target-author {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reply-target-number {
+  flex: none;
 }
 .reply-insert-quote {
   width: 44px;
@@ -3909,8 +3984,10 @@ input {
   flex: 1 0 auto;
 }
 .reply-editing-expanded .reply-input-row {
-  grid-template-columns: minmax(0, 1fr) auto;
-  flex: 1 0 220px;
+  --expanded-reply-editor-height: 220px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(var(--expanded-reply-editor-height), 1fr) auto;
+  flex: 1 0 auto;
   align-items: stretch;
 }
 .reply-editing-expanded .reply-input-shell {
@@ -3926,12 +4003,13 @@ input {
 .reply-editing-expanded .reply-composer .reply-input-shell textarea,
 .reply-editing-expanded .reply-composer .reply-input-shell .ProseMirror {
   flex: 1;
-  min-height: 220px;
+  min-height: var(--expanded-reply-editor-height);
   max-height: none;
   field-sizing: fixed;
 }
 .reply-editing-expanded .reply-review {
   align-self: end;
+  justify-self: end;
 }
 .reply-icon-tools.editor-controls {
   flex: none;

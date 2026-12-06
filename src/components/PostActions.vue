@@ -20,6 +20,7 @@ const props = defineProps<{
   threadId: string;
   boardId: string | null;
 }>();
+const emit = defineEmits<{ focusReply: [] }>();
 const text = computed(() =>
   strings(props.workspace.preferences.state.value.language),
 );
@@ -47,6 +48,7 @@ const open = ref(false);
 const trigger = ref<InstanceType<typeof DropdownMenuTrigger> | null>(null);
 const boundary = ref<HTMLElement | null>(null);
 const outside = ref(false);
+let choseReply = false;
 function gestureTarget(event: MouseEvent) {
   const target = event.target;
   if (
@@ -124,14 +126,39 @@ function rate() {
     accountId: reading.account.id,
   });
 }
-function reply() {
+function ownsVisibleReply() {
+  const { visible, preparing, context } = props.workspace.writing.state.value;
+  return (
+    visible &&
+    !preparing &&
+    context?.replyTarget?.threadId === props.threadId &&
+    context.replyTarget.postId === props.post.id
+  );
+}
+async function reply() {
   if (!props.boardId) return;
-  void props.workspace.writing.prepareReply(props.boardId, {
+  const entry = props.workspace.state.value.key;
+  await props.workspace.writing.prepareReply(props.boardId, {
     threadId: props.threadId,
     postId: props.post.id,
     author: props.post.author,
     authorId: props.post.authorId,
   });
+  if (props.workspace.state.value.key === entry && ownsVisibleReply())
+    emit("focusReply");
+}
+function selectReply() {
+  choseReply = true;
+  void reply();
+}
+function closeMenu(event: Event) {
+  event.preventDefault();
+  if (!outside.value) {
+    if (!choseReply || !ownsVisibleReply())
+      trigger.value?.$el.focus({ preventScroll: true });
+  }
+  choseReply = false;
+  outside.value = false;
 }
 function emptyDoubleClick(event: MouseEvent) {
   const target = gestureTarget(event);
@@ -145,7 +172,7 @@ function emptyDoubleClick(event: MouseEvent) {
     if (hitsRange(event, range)) return;
   }
   event.preventDefault();
-  reply();
+  void reply();
 }
 defineExpose({ openMenu, emptyDoubleClick });
 </script>
@@ -169,15 +196,9 @@ defineExpose({ openMenu, emptyDoubleClick });
         :collision-padding="12"
         @keydown.esc.stop="open = false"
         @interact-outside="outside = true"
-        @close-auto-focus="
-          (event) => {
-            event.preventDefault();
-            if (!outside) trigger?.$el.focus({ preventScroll: true });
-            outside = false;
-          }
-        "
+        @close-auto-focus="closeMenu"
       >
-        <DropdownMenuItem as-child :disabled="!boardId" @select="reply"
+        <DropdownMenuItem as-child :disabled="!boardId" @select="selectReply"
           ><button>{{ text.postReply }}</button></DropdownMenuItem
         >
         <DropdownMenuItem v-if="filter" as-child

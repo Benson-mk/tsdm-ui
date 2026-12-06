@@ -79,6 +79,25 @@ const attachmentPicker = ref<HTMLInputElement | null>(null);
 const ordinaryReply = computed(() =>
   ["reply", "quick-quote"].includes(ownerState.value.context?.action ?? ""),
 );
+const hasLocalReply = computed(() =>
+  props.workspace.writing.localReplyThreads.value.includes(
+    state.value.context?.replyTarget?.threadId ?? "",
+  ),
+);
+watch(
+  () => ownerState.value.visible,
+  (visible) => {
+    if (visible || !ordinaryReply.value) return;
+    toolsOpen.value = false;
+    optionsOpen.value = false;
+    previewOpen.value = false;
+  },
+);
+defineExpose({
+  focusReply: () => {
+    if (ordinaryReply.value) editor.value?.focus(true);
+  },
+});
 const replyText = (value: string) =>
   editorText(value, props.workspace.preferences.state.value.language);
 function toggleTools() {
@@ -175,7 +194,9 @@ const categoryIssue = computed(() =>
 );
 const optionIssue = (name: string) =>
   state.value.validationIssues.find(
-    (issue) => issue.field === "option" && issue.name === name,
+    (issue) =>
+      (issue.field === "option" || issue.field === "category") &&
+      issue.name === name,
   );
 const optionErrorId = (name: string) =>
   `writing-option-${encodeURIComponent(name)}-error`;
@@ -195,26 +216,30 @@ watch(
     const id = state.value.context?.id;
     await nextTick();
     if (state.value.composing || state.value.context?.id !== id) return;
-    if (state.value.validationIssues[0]?.field === "title")
-      titleInput.value?.focus();
-    else if (state.value.validationIssues[0]?.field === "source")
-      editor.value?.focus(false, true);
-    else if (state.value.validationIssues[0]?.field === "category")
+    const issue = state.value.validationIssues[0];
+    if (issue?.field === "title") titleInput.value?.focus();
+    else if (issue?.field === "source") editor.value?.focus(false, true);
+    else if (issue?.field === "category" && !ordinaryReply.value)
       categoryInput.value?.focus();
-    else if (state.value.validationIssues[0]?.field === "option") {
+    else if (issue?.field === "option" || issue?.field === "category") {
       if (ordinaryReply.value) {
         toolsOpen.value = true;
         optionsOpen.value = true;
         await nextTick();
         await nextTick();
       }
-      const name = state.value.validationIssues[0].name;
+      if (
+        !state.value.visible ||
+        state.value.composing ||
+        state.value.context?.id !== id
+      )
+        return;
       Array.from(
         optionFields.value?.querySelectorAll<HTMLElement>(
           "[data-writing-option]",
         ) ?? [],
       )
-        .find((input) => input.dataset.writingOption === name)
+        .find((input) => input.dataset.writingOption === issue.name)
         ?.focus();
     }
   },
@@ -349,14 +374,17 @@ function uploadLabel(
   return `${attachment(status)} · ${upload.name}`;
 }
 const removeUpload = ref<string | null>(null);
-const currentOptions = computed(
-  () =>
-    state.value.context?.options.filter(
-      (option) =>
-        !state.value.context?.draft ||
-        !["addfeed", "adddynamic", "adddynamic_doing"].includes(option.name),
-    ) ?? [],
-);
+const currentOptions = computed(() => {
+  const context = state.value.context;
+  if (!context) return [];
+  if (ordinaryReply.value && context.category)
+    return [context.category, ...context.options];
+  return context.options.filter(
+    (option) =>
+      !context.draft ||
+      !["addfeed", "adddynamic", "adddynamic_doing"].includes(option.name),
+  );
+});
 
 const resendDraftAttempt = computed(() =>
   state.value.context?.draftAttempts?.find(
@@ -405,6 +433,7 @@ function packetText(value: string) {
   return description(value, props.workspace.preferences.state.value.language);
 }
 function optionCaption(option: WritingOption) {
+  if (option.name === "typeid") return text.value.writingCategory;
   return state.value.context?.redPacket && option.name.startsWith("hb_")
     ? packetText(option.label)
     : option.label;
@@ -602,17 +631,29 @@ function updateOption(option: WritingOption, event: Event) {
       :aria-label="text.replyTarget"
     >
       <div>
-        <strong
-          ><a v-if="replyPostURL" :href="replyPostURL">{{
-            insert(text.addressedTo, state.context.replyTarget.author).replace(
-              "{post}",
-              state.context.replyTarget.postId,
-            )
-          }}</a
-          ><template v-else>{{
-            state.context.replyTarget.author
-          }}</template></strong
-        >
+        <strong>
+          <a
+            v-if="replyPostURL"
+            :href="replyPostURL"
+            :aria-label="
+              insert(
+                text.addressedTo.replace(
+                  '{post}',
+                  state.context.replyTarget.postId,
+                ),
+                state.context.replyTarget.author,
+              )
+            "
+          >
+            <span class="reply-target-author">{{
+              state.context.replyTarget.author
+            }}</span>
+            <span class="reply-target-number"
+              >· {{ text.post }} {{ state.context.replyTarget.postId }}</span
+            >
+          </a>
+          <template v-else>{{ state.context.replyTarget.author }}</template>
+        </strong>
         <p>{{ replyExcerpt || text.replyExcerptUnavailable }}</p>
       </div>
       <button
@@ -717,7 +758,7 @@ function updateOption(option: WritingOption, event: Event) {
           validationText(titleIssue, workspace.preferences.state.value.language)
         }}
       </p>
-      <label v-if="state.context.category"
+      <label v-if="!ordinaryReply && state.context.category"
         >{{ text.writingCategory
         }}<select
           ref="categoryInput"
@@ -745,7 +786,11 @@ function updateOption(option: WritingOption, event: Event) {
           </option>
         </select></label
       >
-      <p v-if="categoryIssue" id="writing-category-error" role="alert">
+      <p
+        v-if="!ordinaryReply && categoryIssue"
+        id="writing-category-error"
+        role="alert"
+      >
         {{
           validationText(
             categoryIssue,
@@ -887,6 +932,7 @@ function updateOption(option: WritingOption, event: Event) {
             v-if="
               sourceMode ||
               workspace.writing.replyFormCheckNeeded.value ||
+              hasLocalReply ||
               state.context.replyTarget?.postId
             "
             :modal="false"
@@ -940,15 +986,9 @@ function updateOption(option: WritingOption, event: Event) {
                   "
                   >{{ text.ordinaryReply }}</DropdownMenuItem
                 >
-                <DropdownMenuItem
-                  v-if="
-                    workspace.writing.localReplyThreads.value.includes(
-                      state.context.replyTarget?.threadId ?? '',
-                    )
-                  "
-                  @select="emit('park')"
-                  >{{ text.returnReading }}</DropdownMenuItem
-                >
+                <DropdownMenuItem v-if="hasLocalReply" @select="emit('park')">{{
+                  text.returnReading
+                }}</DropdownMenuItem>
               </DropdownMenuContent></DropdownMenuPortal
             >
           </DropdownMenuRoot>

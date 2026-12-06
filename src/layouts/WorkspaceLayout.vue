@@ -1269,10 +1269,63 @@ const resumeReply = computed(() => {
   );
 });
 const replyEntry = ref<HTMLButtonElement | null>(null);
+function enterReaderReply() {
+  const thread = reading.value?.thread;
+  if (!thread) return;
+  if (resumeReply.value) {
+    props.workspace.writing.show();
+  } else if (thread.parent) {
+    void props.workspace.writing.prepareReply(boardIdFrom(thread.parent.url), {
+      threadId: thread.id,
+      postId: null,
+      author: "",
+      authorId: null,
+    });
+  }
+}
 function parkReply() {
+  if (props.workspace.writing.deferViewChange(parkReply)) return;
   props.workspace.writing.parkReply();
+  writingExpanded.value = false;
   void nextTick().then(() => replyEntry.value?.focus({ preventScroll: true }));
 }
+const sourceWriter = ref<InstanceType<typeof SourceWriting> | null>(null);
+watch(
+  () => {
+    const target = writing.value.context?.replyTarget;
+    return writing.value.visible &&
+      !writingExpanded.value &&
+      target?.threadId === reading.value?.thread.id
+      ? target?.postId
+      : null;
+  },
+  (id, _, onCleanup) => {
+    const pane =
+      conversationRegion.value?.querySelector<HTMLElement>(".reading-pane");
+    if (!id || !pane) return;
+    let previousHeight = pane.getBoundingClientRect().height;
+    const observer = new ResizeObserver(() => {
+      const reader = pane.getBoundingClientRect();
+      const post = pane
+        .querySelector<HTMLElement>(`#pid${CSS.escape(id)}`)
+        ?.getBoundingClientRect();
+      // Compensate only for a shrinking Reader with a previously visible target.
+      if (
+        post &&
+        reader.height < previousHeight &&
+        post.height > 0 &&
+        post.height <= reader.height &&
+        post.top < reader.top + previousHeight &&
+        post.bottom > reader.bottom
+      ) {
+        pane.scrollTop += Math.ceil(post.bottom - reader.bottom);
+      }
+      previousHeight = reader.height;
+    });
+    observer.observe(pane);
+    onCleanup(() => observer.disconnect());
+  },
+);
 let conversationObserver: ResizeObserver | undefined;
 onMounted(() => {
   conversationObserver = new ResizeObserver(() => {
@@ -4458,6 +4511,7 @@ function boardIdFrom(url: string) {
                       ? boardIdFrom(reading.thread.parent.url)
                       : null
                   "
+                  @focus-reply="sourceWriter?.focusReply()"
                 />
               </header>
               <ContentView
@@ -4731,39 +4785,38 @@ function boardIdFrom(url: string) {
             (reading.thread.parent || resumeReply) &&
             !writing.visible
           "
-          class="composer-entry"
+          class="composer-entry reply-entry"
         >
           <button
-            v-if="resumeReply"
             ref="replyEntry"
-            @click="workspace.writing.show()"
-          >
-            {{ text.returnWriting }}
-          </button>
-          <WritingDestination
-            v-if="resumeReply && writing.context"
-            :writing="writing.context"
-            :current-actor="workspace.writing.currentActor.value"
-            :language="workspace.preferences.state.value.language"
-            :category="writingCategory"
-            compact
-          />
-          <button
-            v-else-if="reading.thread.parent"
-            ref="replyEntry"
-            @click="
-              workspace.writing.prepareReply(
-                boardIdFrom(reading.thread.parent.url),
-                {
-                  threadId: reading.thread.id,
-                  postId: null,
-                  author: '',
-                  authorId: null,
-                },
-              )
+            class="reply-field"
+            :aria-label="resumeReply ? text.returnWriting : text.replyToThread"
+            :aria-describedby="
+              resumeReply && writing.context?.replyTarget?.postId
+                ? 'parked-reply-target'
+                : undefined
             "
+            :disabled="writing.preparing && !resumeReply"
+            :aria-busy="writing.preparing || undefined"
+            @click="enterReaderReply"
           >
-            {{ text.replyToThread }}
+            <WorkspaceIcon name="compose" />
+            <span>{{
+              resumeReply ? text.returnWriting : text.replyToThread
+            }}</span>
+            <span
+              v-if="resumeReply && writing.context?.replyTarget?.postId"
+              id="parked-reply-target"
+              class="reply-entry-target"
+            >
+              <span class="reply-target-author">{{
+                writing.context.replyTarget.author
+              }}</span>
+              <span class="reply-target-number"
+                >· {{ text.post }}
+                {{ writing.context.replyTarget.postId }}</span
+              >
+            </span>
           </button>
         </div>
         <section
@@ -4800,6 +4853,7 @@ function boardIdFrom(url: string) {
         <SourceWriting
           v-if="writing.context"
           v-show="writing.visible"
+          ref="sourceWriter"
           :key="writing.context.id"
           :workspace="workspace"
           :portal="portal"
