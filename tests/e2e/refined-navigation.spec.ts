@@ -414,6 +414,12 @@ test("UI82.native-body-anchor: browsing another board retains the visible native
     .click();
   await page.getByRole("button", { name: "Threads pane", exact: true }).click();
   await expect(reader).toBeVisible();
+  await expect(
+    page.locator(".workspace > header").getByRole("link", {
+      name: "Continue in native forum",
+      exact: true,
+    }),
+  ).toHaveAttribute("href", `${threadURL}&tsdm-native=1`);
   const after = await nativeBodyLines(page);
   const restored = after.lines.find(
     (line) =>

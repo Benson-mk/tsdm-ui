@@ -1359,7 +1359,8 @@ test("J10.notices-responsive-categories: returned categories occupy the desktop 
   ).toBeVisible();
   expect(server.effects()).toBe(3);
   await page.setViewportSize({ width: 390, height: 900 });
-  await categoryNavigation
+  await page
+    .getByRole("region", { name: "Notices overview", exact: true })
     .getByRole("link", { name: "Social activity", exact: true })
     .click();
   await expect(

@@ -176,50 +176,13 @@ const ownsReaderActivity = computed(
   () => conversationVisible.value && state.value.result?.kind === "thread",
 );
 const browsingWritingStatus = ref<HTMLElement | null>(null);
-type DrawerPane = "boards" | "threads";
-const drawer = ref<DrawerPane | null>(null);
+const drawerOpen = ref(false);
 const drawerContent = ref<HTMLElement | null>(null);
 const drawerClose = ref<HTMLButtonElement | null>(null);
 const boardContextTools = ref<HTMLElement | null>(null);
 const contextTools = computed(() => boardContextTools.value);
 const boardsTrigger = ref<HTMLButtonElement | null>(null);
 const threadsTrigger = ref<HTMLButtonElement | null>(null);
-const mainDestinationsTrigger = ref<HTMLButtonElement | null>(null);
-const moreTrigger = ref<HTMLButtonElement | null>(null);
-const primaryNavigation = ref<HTMLElement | null>(null);
-const settings = ref<InstanceType<typeof SettingsDialog> | null>(null);
-const destinationsOpen = ref(false);
-const showingAccount = ref(false);
-const accountHeading = ref<HTMLElement | null>(null);
-let settingsFromDestinations = false;
-function focusDestinationsTrigger() {
-  (boardsDocked.value
-    ? mainDestinationsTrigger.value
-    : moreTrigger.value
-  )?.focus({ preventScroll: true });
-}
-function changeDestinations(open: boolean) {
-  const change = () => {
-    destinationsOpen.value = open;
-    showingAccount.value = false;
-    if (!open) void nextTick().then(focusDestinationsTrigger);
-  };
-  if (!props.workspace.writing.deferViewChange(change)) change();
-}
-function showAccount() {
-  showingAccount.value = true;
-  void nextTick().then(() =>
-    accountHeading.value?.focus({ preventScroll: true }),
-  );
-}
-function openDestinationSettings() {
-  const change = () => {
-    settingsFromDestinations = true;
-    destinationsOpen.value = false;
-    void nextTick().then(() => settings.value?.show());
-  };
-  if (!props.workspace.writing.deferViewChange(change)) change();
-}
 const paneScroll = new Map<HTMLElement, number>();
 const boardHeader = ref<HTMLElement | null>(null);
 watch(boardHeader, (header, _, onCleanup) => {
@@ -252,7 +215,6 @@ const paneRows = new Map<
     fallback?: { row: HTMLElement; offset: number };
   }
 >();
-let drawerReturnFocus: HTMLButtonElement | null = null;
 function rememberPaneScroll() {
   for (const pane of workspaceHost().shadowRoot?.querySelectorAll<HTMLElement>(
     ".pane",
@@ -310,21 +272,18 @@ function restorePaneScroll() {
     }
   }
 }
-function changeDrawer(next: DrawerPane | null) {
+function changeDrawer(open: boolean) {
   rememberPaneScroll();
-  if (next)
-    drawerReturnFocus =
-      next === "boards" ? boardsTrigger.value : threadsTrigger.value;
-  drawer.value = next;
+  drawerOpen.value = open;
   void nextTick().then(() => {
     restorePaneScroll();
-    if (next) drawerClose.value?.focus({ preventScroll: true });
-    else {
-      const target = drawerReturnFocus?.isConnected
-        ? drawerReturnFocus
+    const trigger = boardsTrigger.value;
+    const target = open
+      ? drawerClose.value
+      : trigger?.isConnected
+        ? trigger
         : workspaceHost().shadowRoot?.querySelector<HTMLElement>(".brand");
-      target?.focus({ preventScroll: true });
-    }
+    target?.focus({ preventScroll: true });
     appearanceAnchors = [];
     rememberPositions();
   });
@@ -333,22 +292,17 @@ function changeDrawer(next: DrawerPane | null) {
 let focusSettingsOnDrawerOpen = false;
 function settingsOpenChanged(open: boolean) {
   if (!open) return;
-  if (drawer.value === "boards") {
+  if (drawerOpen.value) {
     rememberPaneScroll();
-    drawer.value = null;
+    drawerOpen.value = false;
   }
 }
 function settingsFocusReturn(event: Event) {
   event.preventDefault();
-  if (settingsFromDestinations) {
-    settingsFromDestinations = false;
-    void nextTick().then(focusDestinationsTrigger);
-    return;
-  }
   if (boardsDocked.value) boardsCollapsed.value = false;
   else {
     focusSettingsOnDrawerOpen = true;
-    drawer.value = "boards";
+    drawerOpen.value = true;
   }
   void nextTick().then(() => {
     restorePaneScroll();
@@ -392,15 +346,12 @@ function focusDrawer(event: Event) {
   } else drawerClose.value?.focus({ preventScroll: true });
 }
 function closeDrawer() {
-  const change = () => changeDrawer(null);
+  if (!drawerOpen.value) return;
+  const change = () => changeDrawer(false);
   if (!props.workspace.writing.deferViewChange(change)) change();
 }
-function togglePane(pane: DrawerPane) {
+function togglePane(pane: "boards" | "threads") {
   const change = () => {
-    if (pane === "threads" && primaryThreadsList.value) {
-      props.workspace.back();
-      return;
-    }
     if (pane === "threads" && !threadsDocked.value) {
       if (!resultsVisible.value)
         browsingReaderPosition = capturePositions().filter(({ pane }) =>
@@ -411,22 +362,15 @@ function togglePane(pane: DrawerPane) {
       narrowBrowsing.value = hasConversation.value
         ? !narrowBrowsing.value
         : true;
-      if (drawer.value) changeDrawer(null);
+      if (drawerOpen.value) changeDrawer(false);
       void nextTick().then(() => {
         restorePaneScroll();
         rememberPositions();
       });
       return;
     }
-    // A Board index has no neighboring Reader to give the list's space to.
-    if (
-      pane === "threads" &&
-      state.value.result?.kind === "board" &&
-      !hasConversation.value
-    )
-      return;
-    if (!(pane === "boards" ? boardsDocked.value : threadsDocked.value)) {
-      changeDrawer(drawer.value === pane ? null : pane);
+    if (pane === "boards" && !boardsDocked.value) {
+      changeDrawer(!drawerOpen.value);
       return;
     }
     const positions = capturePositions();
@@ -478,7 +422,7 @@ watch(resultsVisible, (visible, previous) => {
 function revealResults() {
   threadsCollapsed.value = false;
   narrowBrowsing.value = true;
-  if (drawer.value) changeDrawer(null);
+  if (drawerOpen.value) changeDrawer(false);
 }
 watch(
   () => state.value.result,
@@ -497,7 +441,7 @@ watch(
       if (result.kind === "board" || result.kind === "directory")
         threadsCollapsed.value = false;
       if (
-        (drawer.value === "boards" && result !== previous) ||
+        (drawerOpen.value && result !== previous) ||
         ((!previous ||
           ((result.kind === "board" || result.kind === "directory") &&
             result !== previous)) &&
@@ -517,7 +461,7 @@ watch(
           state.value.result?.kind ?? "",
         )
       ) {
-        if (drawer.value) changeDrawer(null);
+        if (drawerOpen.value) changeDrawer(false);
       } else revealResults();
     }
   },
@@ -533,7 +477,6 @@ watch(
       (result?.kind === "thread" || result?.kind === "private-conversation")
     ) {
       narrowBrowsing.value = false;
-      if (drawer.value === "threads") changeDrawer(null);
     }
   },
 );
@@ -576,18 +519,6 @@ const sections: Section[] = [
   "notices",
   "drafts",
 ];
-const secondarySections: Section[] = ["search", "saved", "notices", "drafts"];
-const currentPrimaryDestination = computed(() =>
-  primaryThreadsList.value
-    ? "threads"
-    : state.value.section === "boards"
-      ? directorySelected.value
-        ? "boards"
-        : "threads"
-      : state.value.section === "messages"
-        ? "messages"
-        : "more",
-);
 const sectionInfo = computed(() => {
   const section = state.value.section;
   if (
@@ -603,17 +534,15 @@ const sectionInfo = computed(() => {
     heading: text.value[`${section}Heading`],
     description: text.value[`${section}Overview`],
     secondary: [text.value.draftsScope],
-    nativeURL:
-      "https://www.tsdm39.com/home.php?mod=space&do=thread&view=me&type=thread&filter=save",
+    nativeURL: `${new URL(state.value.destination).origin}/home.php?mod=space&do=thread&view=me&type=thread&filter=save`,
   };
 });
 function selectSection(section: Section) {
   const change = () => {
-    if (destinationsOpen.value) changeDestinations(false);
     if (section === "boards") {
       if (state.value.result?.kind === "directory") {
         canvasWritingKey.value = null;
-        if (drawer.value) changeDrawer(null);
+        if (drawerOpen.value) changeDrawer(false);
         return;
       }
       rememberBrowsingReader();
@@ -627,7 +556,7 @@ function selectSection(section: Section) {
   };
   if (!props.workspace.writing.deferViewChange(change)) change();
 }
-function selectPrimaryThreads() {
+function openRetainedThreads() {
   const change = () => {
     rememberBrowsingReader();
     rememberPaneScroll();
@@ -986,13 +915,6 @@ function resize() {
   host.style.bottom = "auto";
   const positions = viewportPositions;
   const revision = readingRestoreRevision;
-  const active = host.shadowRoot?.activeElement;
-  const focusPrimaryNavigation =
-    active !== null &&
-    (active === mainDestinationsTrigger.value ||
-      !!primaryNavigation.value?.contains(active ?? null));
-  const crossedPrimaryBreakpoint =
-    boardsDocked.value !== window.innerWidth >= 960;
   appearanceAnchors = [];
   rememberPaneScroll();
   // Carry the pre-reflow row through a responsive hide/show as well as a
@@ -1013,11 +935,7 @@ function resize() {
       });
   }
   paneWidth.value = window.innerWidth;
-  if (
-    drawer.value &&
-    (drawer.value === "boards" ? boardsDocked.value : threadsDocked.value)
-  )
-    changeDrawer(null);
+  if (drawerOpen.value && boardsDocked.value) changeDrawer(false);
   void nextTick().then(() => {
     // A later history restoration owns both panes; stale resize work must not
     // replace their positions with the newly mounted panes' pre-restore offsets.
@@ -1044,8 +962,6 @@ function resize() {
     // Resize may clip the still-focused source without a new focus event.
     // Scroll its existing node; focusing it again would disturb composition.
     const focused = host.shadowRoot?.activeElement;
-    if (crossedPrimaryBreakpoint && focusPrimaryNavigation)
-      focusDestinationsTrigger();
     if (
       !magnified &&
       focused instanceof HTMLElement &&
@@ -1144,7 +1060,7 @@ const favoriteLabel = (value: string) =>
 watch(
   () => favorite.value.prepared,
   (prepared) => {
-    if (prepared && drawer.value) changeDrawer(null);
+    if (prepared && drawerOpen.value) changeDrawer(false);
   },
 );
 const download = props.workspace.download;
@@ -1366,7 +1282,7 @@ watch(
     );
     if (context) {
       narrowBrowsing.value = false;
-      if (drawer.value) changeDrawer(null);
+      if (drawerOpen.value) changeDrawer(false);
     }
   },
   { immediate: true },
@@ -1408,6 +1324,18 @@ const boardResultsAvailable = computed(
   () =>
     !!boardContext.value &&
     (state.value.section === "boards" || state.value.result?.kind === "board"),
+);
+const publicThreadsToggle = computed(
+  () =>
+    !personalCanvas.value &&
+    !browsingCanvas.value &&
+    (boardResultsAvailable.value || threadWithoutResults.value) &&
+    hasConversation.value,
+);
+const publicBoardIndex = computed(
+  () =>
+    state.value.section === "boards" &&
+    (state.value.threadsDestination || state.value.result?.kind === "board"),
 );
 const pinsExpanded = ref(false);
 const boardAboutOpen = ref(false);
@@ -1519,6 +1447,49 @@ const favoriteContext = computed(() =>
         : null,
 );
 const draftList = computed(() => props.workspace.drafts.value.result);
+const nativeHref = computed(() => {
+  const { destination, result, section } = state.value;
+  if (
+    result?.kind === "thread" &&
+    boardResultsAvailable.value &&
+    !conversationVisible.value &&
+    resultsVisible.value &&
+    boardContext.value
+  )
+    return nativeDestination(boardContext.value.url);
+  if (
+    result?.kind === "board" &&
+    !threadsDocked.value &&
+    conversationVisible.value &&
+    reading.value
+  ) {
+    const { url, target } = reading.value.thread;
+    if (!target) return nativeDestination(url);
+    const post = new URL(
+      props.workspace.threadHistory.sourceFor(target) ?? url,
+    );
+    post.hash = `pid${target}`;
+    return nativeDestination(post.href);
+  }
+  // Passive personal destinations share the directory URL in workspace history.
+  if (describeDestination(destination)?.kind !== "directory")
+    return nativeDestination(destination);
+  const home = `${new URL(destination).origin}/home.php?mod=space`;
+  if (section === "messages")
+    return nativeDestination(
+      result?.kind === "messages" ? result.messages.url : `${home}&do=pm`,
+    );
+  if (section === "notices") return nativeDestination(`${home}&do=notice`);
+  if (section === "saved")
+    return nativeDestination(`${home}&do=favorite&type=thread`);
+  if (sectionInfo.value)
+    return nativeDestination(
+      draftList.value?.kind === "drafts"
+        ? draftList.value.drafts.url
+        : sectionInfo.value.nativeURL,
+    );
+  return nativeDestination(destination);
+});
 const pendingList = computed(() =>
   state.value.loading
     ? describeDestination(state.value.destination)?.kind
@@ -2460,10 +2431,9 @@ onMounted(() => {
   };
   props.workspace.setViewAdapter({
     dismissForHistory() {
-      destinationsOpen.value = false;
-      if (!drawer.value) return;
+      if (!drawerOpen.value) return;
       rememberPaneScroll();
-      drawer.value = null;
+      drawerOpen.value = false;
       appearanceAnchors = [];
     },
     nearLatest() {
@@ -2781,7 +2751,6 @@ function boardIdFrom(url: string) {
 <template>
   <div
     class="workspace"
-    :data-destination-bar="!boardsDocked && !publicWritingCanvas"
     :data-public-writing-canvas="publicWritingCanvas || undefined"
     @click="navigate"
   >
@@ -2919,7 +2888,7 @@ function boardIdFrom(url: string) {
       </DialogPortal>
     </DialogRoot>
     <DialogRoot
-      :open="drawer !== null"
+      :open="drawerOpen"
       :unmount-on-hide="false"
       @update:open="
         (value) => {
@@ -2948,9 +2917,7 @@ function boardIdFrom(url: string) {
           @pointercancel="outsidePress = false"
         >
           <div class="pane-drawer-heading">
-            <DialogTitle>{{
-              drawer === "boards" ? text.boardsNavigation : text.threadResults
-            }}</DialogTitle>
+            <DialogTitle>{{ text.boardsNavigation }}</DialogTitle>
             <button ref="drawerClose" @click="closeDrawer">
               {{ text.close }}
             </button>
@@ -2959,87 +2926,30 @@ function boardIdFrom(url: string) {
         </DialogContent>
       </DialogPortal>
     </DialogRoot>
-    <DialogRoot :open="destinationsOpen" @update:open="changeDestinations">
-      <DialogPortal :to="portal">
-        <DialogOverlay class="dialog-overlay" />
-        <DialogContent
-          class="dialog-content destination-dialog"
-          :aria-describedby="undefined"
-          @escape-key-down="guardEscape"
-          @close-auto-focus.prevent
-        >
-          <div class="destination-dialog-heading">
-            <DialogTitle as-child>
-              <h2
-                ref="accountHeading"
-                :tabindex="showingAccount ? -1 : undefined"
-              >
-                {{
-                  showingAccount
-                    ? text.destinationAccount
-                    : boardsDocked
-                      ? text.mainDestinations
-                      : text.moreDestinations
-                }}
-              </h2>
-            </DialogTitle>
-            <button @click="changeDestinations(false)">{{ text.close }}</button>
-          </div>
-          <p v-if="showingAccount">{{ accountLabel }}</p>
-          <div v-else class="destination-entries">
-            <button
-              v-for="section in boardsDocked ? sections : secondarySections"
-              :key="section"
-              :aria-current="
-                state.section === section &&
-                (section !== 'boards' || directorySelected)
-                  ? 'page'
-                  : undefined
-              "
-              @click="selectSection(section)"
-            >
-              <WorkspaceIcon :name="section" />
-              {{ section === "boards" ? text.allBoards : text[section] }}
-            </button>
-            <button @click="showAccount">
-              <WorkspaceIcon name="about" />{{ text.destinationAccount }}
-            </button>
-            <button @click="openDestinationSettings">
-              <WorkspaceIcon name="settings" />{{ text.settings }}
-            </button>
-          </div>
-        </DialogContent>
-      </DialogPortal>
-    </DialogRoot>
     <header v-show="!publicWritingCanvas">
       <a class="brand" href="https://www.tsdm39.com/" aria-label="TSDM"
         ><WorkspaceBrand />TSDM</a
       >
-      <div class="header-navigation">
+      <nav class="header-navigation" :aria-label="text.navigation">
         <button
           v-if="personalCanvas && state.canBack"
           class="header-action"
+          :aria-label="text.back"
+          :title="text.back"
           @click="workspace.back()"
         >
-          {{ text.back }}
-        </button>
-        <button
-          v-if="boardsDocked"
-          ref="mainDestinationsTrigger"
-          class="header-action main-destinations-trigger"
-          aria-haspopup="dialog"
-          :aria-expanded="destinationsOpen"
-          @click="changeDestinations(true)"
-        >
-          <WorkspaceIcon name="more" />{{ text.mainDestinations }}
+          <WorkspaceIcon name="back" /><span class="header-action-label">{{
+            text.back
+          }}</span>
         </button>
         <button
           ref="boardsTrigger"
           class="header-action"
           :title="text.boardsPane"
           :aria-label="text.boardsPane"
-          :aria-expanded="boardsDocked ? !boardsCollapsed : drawer === 'boards'"
+          :aria-expanded="boardsDocked ? !boardsCollapsed : drawerOpen"
           aria-controls="boards-pane"
+          :aria-haspopup="boardsDocked ? undefined : 'dialog'"
           @click="togglePane('boards')"
         >
           <WorkspaceIcon name="boards" /><span class="header-action-label">{{
@@ -3047,17 +2957,21 @@ function boardIdFrom(url: string) {
           }}</span>
         </button>
         <button
-          v-if="!standaloneTaskReader"
           ref="threadsTrigger"
           class="header-action"
           :title="text.threadsPane"
           :aria-label="text.threadsPane"
-          :aria-expanded="resultsVisible"
-          aria-controls="thread-list-pane"
-          @click="togglePane('threads')"
+          :aria-expanded="publicThreadsToggle ? resultsVisible : undefined"
+          :aria-current="
+            !publicThreadsToggle && publicBoardIndex ? 'page' : undefined
+          "
+          :aria-controls="publicThreadsToggle ? 'thread-list-pane' : undefined"
+          @click="
+            publicThreadsToggle ? togglePane('threads') : openRetainedThreads()
+          "
         >
           <WorkspaceIcon name="threads" /><span class="header-action-label">{{
-            text.threadsPane
+            text.destinationThreads
           }}</span>
         </button>
         <ReplyRecoveryDialog :workspace="workspace" :portal="portal" />
@@ -3065,12 +2979,12 @@ function boardIdFrom(url: string) {
           class="header-action"
           :aria-label="text.native"
           :title="text.native"
-          :href="nativeDestination(sectionInfo?.nativeURL ?? state.destination)"
+          :href="nativeHref"
           ><WorkspaceIcon name="native" /><span class="header-action-label">{{
-            text.native
+            text.nativeForum
           }}</span></a
         >
-      </div>
+      </nav>
     </header>
     <Teleport :to="contextTools ?? portal" :disabled="!contextTools">
       <div
@@ -3432,10 +3346,10 @@ function boardIdFrom(url: string) {
       />
       <Teleport
         :to="drawerContent ?? portal"
-        :disabled="drawer !== 'boards' || !drawerContent"
+        :disabled="!drawerOpen || !drawerContent"
       >
         <div
-          v-show="(boardsDocked && !boardsCollapsed) || drawer === 'boards'"
+          v-show="(boardsDocked && !boardsCollapsed) || drawerOpen"
           id="boards-pane"
           class="boards-region pane"
         >
@@ -3567,15 +3481,25 @@ function boardIdFrom(url: string) {
             <div ref="boardContextTools" class="board-context-tools" />
           </div>
           <footer class="navigation-footer">
-            <p class="navigation-account" :title="accountLabel">
-              <template v-if="accountPresentation.name !== null">
-                <small>{{ accountPresentation.status }}</small>
-                <strong>{{ accountPresentation.name }}</strong>
-              </template>
-              <template v-else>{{ accountLabel }}</template>
-            </p>
+            <details class="navigation-account-details">
+              <summary
+                :aria-label="`${text.destinationAccount} · ${accountLabel}`"
+              >
+                <span class="navigation-account">
+                  <template v-if="accountPresentation.name !== null">
+                    <small>{{ accountPresentation.status }}</small>
+                    <strong>{{ accountPresentation.name }}</strong>
+                  </template>
+                  <template v-else>{{ accountLabel }}</template>
+                </span>
+                <WorkspaceIcon name="disclosure" />
+              </summary>
+              <p>
+                {{ text.destinationAccount }} ·
+                {{ accountPresentation.name ?? accountLabel }}
+              </p>
+            </details>
             <SettingsDialog
-              ref="settings"
               :workspace="workspace"
               :portal="portal"
               @open-change="settingsOpenChanged"
@@ -4855,49 +4779,5 @@ function boardIdFrom(url: string) {
         <p v-if="writingElsewhere" role="status">{{ text.writingElsewhere }}</p>
       </div>
     </div>
-    <nav
-      v-if="!boardsDocked && !publicWritingCanvas"
-      ref="primaryNavigation"
-      class="destination-bar"
-      :aria-label="text.mainDestinations"
-    >
-      <button
-        :aria-current="
-          currentPrimaryDestination === 'boards' ? 'page' : undefined
-        "
-        @click="selectSection('boards')"
-      >
-        <WorkspaceIcon name="boards" /><span>{{ text.boards }}</span>
-      </button>
-      <button
-        :aria-current="
-          currentPrimaryDestination === 'threads' ? 'page' : undefined
-        "
-        @click="selectPrimaryThreads"
-      >
-        <WorkspaceIcon name="threads" /><span>{{
-          text.destinationThreads
-        }}</span>
-      </button>
-      <button
-        :aria-current="
-          currentPrimaryDestination === 'messages' ? 'page' : undefined
-        "
-        @click="selectSection('messages')"
-      >
-        <WorkspaceIcon name="messages" /><span>{{ text.messages }}</span>
-      </button>
-      <button
-        ref="moreTrigger"
-        aria-haspopup="dialog"
-        :aria-expanded="destinationsOpen"
-        :aria-current="
-          currentPrimaryDestination === 'more' ? 'page' : undefined
-        "
-        @click="changeDestinations(true)"
-      >
-        <WorkspaceIcon name="more" /><span>{{ text.destinationMore }}</span>
-      </button>
-    </nav>
   </div>
 </template>

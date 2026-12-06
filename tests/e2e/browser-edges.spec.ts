@@ -224,14 +224,10 @@ test("UI92.browsing-edges: unselected results own the outside right edge and com
   await page.setViewportSize({ width: 375, height: 560 });
   await page.getByRole("button", { name: "Threads pane", exact: true }).click();
   await expect(results).toBeVisible();
-  // The destination bar owns the safe edge while the composer is parked.
-  await expect(page.locator(".destination-bar")).toHaveCSS(
-    "padding-bottom",
-    "43px",
-  );
+  await expect(page.locator(".destination-bar")).toHaveCount(0);
   await expect(page.locator(".browsing-writing-status")).toHaveCSS(
     "padding-bottom",
-    "0px",
+    "40px",
   );
   await cdp.detach();
 });

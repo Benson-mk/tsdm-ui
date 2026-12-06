@@ -95,8 +95,8 @@ function authorize(
     response,
   });
 }
-async function mount(page: Page, width = 1440, initial = board) {
-  await page.setViewportSize({ width, height: 900 });
+async function mount(page: Page, width = 1440, initial = board, height = 900) {
+  await page.setViewportSize({ width, height });
   const fixture: Fixture = {
     expected: [
       {
@@ -180,19 +180,15 @@ const reading = (page: Page) => page.locator(".reading-pane");
 const currentCanvas = (page: Page) => page.locator("main.workspace-body");
 const opener = (page: Page) => button(page, "Back");
 async function section(page: Page, name: string) {
-  const narrow = page.viewportSize()!.width < 960;
-  if (narrow && name !== "Messages") {
-    await button(page, "More").click();
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name, exact: true })
-      .click();
-  } else {
-    await page
-      .getByRole("navigation", { name: "Main destinations", exact: true })
-      .getByRole("button", { name, exact: true })
-      .click();
-  }
+  const trigger = page.getByRole("button", {
+    name: "Boards pane",
+    exact: true,
+  });
+  const entry = page
+    .getByRole("navigation", { name: "Main destinations", exact: true })
+    .getByRole("button", { name, exact: true });
+  if (!(await entry.isVisible())) await trigger.click();
+  await entry.click();
 }
 const count = (page: Page) => fixtures.get(page)!.ledger.length;
 const settle = (page: Page) =>
@@ -580,7 +576,7 @@ test("REVIEW126.threads: exact Search detail without retained Board has a histor
   const post = page.locator("#pid202");
   await expect(post).toBeFocused();
   const chooser = page.getByRole("region", { name: "Thread results" });
-  const threads = button(page, "Threads");
+  const threads = headerThreads(page);
   const requests = count(page);
   await threads.press("Enter");
   await expect.soft(chooser).toBeInViewport({ timeout: 1000 });
@@ -675,4 +671,320 @@ test("CANVAS128.drafts: deliberate Load and exact Forum draft resume do not send
   await page.goForward();
   await expect(resume).toBeFocused();
   expect(count(page)).toBe(requests);
+});
+
+const workspaceHeader = (page: Page) => page.locator(".workspace > header");
+const headerBoards = (page: Page) =>
+  workspaceHeader(page).getByRole("button", {
+    name: "Boards pane",
+    exact: true,
+  });
+const headerThreads = (page: Page) =>
+  workspaceHeader(page).getByRole("button", {
+    name: "Threads pane",
+    exact: true,
+  });
+const headerNative = (page: Page) =>
+  workspaceHeader(page).getByRole("link", {
+    name: "Continue in native forum",
+    exact: true,
+  });
+
+test("J138.destinations: Boards reaches every destination and Native forum preserves the exact route", async ({
+  page,
+}, info) => {
+  await mount(page, 390, board, 844);
+  const drawer = page.getByRole("dialog", {
+    name: "Boards navigation",
+    exact: true,
+  });
+  const routes: Record<string, string | null> = {};
+  async function native(name: string, href: string) {
+    await expect(headerNative(page)).toHaveAttribute("href", href);
+    routes[name] = await headerNative(page).getAttribute("href");
+  }
+  await native("Post", `${thread}&page=1&tsdm-native=1#pid102`);
+  await headerBoards(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    drawer.getByRole("button", { name: "Close", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(headerBoards(page)).toBeFocused();
+  await headerBoards(page).click();
+  const settings = drawer.getByRole("button", {
+    name: "Settings",
+    exact: true,
+  });
+  await settings.click();
+  await expect(
+    page.getByRole("dialog", { name: "Settings", exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeFocused();
+  const memberAccount = drawer.getByLabel(
+    "Account · Signed in as Reader Seven",
+    { exact: true },
+  );
+  await expect(memberAccount).toBeVisible();
+  await memberAccount.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    drawer.getByText("Account · Reader Seven", { exact: true }),
+  ).toBeVisible();
+  await sample(page, info, "drawer-account", drawer);
+  await page.keyboard.press("Escape");
+  await expect(headerBoards(page)).toBeFocused();
+
+  const results = page.getByRole("region", {
+    name: "Thread results",
+    exact: true,
+  });
+  await headerThreads(page).click();
+  await expect(results).toBeVisible();
+  await expect(reading(page)).toBeHidden();
+  await native("Retained Board", `${board}&tsdm-native=1`);
+  await link(page, "Board subject 1").click();
+  await expect(page.locator("#pid102")).toBeFocused();
+
+  for (const [name, expected] of [
+    ["All boards", `${forum}?tsdm-native=1`],
+    ["Messages", `${messages}&tsdm-native=1`],
+    ["Search", `${search}&adv=yes&tsdm-native=1`],
+    ["Saved", `${favorite}thread&tsdm-native=1`],
+    ["Notices", `${notices}&tsdm-native=1`],
+    ["Drafts", `${drafts}&tsdm-native=1`],
+  ] as const) {
+    const before = count(page);
+    if (name === "All boards")
+      authorize(
+        page,
+        forum,
+        `<div class="bm bmw fl"><div class="bm_h"><h2>Community</h2></div><table><tr><td><h2><a href="${board}">Music discussion</a></h2></td></tr></table></div>`,
+      );
+    if (name === "Search") authorize(page, `${search}&adv=yes`, searchForm);
+    await headerBoards(page).click();
+    await drawer.getByRole("button", { name, exact: true }).click();
+    await expect(drawer).toBeHidden();
+    await native(name, expected);
+    if (name === "All boards") {
+      await expect(link(page, "Music discussion")).toBeVisible();
+      await page.goBack();
+    } else await opener(page).click();
+    await expect(page.locator("#pid102")).toBeFocused();
+    expect(count(page) - before).toBe(
+      name === "Search" || name === "All boards" ? 1 : 0,
+    );
+  }
+
+  await headerBoards(page).click();
+  await drawer.getByRole("button", { name: "Messages", exact: true }).click();
+  authorize(page, messages, peerList);
+  await button(page, "Load messages").click();
+  authorize(page, peer(9), history(9, names.nine));
+  await link(page, `Read private conversation with ${names.nine}`).click();
+  await native("Peer 9", `${peer(9)}&tsdm-native=1#last`);
+  await opener(page).click();
+  await expect(
+    link(page, `Read private conversation with ${names.nine}`),
+  ).toBeFocused();
+  const before = count(page);
+  await headerThreads(page).click();
+  await expect(results).toBeVisible();
+  await native("Retained Board from Messages", `${board}&tsdm-native=1`);
+  expect(count(page)).toBe(before);
+  await info.attach("native-destinations.json", {
+    body: JSON.stringify(routes),
+    contentType: "application/json",
+  });
+});
+
+test("J138.mobile: the header localizes and reading and writing own the safe bottom edge", async ({
+  page,
+}, info) => {
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setSafeAreaInsetsOverride", {
+    insets: { top: 24, left: 18, right: 20, bottom: 12, bottomMax: 34 },
+  });
+  await mount(page, 390, board, 844);
+  const header = workspaceHeader(page);
+  const drawer = page.locator(".pane-drawer");
+  const measure = (locator: Locator) =>
+    locator.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return {
+        rect: node.getBoundingClientRect().toJSON() as {
+          left: number;
+          right: number;
+          top: number;
+          bottom: number;
+          width: number;
+          height: number;
+        },
+        paddingBottom: parseFloat(style.paddingBottom),
+        boundary: parseFloat(style.borderBottomWidth),
+        background: style.backgroundColor,
+        outline: parseFloat(style.outlineWidth),
+        focusVisible: node.matches(":focus-visible"),
+      };
+    });
+  expect(await page.locator(".destination-bar").count()).toBe(0);
+  const conversation = page.locator(".conversation-region");
+  const readBounds = await measure(conversation);
+  expect(readBounds.rect).toMatchObject({ left: 0, right: 390, bottom: 844 });
+  const replyEntry = await measure(page.locator(".composer-entry"));
+  expect(replyEntry.rect.bottom).toBe(844);
+  expect(replyEntry.paddingBottom).toBeGreaterThanOrEqual(34);
+  const measurements: Record<string, unknown> = { readBounds, replyEntry };
+  for (const [language, boards, threads, native, settings, close] of [
+    ["zh-CN", "版块面板", "主题面板", "在原版论坛中继续", "设置", "关闭"],
+    ["zh-TW", "版塊面板", "主題面板", "在原版論壇中繼續", "設定", "關閉"],
+    [
+      "en",
+      "Boards pane",
+      "Threads pane",
+      "Continue in native forum",
+      "Settings",
+      "Close",
+    ],
+  ] as const) {
+    await header.getByRole("button").first().click();
+    await drawer.locator(".navigation-settings").click();
+    const dialog = page.getByRole("dialog");
+    await dialog.locator("select").selectOption(language);
+    if (language === "en") {
+      await dialog.getByLabel("Dark", { exact: true }).check();
+      await dialog.locator('input[type="range"]').fill("150");
+    }
+    await page.keyboard.press("Escape");
+    await expect(
+      drawer.getByRole("button", { name: settings, exact: true }),
+    ).toBeFocused();
+    await expect(
+      drawer.getByRole("button", { name: close, exact: true }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    const controls = [
+      header.getByRole("button", { name: boards, exact: true }),
+      header.getByRole("button", { name: threads, exact: true }),
+      header.getByRole("link", { name: native, exact: true }),
+    ];
+    await expect(controls[0]!).toBeFocused();
+    const geometry = [];
+    for (const [index, control] of controls.entries()) {
+      if (index) await page.keyboard.press("Tab");
+      await expect(control).toBeFocused();
+      await expect(control.locator(".header-action-label")).toBeHidden();
+      const frame = await measure(control);
+      expect(frame.focusVisible).toBe(true);
+      expect(frame.outline).toBeGreaterThanOrEqual(2);
+      expect(frame.rect.width).toBeGreaterThanOrEqual(44);
+      expect(frame.rect.height).toBeGreaterThanOrEqual(44);
+      expect(frame.rect.left).toBeGreaterThanOrEqual(18);
+      expect(frame.rect.right).toBeLessThanOrEqual(370);
+      expect(frame.rect.top).toBeGreaterThanOrEqual(24);
+      geometry.push(frame);
+    }
+    measurements[language] = geometry;
+  }
+  const dark = await measure(header);
+  expect(dark.background).toBe("rgb(0, 0, 0)");
+  expect(dark.boundary).toBeGreaterThanOrEqual(1);
+  await sample(page, info, "mobile-dark", header);
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.keyboard.press("Shift+Tab");
+  await expect(headerThreads(page)).toBeFocused();
+  const forced = await measure(header);
+  expect(forced.boundary).toBeGreaterThanOrEqual(1);
+  expect((await measure(headerThreads(page))).focusVisible).toBe(true);
+  await sample(page, info, "mobile-forced-colors", header);
+
+  authorize(
+    page,
+    `${forum}?mod=post&action=reply&fid=5&tid=42&tsdmapp=json&reppost=102`,
+    replyForm,
+  );
+  await preparePostReply(page, "102");
+  const source = await selectSourceEditor(page);
+  await source.fill("Retained source above the safe edge");
+  const writingBounds = await measure(page.locator(".source-writing"));
+  expect(writingBounds.rect).toMatchObject({
+    left: 0,
+    right: 390,
+    bottom: 844,
+  });
+  expect(writingBounds.paddingBottom).toBeGreaterThanOrEqual(34);
+  const send = button(page, "Send reply");
+  await send.scrollIntoViewIfNeeded();
+  const sendBounds = await measure(send);
+  expect(sendBounds.rect.bottom).toBeLessThanOrEqual(810);
+  await sample(page, info, "mobile-writing", conversation);
+  await info.attach("safe-area-and-focus.json", {
+    body: JSON.stringify({
+      ...measurements,
+      dark,
+      forced,
+      writingBounds,
+      sendBounds,
+    }),
+    contentType: "application/json",
+  });
+  await session.detach();
+});
+
+test("J138.desktop: text labels and the docked Thread toggle preserve current destinations", async ({
+  page,
+}, info) => {
+  await mount(page, 1280);
+  const list = page.getByRole("region", {
+    name: "Thread results",
+    exact: true,
+  });
+  await expect(list).toBeVisible();
+  await expect(headerThreads(page)).toHaveAttribute("aria-expanded", "true");
+  for (const [locator, label] of [
+    [headerBoards(page), "Boards"],
+    [headerThreads(page), "Threads"],
+    [headerNative(page), "Native forum"],
+  ] as const) {
+    await expect(locator.locator(".header-action-label")).toBeVisible();
+    await expect(locator.locator(".header-action-label")).toHaveText(label);
+  }
+  await headerThreads(page).click();
+  await expect(list).toBeHidden();
+  await expect(reading(page)).toBeVisible();
+  await expect(headerThreads(page)).toHaveAttribute("aria-expanded", "false");
+  await headerThreads(page).click();
+  await expect(list).toBeVisible();
+  const start = count(page);
+  await headerBoards(page).click();
+  await expect(headerBoards(page)).toHaveAttribute("aria-expanded", "false");
+  await headerBoards(page).press("Enter");
+  await expect(headerBoards(page)).toHaveAttribute("aria-expanded", "true");
+  await button(page, "Saved").click();
+  await headerThreads(page).click();
+  await expect(list).toBeVisible();
+  await expect(headerNative(page)).toHaveAttribute(
+    "href",
+    `${board}&tsdm-native=1`,
+  );
+  expect(count(page)).toBe(start);
+  await page.setViewportSize({ width: 600, height: 844 });
+  await expect(
+    headerBoards(page).locator(".header-action-label"),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 599, height: 844 });
+  await expect(headerBoards(page).locator(".header-action-label")).toBeHidden();
+  await sample(page, info, "text-to-icons", workspaceHeader(page));
+  const nativeBoard = `${board}&tsdm-native=1`;
+  fixtures.get(page)!.expected.push({
+    method: "GET",
+    url: nativeBoard,
+    body: null,
+    navigation: true,
+    response: "document",
+  });
+  await headerNative(page).click();
+  await expect(page).toHaveURL(nativeBoard);
+  await expect(page.getByText("Native forum", { exact: true })).toBeVisible();
 });

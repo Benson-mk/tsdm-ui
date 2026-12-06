@@ -2035,14 +2035,15 @@ export function createWorkspace(
         break;
       retained = retained.originKey ? entryFor(retained.originKey) : undefined;
     }
-    clearDownload();
-    ++sequence;
-    capture();
     const board =
       retained?.result?.kind === "board" &&
       (knownAccount === null || retained.account === knownAccount)
         ? retained
         : undefined;
+    if (!board && current.result?.kind === "directory") return;
+    clearDownload();
+    ++sequence;
+    capture();
     const entry = newEntry(
       board?.destination ?? `${new URL(destination).origin}/forum.php`,
       current.key,

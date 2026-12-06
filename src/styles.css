@@ -1839,8 +1839,8 @@ select {
   min-height: calc(60px + var(--safe-top));
   padding-top: calc(8px + var(--safe-top));
   padding-bottom: 8px;
-  padding-left: max(16px, var(--safe-left));
-  padding-right: max(16px, var(--safe-right));
+  padding-left: max(16px, calc(var(--safe-left) + 5px));
+  padding-right: max(16px, calc(var(--safe-right) + 5px));
   background: var(--surface);
 }
 :host .workspace-body > .boards-region {
@@ -2383,8 +2383,10 @@ input {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: none;
-  margin-left: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  justify-content: flex-end;
+  margin: 0 0 0 auto;
 }
 .header-action {
   gap: 8px;
@@ -2401,27 +2403,24 @@ input {
 .workspace > header .brand {
   flex: none;
 }
-@media (min-width: 960px) {
+@media (min-width: 600px) {
   .header-navigation {
-    flex: 0 1 auto;
     flex-wrap: wrap;
-    justify-content: flex-end;
+  }
+  .header-action {
+    padding-inline: 8px;
   }
 }
-@media (max-width: 959px) {
+@media (max-width: 599px) {
   .workspace > header {
-    padding-left: max(8px, var(--safe-left));
-    padding-right: max(8px, var(--safe-right));
+    padding-left: max(8px, calc(var(--safe-left) + 5px));
+    padding-right: max(8px, calc(var(--safe-right) + 5px));
     gap: 4px;
   }
   .workspace > header .brand {
     font-size: 24px;
     gap: 8px;
     margin-right: auto;
-  }
-  .workspace > header .brand-mark {
-    width: 44px;
-    height: 44px;
   }
   .header-action-label {
     display: none;
@@ -2430,9 +2429,6 @@ input {
     width: 44px;
     height: 44px;
     padding: 8px;
-    flex: none;
-  }
-  .navigation-preferences {
     flex: none;
   }
 }
@@ -2488,7 +2484,8 @@ input {
     gap: 0;
   }
   .workspace > header .brand {
-    gap: 0;
+    gap: 4px;
+    font-size: 20px;
   }
   .workspace > header .brand-mark {
     width: 24px;
@@ -2525,6 +2522,25 @@ input {
 }
 .pane-drawer .navigation-footer {
   padding-bottom: 12px;
+}
+.navigation-account-details {
+  min-width: 0;
+}
+.navigation-account-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  list-style: none;
+  min-height: 44px;
+  cursor: pointer;
+}
+.navigation-account-details[open] .workspace-icon {
+  transform: rotate(180deg);
+}
+.navigation-account-details > p {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
 }
 .navigation-footer .navigation-account {
   min-width: 0;
@@ -3153,65 +3169,6 @@ input {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.workspace[data-destination-bar="true"] {
-  --workspace-content-bottom: 0px;
-}
-.destination-bar {
-  flex: none;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 2px;
-  margin: 0;
-  padding: 3px max(4px, var(--safe-right)) calc(3px + var(--safe-bottom))
-    max(4px, var(--safe-left));
-  border-top: 1px solid var(--separator);
-  background: var(--surface);
-}
-.destination-bar button {
-  width: 100%;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  padding: 3px 2px;
-  border-radius: 8px;
-  font-size: calc(0.75rem * var(--text-scale, 1));
-  line-height: 1.15;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.destination-bar .workspace-icon {
-  width: 18px;
-  height: 18px;
-}
-.destination-bar :focus-visible {
-  outline-offset: -3px;
-  box-shadow: none;
-}
-.destination-bar [aria-current="page"],
-.destination-entries [aria-current="page"] {
-  background: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.destination-dialog-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
-.destination-dialog-heading h2 {
-  overflow-wrap: anywhere;
-}
-.destination-entries {
-  display: grid;
-  gap: 4px;
-}
-.destination-entries button {
-  gap: 8px;
-  justify-content: flex-start;
-  border-radius: 8px;
 }
 
 /* The accepted sidebar prototype's presentation roles. */

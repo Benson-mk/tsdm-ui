@@ -124,8 +124,8 @@ test("IM73.edges: exposed surfaces protect top, lateral and stable bottom edges 
   expect(top.x).toBe(0);
   expect(top.width).toBe(1280);
   expect(top.top).toBe(32); // 24px safe top + the prototype's 8px content inset.
-  expect(top.left).toBe(42);
-  expect(top.right).toBe(36);
+  expect(top.left).toBe(47); // Lateral safe inset plus the 3px outline and its 2px offset.
+  expect(top.right).toBe(41);
   expect(top.background).not.toBe("rgba(0, 0, 0, 0)");
   expect((await padding(".navigation-body")).left).toBe(42);
   expect((await padding(".navigation-footer")).left).toBe(42);
@@ -447,24 +447,15 @@ test("IM73.portrait-fallback: portrait edges and unavailable VisualViewport reta
       .querySelector(".writing-content")!
       .getBoundingClientRect().bottom,
   }));
-  const destinations = page.getByRole("navigation", {
-    name: "Main destinations",
-    exact: true,
-  });
-  const bar = await destinations.evaluate((node) => ({
-    bounds: node.getBoundingClientRect().toJSON(),
-    padding: getComputedStyle(node).paddingBottom,
-  }));
-  expect(state.padding).toBe("8px");
-  expect(bar.padding).toBe("37px");
-  expect(bar.bounds.bottom).toBe(844);
-  expect(state.bounds.bottom).toBeLessThanOrEqual(bar.bounds.top);
-  const action = await review.boundingBox();
+  await expect(page.locator(".destination-bar")).toHaveCount(0);
+  expect(state.padding).toBe("42px");
+  expect(state.bounds.bottom).toBe(844);
+  const action = (await review.boundingBox())!;
   await info.attach("portrait-reachable-action.json", {
-    body: JSON.stringify({ state, bar, action }),
+    body: JSON.stringify({ state, action }),
     contentType: "application/json",
   });
-  expect(action!.y + action!.height).toBeLessThanOrEqual(bar.bounds.top);
+  expect(action.y + action.height).toBeLessThanOrEqual(810);
   const topPadding = await page
     .locator(".workspace > header")
     .evaluate((node) => getComputedStyle(node).paddingTop);

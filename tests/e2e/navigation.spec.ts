@@ -595,7 +595,9 @@ for (const width of [390, 767, 768, 959, 960, 1146])
       await page.keyboard.press("Escape");
       await expect(settings).toBeFocused();
       await expect(
-        settings.locator("xpath=ancestor::footer").getByText("Reader Seven"),
+        settings
+          .locator("xpath=ancestor::footer")
+          .getByText("Reader Seven", { exact: true }),
       ).toBeVisible();
       await expect(
         boardTree(page).getByRole("link", {

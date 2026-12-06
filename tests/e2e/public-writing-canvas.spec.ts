@@ -431,7 +431,7 @@ async function draftJourney(page: Page, info: TestInfo, width: number) {
   await page.getByLabel("Text size").press("End");
   await expect(page.getByLabel("Text size")).toHaveValue("150");
   await closeSettingsToWorkspace(page);
-  await button(page, "More").click();
+  await button(page, "Boards pane").click();
   await button(page, "Drafts").click();
   allow(page, responseURL(draftList), draftListBody);
   await button(page, "Load forum drafts").click();
