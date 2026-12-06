@@ -403,7 +403,7 @@ export function createWriting(
     if (
       !replace &&
       selectedReplyThread === threadId &&
-      (!current || current.replyTarget?.threadId === threadId)
+      (current ? current.replyTarget?.threadId === threadId : !destination)
     )
       return;
     selectedReplyThread = threadId;

@@ -8,7 +8,7 @@ import {
   type ReplyRow,
   type ReplyUpdate,
 } from "./reply-recovery";
-import { shallowRef, readonly, nextTick, watch } from "vue";
+import { computed, shallowRef, readonly, nextTick, watch } from "vue";
 import { createPreferences, type PreferenceHost } from "./preferences";
 import {
   describeDestination,
@@ -1425,6 +1425,72 @@ export function createWorkspace(
       requested?.kind === "thread" && !explicitTarget,
     );
   }
+  const failedReplyThread = computed(() => {
+    const current = state.value;
+    if (
+      current.loading ||
+      current.documentNavigation ||
+      current.reading ||
+      !(
+        current.failure ||
+        current.missing ||
+        (current.result && !success(current.result))
+      )
+    )
+      return null;
+    const route = routeFor(current.destination);
+    if (route?.kind !== "thread" && route?.kind !== "redirect") return null;
+    const query = route.url.searchParams;
+    const threadId =
+      route.kind === "redirect"
+        ? (query.get("ptid") ?? query.get("tid"))
+        : query.get("tid");
+    return threadId && writing.localReplyThreads.value.includes(threadId)
+      ? threadId
+      : null;
+  });
+  async function resumeLocalReply(threadId: string): Promise<boolean> {
+    if (writing.deferViewChange(() => void resumeLocalReply(threadId)))
+      return false;
+    if (!writing.localReplyThreads.value.includes(threadId)) return false;
+    const slot = writing.replySlot(threadId);
+    if (!slot?.replyTarget) return false;
+    const atThread = () => {
+      const current = state.value.result;
+      return (
+        (current?.kind === "thread" && current.thread.id === threadId) ||
+        failedReplyThread.value === threadId
+      );
+    };
+    if (!atThread()) {
+      const url = new URL("/forum.php", destination);
+      url.search = new URLSearchParams({
+        mod: "viewthread",
+        tid: threadId,
+      }).toString();
+      const opening = openThread(url.href, threadId);
+      const entryKey = state.value.key;
+      await opening;
+      if (state.value.key !== entryKey || pendingThread.value) return false;
+    }
+    if (
+      !atThread() ||
+      writing.replySlot(threadId)?.id !== slot.id ||
+      !writing.localReplyThreads.value.includes(threadId)
+    )
+      return false;
+    if (writing.state.value.context?.id !== slot.id) {
+      if (writing.canSelectThread()) writing.selectThread(threadId);
+      else {
+        // If a different writer owns the editor, use its existing replacement guard.
+        await writing.prepareReply(slot.board.id, slot.replyTarget);
+        return false;
+      }
+    }
+    if (writing.state.value.context?.id !== slot.id) return false;
+    if (!writing.state.value.visible) writing.show();
+    return true;
+  }
   async function openPrivateConversation(
     url: string,
     selection: string | null = null,
@@ -2172,6 +2238,8 @@ export function createWorkspace(
     },
     start,
     pendingThread: readonly(pendingThread),
+    failedReplyThread,
+    resumeLocalReply,
     cancelThreadChange: () => {
       pendingThread.value = null;
       writing.show();

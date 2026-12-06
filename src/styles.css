@@ -1487,7 +1487,8 @@ select {
   .board-thread-list .thread-row .subject {
     font-size: calc(1.02rem * var(--text-scale, 1));
   }
-  .board-thread-list .thread-row > span {
+  .board-thread-list .thread-row > span,
+  .board-thread-list .local-reply-indicator {
     grid-column: 1;
   }
   .board-thread-list .thread-row-footer {
@@ -3466,6 +3467,42 @@ input {
   color: inherit;
   margin-inline-start: auto;
   padding-inline: 4px;
+}
+.local-reply-links {
+  margin-block: 4px 12px;
+  font-size: calc(0.875rem * var(--text-scale, 1));
+}
+.local-reply-links h2 {
+  font-size: calc(1rem * var(--text-scale, 1));
+}
+.local-reply-links button,
+.local-reply-links summary,
+.board-thread-list .local-reply-indicator {
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.local-reply-links summary {
+  align-content: center;
+}
+.local-reply-links button {
+  display: flex;
+}
+.local-reply-links button,
+.board-thread-list .local-reply-indicator {
+  gap: 6px;
+}
+.local-reply-links .workspace-icon,
+.local-reply-indicator .workspace-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.board-thread-list .local-reply-indicator {
+  color: var(--muted);
+  font-size: calc(0.875rem * var(--text-scale, 1));
 }
 .board-active-criteria {
   display: flex;

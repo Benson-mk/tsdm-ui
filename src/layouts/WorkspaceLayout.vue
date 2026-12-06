@@ -40,6 +40,7 @@ import NoticesView from "../components/NoticesView.vue";
 import DestinationLoadStatus from "../components/DestinationLoadStatus.vue";
 import SourceWriting from "../components/SourceWriting.vue";
 import ReplySends from "../components/ReplySends.vue";
+import LocalReplyLinks from "../components/LocalReplyLinks.vue";
 import WritingDestination from "../components/WritingDestination.vue";
 import { editorText } from "../components/editor-strings";
 import ContentView from "../components/ContentView";
@@ -1387,6 +1388,50 @@ const boardResultsAvailable = computed(
     !!boardContext.value &&
     (state.value.section === "boards" || state.value.result?.kind === "board"),
 );
+const localReplies = computed(() => {
+  const account = props.workspace.accountObservation.value;
+  return props.workspace.writing.localReplyThreads.value.flatMap((threadId) => {
+    const slot = props.workspace.writing.replySlot(threadId);
+    if (!slot) return [];
+    const boardId = slot.board.id;
+    const url = new URL("/forum.php", state.value.destination);
+    url.search = new URLSearchParams({
+      mod: "viewthread",
+      tid: threadId,
+    }).toString();
+    const label =
+      (reading.value?.thread.id === threadId && reading.value.thread.title) ||
+      (boardContext.value?.id === boardId &&
+        boardContext.value.threads.find((row) => row.id === threadId)?.label) ||
+      (account &&
+        props.workspace.threadHistory.find(url.href, account)?.thread.title) ||
+      insert(text.value.writingThread, threadId);
+    return [{ threadId, boardId, label }];
+  });
+});
+const boardLocalReplies = computed(() =>
+  localReplies.value.filter(
+    (reply) => reply.boardId === boardContext.value?.id,
+  ),
+);
+const boardLocalReplyIds = computed(
+  () => new Set(boardLocalReplies.value.map(({ threadId }) => threadId)),
+);
+const failedLocalReply = computed(() =>
+  localReplies.value.find(
+    ({ threadId }) => threadId === props.workspace.failedReplyThread.value,
+  ),
+);
+async function resumeLocalReply(threadId: string) {
+  if (
+    props.workspace.writing.deferViewChange(
+      () => void resumeLocalReply(threadId),
+    )
+  )
+    return;
+  if (!(await props.workspace.resumeLocalReply(threadId))) return;
+  narrowBrowsing.value = false;
+}
 const publicThreadsToggle = computed(
   () =>
     !personalCanvas.value &&
@@ -3355,6 +3400,23 @@ function boardIdFrom(url: string) {
           }}
         </p>
       </section>
+      <section
+        v-if="
+          failedLocalReply &&
+          (!writing.visible ||
+            writing.context?.replyTarget?.threadId !==
+              failedLocalReply.threadId)
+        "
+      >
+        <button
+          :aria-label="
+            insert(text.resumeReplyAfterFailure, failedLocalReply.label)
+          "
+          @click="resumeLocalReply(failedLocalReply.threadId)"
+        >
+          {{ insert(text.resumeReplyIn, failedLocalReply.label) }}
+        </button>
+      </section>
     </div>
     <section
       v-if="favorite.message"
@@ -3629,6 +3691,12 @@ function boardIdFrom(url: string) {
         data-scroll-pane="results"
       >
         <h1>{{ sectionInfo.title }}</h1>
+        <LocalReplyLinks
+          v-if="state.section === 'drafts'"
+          :replies="localReplies"
+          :language="workspace.preferences.state.value.language"
+          @resume="resumeLocalReply"
+        />
         <h2>{{ sectionInfo.heading }}</h2>
         <p>{{ sectionInfo.description }}</p>
         <template v-if="state.section === 'drafts'">
@@ -4113,6 +4181,13 @@ function boardIdFrom(url: string) {
             </details>
           </div>
         </div>
+        <LocalReplyLinks
+          :key="boardContext.id"
+          :replies="boardLocalReplies"
+          :language="workspace.preferences.state.value.language"
+          on-board
+          @resume="resumeLocalReply"
+        />
         <div v-if="boardContext.criteria.length" class="board-active-criteria">
           <ul :aria-label="text.criteria">
             <li
@@ -4136,10 +4211,13 @@ function boardIdFrom(url: string) {
           class="thread-row"
           :data-thread-id="row.id"
         >
-          <span
-            v-if="workspace.writing.localReplyThreads.value.includes(row.id)"
+          <button
+            v-if="boardLocalReplyIds.has(row.id)"
             class="local-reply-indicator"
-            >{{ text.localReplyDraft }}</span
+            :aria-label="`${text.localReplyDraft} · ${insert(text.resumeReplyIn, row.label)}`"
+            @click="resumeLocalReply(row.id)"
+          >
+            <WorkspaceIcon name="compose" />{{ text.localReplyDraft }}</button
           ><span v-if="row.pinned">{{ text.pinned }}</span
           ><span v-if="row.moved">{{ text.moved }}</span
           ><span v-if="row.category" class="thread-category">{{
