@@ -178,13 +178,8 @@ test("UI92.browsing-edges: unselected results own the outside right edge and com
     await results.evaluate((node) =>
       parseFloat(getComputedStyle(node).paddingRight),
     ),
-  ).toBe(24);
-  // #96 keeps a reader placeholder beside the fixed desktop list. It owns the exposed right edge.
-  expect(
-    await page
-      .locator(".reader-placeholder")
-      .evaluate((node) => parseFloat(getComputedStyle(node).paddingRight)),
   ).toBe(48);
+  await expect(page.locator(".conversation-region")).toBeHidden();
   await page.getByRole("button", { name: "Boards pane", exact: true }).click();
   expect(
     await results.evaluate((node) =>
@@ -229,11 +224,15 @@ test("UI92.browsing-edges: unselected results own the outside right edge and com
   await page.setViewportSize({ width: 375, height: 560 });
   await page.getByRole("button", { name: "Threads pane", exact: true }).click();
   await expect(results).toBeVisible();
-  expect(
-    await page
-      .locator(".browsing-writing-status")
-      .evaluate((node) => parseFloat(getComputedStyle(node).paddingBottom)),
-  ).toBe(40); // Narrow navigation owns the safe edge while the composer is parked.
+  // The destination bar owns the safe edge while the composer is parked.
+  await expect(page.locator(".destination-bar")).toHaveCSS(
+    "padding-bottom",
+    "43px",
+  );
+  await expect(page.locator(".browsing-writing-status")).toHaveCSS(
+    "padding-bottom",
+    "0px",
+  );
   await cdp.detach();
 });
 

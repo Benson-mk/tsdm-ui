@@ -1470,6 +1470,35 @@ select {
 .board-thread-list .thread-row-details dd {
   margin: 0;
 }
+.board-thread-list {
+  container: board-list / inline-size;
+}
+@container board-list (min-width: 560px) {
+  .board-thread-list .thread-row {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: 0 20px;
+    padding: 6px 12px;
+    margin-block-end: 2px;
+    border-radius: 8px;
+    box-shadow: none;
+  }
+  .board-thread-list .thread-row .subject {
+    font-size: calc(1.02rem * var(--text-scale, 1));
+  }
+  .board-thread-list .thread-row > span {
+    grid-column: 1;
+  }
+  .board-thread-list .thread-row-footer {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .board-thread-list .latest-reply,
+  .board-thread-list .thread-details-trigger {
+    font-size: calc(0.84rem * var(--text-scale, 1));
+  }
+}
 .conversation-region > .reader-placeholder {
   display: flex;
   align-items: center;

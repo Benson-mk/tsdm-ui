@@ -805,7 +805,7 @@ test("B3.native-escape: Escape closes a filter opened before narrow docking and 
 });
 
 for (const variant of ["desktop", "narrow", "dark", "forced"] as const)
-  test(`Pane.icons-${variant}: soft thread rows and compact icon counts retain selection and keyboard boundaries`, async ({
+  test(`Pane.icons-${variant}: Board index and compact row surfaces retain selection and keyboard boundaries`, async ({
     page,
   }, info) => {
     const width = variant === "narrow" ? 390 : 1440;
@@ -854,7 +854,7 @@ for (const variant of ["desktop", "narrow", "dark", "forced"] as const)
       });
       await expect(pane.locator('.thread-row[data-thread-id="42"]')).toHaveCSS(
         "box-shadow",
-        variant === "forced" ? "none" : "rgba(0, 0, 0, 0.06) 0px 4px 16px 0px",
+        variant === "narrow" ? "rgba(0, 0, 0, 0.06) 0px 4px 16px 0px" : "none",
       );
       await info.attach("unselected-list.png", {
         body: await page.screenshot(),

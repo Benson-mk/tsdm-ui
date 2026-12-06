@@ -1,16 +1,19 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { clickThreadTool } from "./navigation-ui";
+import {
+  closeSettingsToWorkspace,
+  openSettings,
+  clickThreadTool,
+} from "./navigation-ui";
 
 const origin = "https://www.tsdm39.com";
 const boardURL = `${origin}/forum.php?mod=forumdisplay&fid=5`;
 const account =
   '<div id="um"><strong><a href="home.php?mod=space&uid=7">Reader Seven</a></strong></div>';
-const board = `${account}<div id="ct"><h1><a href="${boardURL}">音樂討論</a></h1></div><table id="threadlisttableid">${Array.from({ length: 40 }, (_, i) => `<tbody id="normalthread_${42 + i}"><tr><th><a class="xst" href="forum.php?mod=viewthread&tid=${42 + i}">音樂筆記 ${i}：完整而很長的繁體中文討論標題與閱讀心得</a></th><td class="by"><cite>很長的繁體中文會員名稱</cite></td></tr></tbody>`).join("")}</table>`;
+const board = `${account}<div id="ct"><h1><a href="${boardURL}">音樂討論</a></h1></div><table id="threadlisttableid">${Array.from({ length: 40 }, (_, i) => `<tbody id="normalthread_${42 + i}"><tr><th><a class="xst" href="forum.php?mod=viewthread&tid=${42 + i}">音樂筆記 ${i}：完整而很長的繁體中文討論標題與閱讀心得</a></th><td class="by"><cite>很長的繁體中文會員名稱</cite><em>2026-11-13</em></td><td class="num"><a>12</a><em>80</em></td><td class="by"><cite>Latest listener</cite><em>2026-11-15 08:30</em></td></tr></tbody>`).join("")}</table>`;
 const thread = (id: string) =>
   `${account}<div id="pt"><a href="${boardURL}">音樂討論</a></div><div id="postlist"><h1 id="thread_subject">閱讀 ${id}</h1><div id="post_101"><div class="authi"><a href="home.php?mod=space&uid=9">作者</a></div><a id="postnum101">1</a><div class="pcb"><p>完整內容</p></div></div></div>`;
 async function open(page: Page) {
-  page.on("pageerror", (error) => console.log("Browser error:", error.message));
   const requests: { url: string; method: string }[] = [];
   const built = readFileSync("dist/tsdm-ui.user.js", "utf8");
   await page.context().route("**/*", async (route) => {
@@ -27,69 +30,123 @@ async function open(page: Page) {
         body: `<html><body><script src="${origin}/__stable.js"></script></body></html>`,
       });
     requests.push({ url: url.href, method: request.method() });
-    return route.fulfill({
-      contentType: "application/json",
-      body: JSON.stringify({
-        document:
-          url.searchParams.get("mod") === "forumdisplay"
-            ? board
-            : thread(url.searchParams.get("tid") ?? "42"),
-      }),
-    });
+    const kind = url.searchParams.get("mod");
+    if (kind === "forumdisplay" || kind === "viewthread")
+      return route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          document:
+            kind === "forumdisplay"
+              ? board
+              : thread(url.searchParams.get("tid")!),
+        }),
+      });
+    return route.abort();
   });
   await page.goto(boardURL);
   await expect(page.locator(".thread-row")).toHaveCount(40);
   return requests;
 }
 
-test("B1.desktop: unopened board retains compact width when a visible thread opens", async ({
+test("B1.desktop: Board index uses the available width for flat rows and docks at 300px after selection", async ({
   page,
 }, info) => {
   const requests = await open(page);
+  info.annotations.push({
+    type: "browser-version",
+    description: page.context().browser()!.version(),
+  });
   const list = page.locator("#thread-list-pane");
-  try {
-    await info.attach("browser-runtime.json", {
-      body: JSON.stringify({
-        browser: page.context().browser()!.version(),
-        userAgent: await page.evaluate(() => navigator.userAgent),
-      }),
-      contentType: "application/json",
+  const row = list.locator("[data-thread-id]").first();
+  const title = row.getByRole("link", {
+    name: "音樂筆記 0：完整而很長的繁體中文討論標題與閱讀心得",
+    exact: true,
+  });
+  await expect(title).toHaveAttribute(
+    "href",
+    `${origin}/forum.php?mod=viewthread&tid=42`,
+  );
+  await expect(
+    row.getByText("Latest listener · 2026-11-15 08:30"),
+  ).toBeVisible();
+  await expect(row.getByRole("button", { name: /12 replies/ })).toBeVisible();
+  const geometry = () =>
+    row.evaluate((node) => {
+      const list = node.closest("#thread-list-pane")!;
+      const rowBounds = node.getBoundingClientRect();
+      const subject = node.querySelector(".subject")!;
+      const titleBounds = subject.getBoundingClientRect();
+      const latest = node.querySelector(".latest-reply")!;
+      const latestBounds = latest.getBoundingClientRect();
+      const style = getComputedStyle(node);
+      const titleStyle = getComputedStyle(subject);
+      return {
+        viewport: { width: innerWidth, height: innerHeight },
+        availableWidth:
+          list.parentElement!.getBoundingClientRect().right -
+          list.getBoundingClientRect().left,
+        width: list.getBoundingClientRect().width,
+        left: list.getBoundingClientRect().left,
+        rowWidth: rowBounds.width,
+        latestLeft: latestBounds.left,
+        titleRight: titleBounds.right,
+        shadow: style.boxShadow,
+        background: style.backgroundColor,
+        accent: getComputedStyle((node.getRootNode() as ShadowRoot).host)
+          .getPropertyValue("--accent")
+          .trim(),
+        color: titleStyle.color,
+        focusStyle: titleStyle.outlineStyle,
+        focusWidth: parseFloat(titleStyle.outlineWidth),
+      };
     });
-    const before = await list.boundingBox();
-    await expect(page.locator(".reader-placeholder")).toBeVisible();
-    await info.attach("before.png", {
+  const before = await geometry();
+  try {
+    await info.attach("index.png", {
       body: await page.screenshot(),
       contentType: "image/png",
     });
-    const link = list.getByRole("link", {
-      name: "音樂筆記 0：完整而很長的繁體中文討論標題與閱讀心得",
-      exact: true,
-    });
-    const bounds = await link.boundingBox();
-    await expect(link).toHaveAttribute(
-      "href",
-      `${origin}/forum.php?mod=viewthread&tid=42`,
-    );
-    await page.mouse.click(bounds!.x + 10, bounds!.y + 10);
+    expect(before.width).toBe(before.availableWidth);
+    expect(before.rowWidth).toBeGreaterThan(900);
+    expect(before.latestLeft).toBeGreaterThan(before.titleRight);
+    expect(before.shadow).toBe("none");
+    await expect(page.locator(".conversation-region")).toBeHidden();
+    await page
+      .getByRole("button", { name: "Threads pane", exact: true })
+      .click();
+    await expect(list).toBeVisible();
+    await title.focus();
+    await page.keyboard.press("Enter");
     await expect(
       page.getByRole("heading", { name: "閱讀 42", exact: true }),
     ).toBeVisible();
-    const after = await list.boundingBox();
+    await expect(title).toHaveAttribute("aria-current", "true");
+    // Use real keyboard navigation to expose the selected row's focus outline.
+    await title.focus();
+    await page.keyboard.press("Tab");
+    await expect(row.getByRole("button", { name: /12 replies/ })).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(title).toBeFocused();
+    const after = await geometry();
     await info.attach("geometry.json", {
       body: JSON.stringify({ before, after }),
       contentType: "application/json",
     });
-    expect(after!.width).toBe(before!.width);
-    expect(after!.x).toBe(before!.x);
-    expect(before!.width).toBeLessThanOrEqual(400);
+    expect(after.width).toBe(300);
+    expect(after.left).toBe(before.left);
+    expect(after.background).toBe("rgb(235, 245, 232)");
+    expect(after.color).toBe("rgb(0, 0, 0)");
+    expect(after.focusStyle).toBe("solid");
+    expect(after.focusWidth).toBeGreaterThanOrEqual(2);
     expect(
-      await list
-        .locator(".thread-row")
-        .first()
-        .evaluate((node) => getComputedStyle(node).boxShadow),
-    ).not.toBe("none");
+      requests.map(({ url }) => new URL(url).searchParams.get("mod")),
+    ).toEqual(["forumdisplay", "viewthread"]);
   } finally {
-    await info.attach("after.png", {
+    await info.attach("index-bounds.json", {
+      body: JSON.stringify(before),
+      contentType: "application/json",
+    });
+    await info.attach("reader.png", {
       body: await page.screenshot(),
       contentType: "image/png",
     });
@@ -103,13 +160,17 @@ test("B1.desktop: unopened board retains compact width when a visible thread ope
 async function anchor(page: Page) {
   return page.locator("#thread-list-pane").evaluate((pane) => {
     const box = pane.getBoundingClientRect();
+    const top = pane
+      .querySelector(".board-header")!
+      .getBoundingClientRect().bottom;
     const row = [
       ...pane.querySelectorAll<HTMLElement>("[data-thread-id]"),
-    ].find((row) => row.getBoundingClientRect().bottom > box.top + 1)!;
+    ].find((row) => row.getBoundingClientRect().bottom > top + 1)!;
     return {
       id: row.dataset.threadId!,
-      offset: row.getBoundingClientRect().top - box.top,
+      offset: row.getBoundingClientRect().top - top,
       scrollTop: pane.scrollTop,
+      viewport: { width: innerWidth, height: innerHeight },
       width: box.width,
       x: box.x,
     };
@@ -128,10 +189,13 @@ async function chooseVisible(page: Page, keyboard = false) {
   const list = page.locator("#thread-list-pane");
   const target = await list.evaluate((pane) => {
     const box = pane.getBoundingClientRect();
+    const top = pane
+      .querySelector(".board-header")!
+      .getBoundingClientRect().bottom;
     const link = [...pane.querySelectorAll<HTMLAnchorElement>(".subject")].find(
       (link) => {
         const b = link.getBoundingClientRect();
-        return b.top > box.top + 20 && b.bottom < box.bottom - 20;
+        return b.top > top + 20 && b.bottom < box.bottom - 20;
       },
     )!;
     const b = link.getBoundingClientRect();
@@ -165,12 +229,22 @@ for (const keyboard of [false, true])
         node.scrollTop = 850;
       });
       const before = await anchor(page);
-      observations.push(before);
+      observations.push({ phase: "index", ...before });
+      expect(Number(before.id)).toBeGreaterThan(42);
       const first = await chooseVisible(page, keyboard);
       await expectAnchor(page, before);
+      const docked = await anchor(page);
+      observations.push({ phase: "docked", ...docked });
+      expect(docked.width).toBe(300);
+      expect(docked.width).toBeLessThan(before.width);
+      expect(docked.scrollTop).not.toBe(before.scrollTop);
       await expect(
         page.locator(`[data-thread-id="${first}"] .subject`),
       ).toHaveAttribute("aria-current", "true");
+      await info.attach("docked.png", {
+        body: await page.screenshot(),
+        contentType: "image/png",
+      });
       await list.evaluate((node) => {
         node.scrollTop += 300;
       });
@@ -180,10 +254,12 @@ for (const keyboard of [false, true])
       await clickThreadTool(page, "Back");
       await expectAnchor(page, switched);
       await clickThreadTool(page, "Back");
-      await expect(page.locator(".reader-placeholder")).toBeVisible();
+      await expect(page.locator(".conversation-region")).toBeHidden();
       await expectAnchor(page, before);
       if (keyboard) await expect(list.locator(".subject:focus")).toHaveCount(1);
-      observations.push(await anchor(page));
+      const returned = await anchor(page);
+      observations.push({ phase: "returned", ...returned });
+      expect(returned.width).toBe(before.width);
       expect(
         requests.filter(
           (r) => new URL(r.url).searchParams.get("mod") === "forumdisplay",
@@ -207,7 +283,7 @@ for (const keyboard of [false, true])
   });
 
 for (const back of [false, true])
-  test(`B1.narrow-${back ? "Back" : "Threads"}: hidden list restores the same row after 125% text reflow`, async ({
+  test(`B1.narrow-${back ? "Back" : "Threads"}: hidden list restores the same row after 130% text reflow`, async ({
     page,
   }, info) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -222,18 +298,17 @@ for (const back of [false, true])
       observations.push(before);
       await chooseVisible(page);
       await expect(list).toBeHidden();
-      // Browser presentation boundary: the production slider has 10% steps.
-      // Apply the exact required 125% text reflow while the real list is hidden.
-      await list.evaluate((node) => {
-        const host = (node.getRootNode() as ShadowRoot).host as HTMLElement;
-        host.style.setProperty("--text-scale", "1.25");
-      });
+      await expect(page.locator(".reading-pane")).toBeVisible();
+      await openSettings(page);
+      await page.getByRole("slider", { name: "Text size" }).fill("130");
+      await closeSettingsToWorkspace(page);
       if (back) await clickThreadTool(page, "Back");
       else
         await page
           .getByRole("button", { name: "Threads pane", exact: true })
           .click();
       await expect(list).toBeVisible();
+      await expect(page.locator(".reading-pane")).toBeHidden();
       observations.push(await anchor(page));
       await expectAnchor(page, before);
       expect(
@@ -242,6 +317,7 @@ for (const back of [false, true])
       expect((await anchor(page)).scrollTop).not.toBe(before.scrollTop);
       await chooseVisible(page, true);
       await expect(list).toBeHidden();
+      await expect(page.locator(".reading-pane")).toBeVisible();
       await page
         .getByRole("button", { name: "Threads pane", exact: true })
         .click();
@@ -288,7 +364,9 @@ test("B1.clipped-resize: shrinking a heavily clipped row retains the next comple
       // Place the complete next row, independently of inter-row whitespace.
       const row = pane.querySelector<HTMLElement>('[data-thread-id="46"]')!;
       pane.scrollTop +=
-        row.getBoundingClientRect().top - pane.getBoundingClientRect().top - 20;
+        row.getBoundingClientRect().top -
+        pane.querySelector(".board-header")!.getBoundingClientRect().bottom -
+        20;
     });
     await page.evaluate(
       () =>
@@ -299,6 +377,9 @@ test("B1.clipped-resize: shrinking a heavily clipped row retains the next comple
     const geometry = () =>
       list.evaluate((pane) => {
         const rect = pane.getBoundingClientRect();
+        const top = pane
+          .querySelector(".board-header")!
+          .getBoundingClientRect().bottom;
         return {
           width: rect.width,
           scrollTop: pane.scrollTop,
@@ -307,7 +388,7 @@ test("B1.clipped-resize: shrinking a heavily clipped row retains the next comple
               `[data-thread-id="${id}"]`,
             )!;
             const box = row.getBoundingClientRect();
-            return { id, offset: box.top - rect.top, height: box.height };
+            return { id, offset: box.top - top, height: box.height };
           }),
         };
       });

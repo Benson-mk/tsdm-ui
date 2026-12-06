@@ -115,15 +115,21 @@ test("IM65.browse: another board and filter retain reading while history restore
   const ledger = await open(page);
   const results = page.locator(".results-pane");
   await results
-    .getByRole("link", { name: "Complete listening title 8 音樂", exact: true })
+    .getByRole("link", {
+      name: "Complete listening title 15 音樂",
+      exact: true,
+    })
     .scrollIntoViewIfNeeded();
   const offset = await results.evaluate((node) => node.scrollTop);
   expect(offset).toBeGreaterThan(0);
   await results
-    .getByRole("link", { name: "Complete listening title 8 音樂", exact: true })
+    .getByRole("link", {
+      name: "Complete listening title 15 音樂",
+      exact: true,
+    })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Thread 50", exact: true }),
+    page.getByRole("heading", { name: "Thread 57", exact: true }),
   ).toBeVisible();
   const reader = page.locator(".reading-pane");
   await reader.evaluate((node) => {
@@ -142,7 +148,7 @@ test("IM65.browse: another board and filter retain reading while history restore
     .getByRole("button", { name: "All boards", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Thread 50", exact: true }),
+    page.getByRole("heading", { name: "Thread 57", exact: true }),
   ).toBeVisible();
   await page
     .getByRole("link", { name: "Animation discussion", exact: true })
@@ -152,7 +158,7 @@ test("IM65.browse: another board and filter retain reading while history restore
     results.getByRole("heading", { name: "Animation discussion", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Thread 50", exact: true }),
+    page.getByRole("heading", { name: "Thread 57", exact: true }),
   ).toBeVisible();
   expect(
     Math.abs(
@@ -167,7 +173,7 @@ test("IM65.browse: another board and filter retain reading while history restore
   expect(await results.evaluate((node) => node.scrollTop)).toBe(offset);
   await expect(
     results.getByRole("link", {
-      name: "Complete listening title 8 音樂",
+      name: "Complete listening title 15 音樂",
       exact: true,
     }),
   ).toHaveAttribute("aria-current", "true");
@@ -182,7 +188,7 @@ test("IM65.browse: another board and filter retain reading while history restore
     results.getByRole("heading", { name: "Animation discussion", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Thread 50", exact: true }),
+    page.getByRole("heading", { name: "Thread 57", exact: true }),
   ).toBeVisible();
   const restored = await page.locator(`#${anchor.id}`).evaluate((node) => ({
     top: node.getBoundingClientRect().top,

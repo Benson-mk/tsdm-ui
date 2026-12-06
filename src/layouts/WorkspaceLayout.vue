@@ -165,14 +165,7 @@ const sectionResultsVisible = computed(
 );
 const browseOnly = computed(
   () =>
-    !writingOnCanvas.value &&
-    (browsingCanvas.value ||
-      (!hasConversation.value &&
-        !(
-          threadsDocked.value &&
-          !personalCanvas.value &&
-          state.value.result?.kind === "board"
-        ))),
+    !writingOnCanvas.value && (browsingCanvas.value || !hasConversation.value),
 );
 const conversationVisible = computed(
   () =>
@@ -425,6 +418,13 @@ function togglePane(pane: DrawerPane) {
       });
       return;
     }
+    // A Board index has no neighboring Reader to give the list's space to.
+    if (
+      pane === "threads" &&
+      state.value.result?.kind === "board" &&
+      !hasConversation.value
+    )
+      return;
     if (!(pane === "boards" ? boardsDocked.value : threadsDocked.value)) {
       changeDrawer(drawer.value === pane ? null : pane);
       return;
@@ -2545,6 +2545,11 @@ onMounted(() => {
           : {}),
       });
       return position;
+    },
+    inheritResultsPosition(from, to) {
+      const browsing = browsingPositions.get(from);
+      if (browsing?.row && from.resultsScrollTop)
+        browsingPositions.set(to, browsing);
     },
     captureReading: () => {
       const reader =
