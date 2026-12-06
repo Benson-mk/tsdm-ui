@@ -12,9 +12,10 @@
 
 Use Node `24.22.0`, npm `11.21.1`, Playwright `1.64.1` and the lockfile. Each browser context exercises the built userscript against deterministic forum fixtures.
 
+With a populated local cache, use `npm ci --offline --cache "$NPM_CACHE"` in place of `npm ci`. Set `NPM_CACHE` to the cache directory you want to use.
+
 ```sh
-export PATH=/private/tmp/tsdm-forum-im-tools-1204/npm-pinned/node_modules/.bin:/private/tmp/tsdm-forum-im-tools-1204/node-v24.22.0-darwin-arm64/bin:$PATH
-npm ci --offline --cache /private/tmp/tsdm-forum-im-npm-cache-1204
+npm ci
 npm run build
 shasum -a 256 dist/tsdm-ui.user.js
 npm run typecheck

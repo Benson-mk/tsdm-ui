@@ -4,9 +4,10 @@
 
 Use Node `24.22.0`, npm `11.21.1`, the locked dependencies, and Edge or Chrome. Each case runs `dist/tsdm-ui.user.js` against intercepted forum requests in an offline browser context.
 
+With a populated local cache, use `npm ci --offline --cache "$NPM_CACHE"` in place of `npm ci`. Set `NPM_CACHE` to the cache directory you want to use.
+
 ```sh
-export PATH=/private/tmp/tsdm-forum-im-tools-1204/npm-pinned/node_modules/.bin:/private/tmp/tsdm-forum-im-tools-1204/node-v24.22.0-darwin-arm64/bin:$PATH
-npm ci --offline --cache /private/tmp/tsdm-forum-im-npm-cache-1204
+npm ci
 npm run build
 shasum -a 256 dist/tsdm-ui.user.js
 for channel in msedge chrome; do

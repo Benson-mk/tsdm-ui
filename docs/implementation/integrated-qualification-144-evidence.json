@@ -1,0 +1,446 @@
+{
+  "ticket": 144,
+  "candidate": {
+    "baseRevision": "0da3f79cd6652ec5b4586a8c0660e9277c8e82c6",
+    "sourceState": "source snapshot captured before the #144 qualification commit",
+    "file": "candidate/tsdm-ui.user.js",
+    "bytes": 2628970,
+    "sha256": "43a8098f8fbbd6c594c308be0742648f8ee797ff412a8bb87d66f336400d5e94"
+  },
+  "toolchain": {
+    "node": "24.22.0",
+    "npm": "11.21.1",
+    "playwright": "1.64.1"
+  },
+  "replay": {
+    "file": "replay-qualification-144.sh",
+    "bytes": 2510,
+    "sha256": "482649b1468ffaf29d071a3814cde7be9ae2c24d063d3eb77e238a9dc5130862"
+  },
+  "validator": {
+    "file": "verify-qualification-144.mjs",
+    "bytes": 1393,
+    "sha256": "fbbe3729099f4bb8a9f3170639aa23c31c5da89f31e4fab4c85024b3910dad40"
+  },
+  "acceptanceInventory": {
+    "file": "qualification-144-acceptance.json",
+    "bytes": 4719,
+    "sha256": "a4e1a415dd3843b8956a41d6876635239f5077c70787e096577d7d3f0924b9b3"
+  },
+  "previousCandidate": {
+    "sha256": "a0232f1e85477b34c548cb271274fb0093723a701e84c33bf52e3a2f5c5df35f",
+    "archiveDirectory": "qualification",
+    "manifestSha256": "fa6da695782336ff1550ec45ab58686825c080b0dc075d7d09bcb72259e10ffe",
+    "acceptancePerBrowser": 51,
+    "installedSearch": "advanced form unavailable in both installed profiles"
+  },
+  "acceptance": {
+    "observedCasesPerBrowser": 53,
+    "runs": [
+      {
+        "channel": "chrome",
+        "browserVersion": "158.0.8127.108",
+        "passed": 53,
+        "failed": 0,
+        "total": 53,
+        "screenshots": 133,
+        "manifest": {
+          "file": "synthetic/acceptance-chrome.rxJSOb/receipt/manifest.json",
+          "bytes": 69532,
+          "sha256": "e0fd5847edd1fa18b9b9506eab20498d70c5b98935cd2a167249946f52766100"
+        },
+        "receipt": {
+          "file": "synthetic/acceptance-chrome.rxJSOb/receipt/receipt.json",
+          "bytes": 132779,
+          "sha256": "236449fbaad9b1084adbda3d0e1179957d2163c9ea71c171514f1ddfa7f6dd0f"
+        }
+      },
+      {
+        "channel": "msedge",
+        "browserVersion": "158.0.4370.61",
+        "passed": 53,
+        "failed": 0,
+        "total": 53,
+        "screenshots": 133,
+        "manifest": {
+          "file": "synthetic/acceptance-msedge.m79RxE/receipt/manifest.json",
+          "bytes": 69532,
+          "sha256": "e11d94cf3f976dfc38419ef68dc48fb79f104b9ae556a69549ee0314cd7148e4"
+        },
+        "receipt": {
+          "file": "synthetic/acceptance-msedge.m79RxE/receipt/receipt.json",
+          "bytes": 132736,
+          "sha256": "e6e14d0b1694f65511e22cfeb62d60975578d40a50ac770bc26fcbc2db69a2d1"
+        }
+      }
+    ],
+    "integratedPhoneJourney": [
+      {
+        "channel": "chrome",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "requests": {
+          "file": "synthetic/acceptance-chrome.rxJSOb/receipt/synthetic/1c7f3e67c5f04cce4a85-7ae5171f1c8f4fe7f01c-6.json",
+          "bytes": 870,
+          "sha256": "766482fb3d0cff9dd78474d4b67089cf6493eca9fda9ae87e51adb5c3e2ba7e2"
+        },
+        "writing": {
+          "file": "synthetic/acceptance-chrome.rxJSOb/receipt/synthetic/1c7f3e67c5f04cce4a85-7ae5171f1c8f4fe7f01c-5.json",
+          "bytes": 961,
+          "sha256": "494fab3890f493294fc53db6d672af00bea3438f4592bce048dac1b6b453c2ec"
+        },
+        "screenshots": [
+          {
+            "file": "synthetic/acceptance-chrome.rxJSOb/receipt/synthetic/1c7f3e67c5f04cce4a85-7ae5171f1c8f4fe7f01c-0.png",
+            "bytes": 30907,
+            "sha256": "8a9084c3848b2be53549382e8a359be36dce35c7c8812ae8f3a7bd61efdc753b"
+          },
+          {
+            "file": "synthetic/acceptance-chrome.rxJSOb/receipt/synthetic/1c7f3e67c5f04cce4a85-7ae5171f1c8f4fe7f01c-1.png",
+            "bytes": 33501,
+            "sha256": "eb0fd194384f5e429992098ba9868dc9cb94378ac3c9672fadf723af482fb49e"
+          },
+          {
+            "file": "synthetic/acceptance-chrome.rxJSOb/receipt/synthetic/1c7f3e67c5f04cce4a85-7ae5171f1c8f4fe7f01c-2.png",
+            "bytes": 34017,
+            "sha256": "1e6f43cc3318262dd4795e0754bfe6856140dd2d72fa88aa2e5cf9bc9df409e6"
+          },
+          {
+            "file": "synthetic/acceptance-chrome.rxJSOb/receipt/synthetic/1c7f3e67c5f04cce4a85-7ae5171f1c8f4fe7f01c-3.png",
+            "bytes": 45183,
+            "sha256": "6259081eace876d657ee85e9a72ffc584caf5e0833c9fb8b87ea99e4893d55e9"
+          },
+          {
+            "file": "synthetic/acceptance-chrome.rxJSOb/receipt/synthetic/1c7f3e67c5f04cce4a85-7ae5171f1c8f4fe7f01c-4.png",
+            "bytes": 54445,
+            "sha256": "caf3c03722a093883e0699acb7a2a2e1a6b69d55fe962da0742b4857134b265e"
+          },
+          {
+            "file": "synthetic/acceptance-chrome.rxJSOb/receipt/synthetic/1c7f3e67c5f04cce4a85-7ae5171f1c8f4fe7f01c-7.png",
+            "bytes": 7563,
+            "sha256": "a4a8d5fc34761612c80f1ca3fcb2ff1c045ffa8b1078aff34ff7a8d288e9c030"
+          }
+        ]
+      },
+      {
+        "channel": "msedge",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "requests": {
+          "file": "synthetic/acceptance-msedge.m79RxE/receipt/synthetic/1c7f3e67c5f04cce4a85-7ae5171f1c8f4fe7f01c-6.json",
+          "bytes": 870,
+          "sha256": "766482fb3d0cff9dd78474d4b67089cf6493eca9fda9ae87e51adb5c3e2ba7e2"
+        },
+        "writing": {
+          "file": "synthetic/acceptance-msedge.m79RxE/receipt/synthetic/1c7f3e67c5f04cce4a85-7ae5171f1c8f4fe7f01c-5.json",
+          "bytes": 961,
+          "sha256": "494fab3890f493294fc53db6d672af00bea3438f4592bce048dac1b6b453c2ec"
+        },
+        "screenshots": [
+          {
+            "file": "synthetic/acceptance-msedge.m79RxE/receipt/synthetic/1c7f3e67c5f04cce4a85-7ae5171f1c8f4fe7f01c-0.png",
+            "bytes": 30907,
+            "sha256": "8a9084c3848b2be53549382e8a359be36dce35c7c8812ae8f3a7bd61efdc753b"
+          },
+          {
+            "file": "synthetic/acceptance-msedge.m79RxE/receipt/synthetic/1c7f3e67c5f04cce4a85-7ae5171f1c8f4fe7f01c-1.png",
+            "bytes": 33501,
+            "sha256": "eb0fd194384f5e429992098ba9868dc9cb94378ac3c9672fadf723af482fb49e"
+          },
+          {
+            "file": "synthetic/acceptance-msedge.m79RxE/receipt/synthetic/1c7f3e67c5f04cce4a85-7ae5171f1c8f4fe7f01c-2.png",
+            "bytes": 34017,
+            "sha256": "1e6f43cc3318262dd4795e0754bfe6856140dd2d72fa88aa2e5cf9bc9df409e6"
+          },
+          {
+            "file": "synthetic/acceptance-msedge.m79RxE/receipt/synthetic/1c7f3e67c5f04cce4a85-7ae5171f1c8f4fe7f01c-3.png",
+            "bytes": 45183,
+            "sha256": "6259081eace876d657ee85e9a72ffc584caf5e0833c9fb8b87ea99e4893d55e9"
+          },
+          {
+            "file": "synthetic/acceptance-msedge.m79RxE/receipt/synthetic/1c7f3e67c5f04cce4a85-7ae5171f1c8f4fe7f01c-4.png",
+            "bytes": 54445,
+            "sha256": "caf3c03722a093883e0699acb7a2a2e1a6b69d55fe962da0742b4857134b265e"
+          },
+          {
+            "file": "synthetic/acceptance-msedge.m79RxE/receipt/synthetic/1c7f3e67c5f04cce4a85-7ae5171f1c8f4fe7f01c-7.png",
+            "bytes": 7563,
+            "sha256": "a4a8d5fc34761612c80f1ca3fcb2ff1c045ffa8b1078aff34ff7a8d288e9c030"
+          }
+        ]
+      }
+    ],
+    "reviewChecks": [
+      {
+        "channel": "chrome",
+        "search": [
+          {
+            "file": "synthetic/acceptance-chrome.rxJSOb/receipt/synthetic/a088064de9fe351eef5f-c2832118a3af47ee63f2-0.png",
+            "bytes": 45702,
+            "sha256": "07dd852ff8341cf2733fe4ad8472864de1cc3cb7355f3e2b414fa8747210924b"
+          },
+          {
+            "file": "synthetic/acceptance-chrome.rxJSOb/receipt/synthetic/a088064de9fe351eef5f-c2832118a3af47ee63f2-1.json",
+            "bytes": 810,
+            "sha256": "a343642f4bf6a627258f49f6fb8e1742b951161d19e0a156fa60b6a52c5437df"
+          }
+        ],
+        "focus": [
+          {
+            "file": "synthetic/acceptance-chrome.rxJSOb/receipt/synthetic/7843e255afb17e1de45d-e354c58297af1b6a8c7f-0.png",
+            "bytes": 28600,
+            "sha256": "90bbc34e3236214921e722f4a55e094021ffd259d76a46de2c8c3e7ec5ce6072"
+          },
+          {
+            "file": "synthetic/acceptance-chrome.rxJSOb/receipt/synthetic/7843e255afb17e1de45d-e354c58297af1b6a8c7f-1.png",
+            "bytes": 28081,
+            "sha256": "8e52f3ad7d389603b581da984da161195c436a6ea9cfc41c3453ee146207c946"
+          },
+          {
+            "file": "synthetic/acceptance-chrome.rxJSOb/receipt/synthetic/7843e255afb17e1de45d-e354c58297af1b6a8c7f-2.json",
+            "bytes": 436,
+            "sha256": "417cec5e23ad8b07ecf3925a9a795cdfd3d45d2ba27365ec3c90c83da96722ef"
+          },
+          {
+            "file": "synthetic/acceptance-chrome.rxJSOb/receipt/synthetic/7843e255afb17e1de45d-e354c58297af1b6a8c7f-3.json",
+            "bytes": 99,
+            "sha256": "eff1a6d23dd18f6aa89aeaf12d351fa99cd0d69e32dcb657737fd5f8f7315153"
+          },
+          {
+            "file": "synthetic/acceptance-chrome.rxJSOb/receipt/synthetic/7843e255afb17e1de45d-e354c58297af1b6a8c7f-4.png",
+            "bytes": 28081,
+            "sha256": "8e52f3ad7d389603b581da984da161195c436a6ea9cfc41c3453ee146207c946"
+          }
+        ]
+      },
+      {
+        "channel": "msedge",
+        "search": [
+          {
+            "file": "synthetic/acceptance-msedge.m79RxE/receipt/synthetic/a088064de9fe351eef5f-c2832118a3af47ee63f2-0.png",
+            "bytes": 45702,
+            "sha256": "07dd852ff8341cf2733fe4ad8472864de1cc3cb7355f3e2b414fa8747210924b"
+          },
+          {
+            "file": "synthetic/acceptance-msedge.m79RxE/receipt/synthetic/a088064de9fe351eef5f-c2832118a3af47ee63f2-1.json",
+            "bytes": 810,
+            "sha256": "a343642f4bf6a627258f49f6fb8e1742b951161d19e0a156fa60b6a52c5437df"
+          }
+        ],
+        "focus": [
+          {
+            "file": "synthetic/acceptance-msedge.m79RxE/receipt/synthetic/7843e255afb17e1de45d-e354c58297af1b6a8c7f-0.png",
+            "bytes": 28600,
+            "sha256": "90bbc34e3236214921e722f4a55e094021ffd259d76a46de2c8c3e7ec5ce6072"
+          },
+          {
+            "file": "synthetic/acceptance-msedge.m79RxE/receipt/synthetic/7843e255afb17e1de45d-e354c58297af1b6a8c7f-1.png",
+            "bytes": 28081,
+            "sha256": "8e52f3ad7d389603b581da984da161195c436a6ea9cfc41c3453ee146207c946"
+          },
+          {
+            "file": "synthetic/acceptance-msedge.m79RxE/receipt/synthetic/7843e255afb17e1de45d-e354c58297af1b6a8c7f-2.json",
+            "bytes": 436,
+            "sha256": "55731ddd35ac4909a6fb08f810e3b4c2621d8808b5b71ae6f8713b5246136aa6"
+          },
+          {
+            "file": "synthetic/acceptance-msedge.m79RxE/receipt/synthetic/7843e255afb17e1de45d-e354c58297af1b6a8c7f-3.json",
+            "bytes": 99,
+            "sha256": "6ade9c33c6667ec137b3612febc62005cae39468cc16b4a442c1af24617842f9"
+          },
+          {
+            "file": "synthetic/acceptance-msedge.m79RxE/receipt/synthetic/7843e255afb17e1de45d-e354c58297af1b6a8c7f-4.png",
+            "bytes": 28081,
+            "sha256": "8e52f3ad7d389603b581da984da161195c436a6ea9cfc41c3453ee146207c946"
+          }
+        ]
+      }
+    ]
+  },
+  "focused": [
+    {
+      "channel": "chrome",
+      "browserVersion": "158.0.8127.108",
+      "passed": 32,
+      "failed": 0,
+      "total": 32,
+      "screenshots": 42,
+      "manifest": {
+        "file": "synthetic/focused-chrome.vm7qKK/receipt/manifest.json",
+        "bytes": 29255,
+        "sha256": "fcd93d3a744a30bb8cf2e3b070e208318e0cf304970e0536442a5cd1572e5151"
+      },
+      "receipt": {
+        "file": "synthetic/focused-chrome.vm7qKK/receipt/receipt.json",
+        "bytes": 102718,
+        "sha256": "29b9144e25eb02fa5413c44d1f19d6759c7ed00fd2aa79f5c8bc88c5c8fc9610"
+      }
+    },
+    {
+      "channel": "msedge",
+      "browserVersion": "158.0.4370.61",
+      "passed": 32,
+      "failed": 0,
+      "total": 32,
+      "screenshots": 42,
+      "manifest": {
+        "file": "synthetic/focused-msedge.gwBgk6/receipt/manifest.json",
+        "bytes": 29255,
+        "sha256": "7ef6a922b63ee303a7dd5dbdf9c4efa8e987464c39900231bc3afb3c5561b1c8"
+      },
+      "receipt": {
+        "file": "synthetic/focused-msedge.gwBgk6/receipt/receipt.json",
+        "bytes": 102708,
+        "sha256": "c49a9364d4e262a10576535e1cc2a5fc93971ccda3c83bf54f38de7751bb8019"
+      }
+    }
+  ],
+  "installed": {
+    "acceptanceStatus": "passed for #144 feature qualification",
+    "profiles": ["Edge-Profile-1", "Chrome-agent-test"],
+    "scope": "exact installed readback, public Board actions, signed-in addressed reply recovery and native Post handoff, passive personal entry and advanced Search form display",
+    "receipt": {
+      "file": "installed/member-receipt.json",
+      "bytes": 2891,
+      "sha256": "985cf318f6f6309e0f3125b5e462a0518996cd45099865ff6893f35cb2b661f4"
+    },
+    "releaseCoverage": {
+      "liveSearchSubmission": "unverified; release qualification remains open",
+      "liveUpload": "not exercised",
+      "livePublication": "not exercised"
+    },
+    "observations": {
+      "remount": "Both profiles required local file reattachment after full remount. The selected file intent persisted through the subsequent Park, Drafts and owning Board resume.",
+      "edgePilot": "A different public Thread returned an incomplete-form warning in Edge. The final installed workflow used the proven writable Thread."
+    }
+  },
+  "historical": {
+    "widerEdge": {
+      "passed": 224,
+      "total": 226,
+      "prototypeRevision": "577088721428eb71a4395441d887054c06d86dcc",
+      "comparisonCandidateSha256": "d7f02a0eb3f037ebf60484989ade69f4fefeb567a83d2f86fcdc1b921009c3cd",
+      "workflows": {
+        "file": "historical-original/header-icon-edge-workflows.json",
+        "bytes": 33799554,
+        "sha256": "1d29f9e69425f1ddcbe3d6c92b5482d78d2d29058971e6727d67c263d6cc2040"
+      },
+      "timers": {
+        "file": "historical-original/header-icon-edge-timers.json",
+        "bytes": 1188018,
+        "sha256": "f2717818238c3c3177251f91f08ef0ae08eab1ecf467e0f2ea3f0c5039ada9b8"
+      },
+      "comparison": {
+        "file": "historical-original/prototype-edge-comparison.json",
+        "bytes": 57446,
+        "sha256": "0e24bd24bd73f79296de9867431f36469a19037dea48ad7288f34eb2f2a700a7"
+      }
+    },
+    "prototypeParent": {
+      "revision": "3b09edd163a843212be0615631ba878562af6d40",
+      "result": "0/2",
+      "report": {
+        "file": "historical-original/header-parent-reader.json",
+        "bytes": 24508,
+        "sha256": "cc3d0aa720e7459c242eefb7a81f624b12c05a1aab6a5db288b7731042b403bb"
+      }
+    },
+    "integrationBaseline": {
+      "candidate": {
+        "sourceRevision": "a5939f5afd6b36850f30d808516cc82a15d0865e",
+        "sourceDirty": false,
+        "userscriptSha256": "97ce6d3152c30a4d7cda2645cc4b6df9b815dcbe93759ce1ab1608db66d06f60",
+        "installedSha256": null
+      },
+      "result": "0/2",
+      "log": {
+        "file": "historical-original/integration-baseline/reader.log",
+        "bytes": 7412,
+        "sha256": "578c6936250ac79ec5d8dadb536e8ab181b811338789a5e31fd2c6e189a02d3f"
+      },
+      "manifest": {
+        "file": "historical-original/integration-baseline/receipt/manifest.json",
+        "bytes": 14110,
+        "sha256": "6586896873d5e28ce4ae323c851797b87cd06d476579e00ff6a0061f56f97521"
+      }
+    },
+    "reproducedOnFinalCandidate": [
+      "Post 107 showed older text after reload",
+      "Post 101 was first readable after replacement of Post 100, with Post 999 expected"
+    ],
+    "finalCandidateRuns": [
+      {
+        "channel": "chrome",
+        "browserVersion": "158.0.8127.108",
+        "passed": 0,
+        "failed": 2,
+        "total": 2,
+        "screenshots": 0,
+        "manifest": {
+          "file": "synthetic/historical-chrome.nQUNa7/receipt/manifest.json",
+          "bytes": 14575,
+          "sha256": "1203342d680ff5a3e1120c82749a4a99f3e1aa27961ab958717b40c1e68b5748"
+        },
+        "receipt": {
+          "file": "synthetic/historical-chrome.nQUNa7/receipt/receipt.json",
+          "bytes": 83223,
+          "sha256": "e5e39c8ba760ef9c0526936f3fb54db40c679441e5343c136cfad814b556d2ff"
+        }
+      },
+      {
+        "channel": "msedge",
+        "browserVersion": "158.0.4370.61",
+        "passed": 0,
+        "failed": 2,
+        "total": 2,
+        "screenshots": 0,
+        "manifest": {
+          "file": "synthetic/historical-msedge.0vuh0j/receipt/manifest.json",
+          "bytes": 14575,
+          "sha256": "fb1205b3ce52e47e4696033ac855cf3b1f2422e39e751240ee319b16dbda233c"
+        },
+        "receipt": {
+          "file": "synthetic/historical-msedge.0vuh0j/receipt/receipt.json",
+          "bytes": 83220,
+          "sha256": "d27e51d5f9e4fdeaf4ea80ea43929ac8d2061f9f34bca09c398a816b5d6e4077"
+        }
+      }
+    ]
+  },
+  "fixtureDevelopment": [
+    {
+      "observation": "original-candidate-red",
+      "candidateSha256": "a0232f1e85477b34c548cb271274fb0093723a701e84c33bf52e3a2f5c5df35f",
+      "result": "failed",
+      "receipt": {
+        "file": "development/original-candidate-red/receipt.json",
+        "bytes": 79328,
+        "sha256": "4d33d043faf42e9bed401cf54c99d80b769d5765297ec45be9f18233a2f38a71"
+      }
+    },
+    {
+      "observation": "empty-board-fixture-pilot",
+      "candidateSha256": "43a8098f8fbbd6c594c308be0742648f8ee797ff412a8bb87d66f336400d5e94",
+      "result": "failed",
+      "receipt": {
+        "file": "development/empty-board-fixture-pilot/receipt.json",
+        "bytes": 79030,
+        "sha256": "ae35303966809c86db5727bee9505f99cfcc1fcb174f3fb283af3667ac9df836"
+      }
+    },
+    {
+      "observation": "portable-historical-input",
+      "candidateSha256": "43a8098f8fbbd6c594c308be0742648f8ee797ff412a8bb87d66f336400d5e94",
+      "result": "passed",
+      "receipt": {
+        "file": "development/portable-historical-input/receipt.json",
+        "bytes": 78061,
+        "sha256": "79d93af6fe570a3b6460661db7925f8e4b0386efb96d83b0b711ea73939f2543"
+      }
+    }
+  ]
+}

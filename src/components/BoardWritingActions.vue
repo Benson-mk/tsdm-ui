@@ -51,7 +51,7 @@ function prepare(redPacket = false) {
     <DropdownMenuRoot v-model:open="menuOpen" :modal="false">
       <DropdownMenuTrigger
         ref="menuTrigger"
-        class="icon-button"
+        class="icon-button board-actions-trigger"
         :aria-label="text.boardActions"
         :title="text.boardActions"
       >

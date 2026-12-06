@@ -307,22 +307,29 @@ function formFrom(
       )
     );
   };
-  const forms = descendants(
-    doc,
-    (n) =>
-      n.tagName === "form" &&
-      (descendants(n, (control) => attr(control, "name") === "srchuname")
-        .length > 0 ||
-        (hasSearchAction(n) &&
+  const allForms = descendants(doc, (node) => node.tagName === "form");
+  const advanced = allForms.filter(
+    (node) =>
+      descendants(node, (control) => attr(control, "name") === "srchuname")
+        .length > 0,
+  );
+  // An advanced form also carries the compact form's submit marker. Keep it
+  // authoritative even if validation fails, so a malformed form cannot select
+  // the compact command in its place.
+  const forms = advanced.length
+    ? advanced
+    : allForms.filter(
+        (node) =>
+          hasSearchAction(node) &&
           descendants(
-            n,
+            node,
             (control) =>
               control.tagName === "input" &&
               attr(control, "type") === "hidden" &&
               attr(control, "name") === "searchsubmit" &&
               attr(control, "value") === "yes",
-          ).length > 0)),
-  );
+          ).length > 0,
+      );
   if (forms.length !== 1) return null;
   const form = forms[0]!;
   if (

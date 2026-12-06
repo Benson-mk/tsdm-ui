@@ -4,9 +4,10 @@
 
 Use Node `24.22.0`, npm `11.21.1`, Playwright `1.64.1`, and the locked dependencies. The fixtures serve the built userscript in an offline browser context and reject unexpected exchanges. The Soundtrack listening club fixture opens Board 5 and selects Thread 43 before measuring the Reader. The test drives real focus, keyboard activation, scroll, clipboard, and network outcomes.
 
+With a populated local cache, use `npm ci --offline --cache "$NPM_CACHE"` in place of `npm ci`. Set `NPM_CACHE` to the cache directory you want to use.
+
 ```sh
-export PATH=/private/tmp/tsdm-forum-im-tools-1204/npm-pinned/node_modules/.bin:/private/tmp/tsdm-forum-im-tools-1204/node-v24.22.0-darwin-arm64/bin:$PATH
-npm ci --offline --cache /private/tmp/tsdm-forum-im-npm-cache-1204
+npm ci
 npm run build
 shasum -a 256 dist/tsdm-ui.user.js
 for channel in msedge chrome; do

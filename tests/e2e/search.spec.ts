@@ -2783,3 +2783,79 @@ for (const primary of ["absent", "read-only or disabled"] as const) {
     });
   });
 }
+
+const compactNativeSearch = `<form method="post" action="search.php?mod=forum"><input type="hidden" name="formhash" value="compact-token"><input name="srchtxt" type="text"><input type="hidden" name="searchsubmit" value="yes"><button type="submit">Search</button></form>`;
+const advancedNativeSearch = form
+  .replace(
+    '<select name="orderby2" disabled><option value="price">Goods only</option></select>',
+    "",
+  )
+  .replace(
+    "</table>",
+    `<tr><th>Search scope</th><td><label><input type="radio" name="srchfilter" value="all" checked>All</label><label><input type="checkbox" name="special[]" value="1">Polls</label><label><input type="radio" name="before" value="0" checked>Since</label></td></tr></table>`,
+  );
+
+test("#139 phone Search: select the advanced native form alongside the compact POST form", async ({
+  page,
+  browser,
+}, info) => {
+  info.annotations.push({
+    type: "browser-version",
+    description: browser.version(),
+  });
+  await page.setViewportSize(personalPhone);
+  let response = compactNativeSearch + advancedNativeSearch;
+  const requests = await open(page, `${origin}/forum.php`, (url, method) =>
+    url.pathname !== "/search.php"
+      ? directory
+      : method === "POST"
+        ? results()
+        : response,
+  );
+  await openPersonalDestinationByKeyboard(page, "Search");
+  const keywords = page.getByRole("textbox", { name: "Keywords", exact: true });
+  const author = page.getByRole("textbox", { name: "Author", exact: true });
+  const submit = page
+    .getByRole("region", { name: "Search overview", exact: true })
+    .getByRole("button", { name: "Search", exact: true });
+  const unavailable = page.getByText(
+    "The current advanced search form is unavailable.",
+    { exact: false },
+  );
+  await expect(author).toBeVisible();
+  await keywords.fill("autumn");
+  await author.fill("Composer Nine");
+  for (const bad of [
+    advancedNativeSearch + advancedNativeSearch,
+    compactNativeSearch +
+      advancedNativeSearch.replace(
+        "</form>",
+        '<input type="hidden" name="ss_opaque" value="script-only"></form>',
+      ),
+  ]) {
+    response = bad;
+    await submit.press("Enter");
+    await expect(unavailable).toBeVisible();
+    await expect(submit).toBeEnabled();
+    await expect(author).toHaveValue("Composer Nine");
+    expect(requests.filter(({ method }) => method === "POST")).toHaveLength(0);
+  }
+  response = advancedNativeSearch + compactNativeSearch;
+  await submit.press("Enter");
+  await expect(
+    page.getByRole("link", { name: "Autumn 1 listening", exact: true }),
+  ).toBeVisible();
+  const post = requests.filter(({ method }) => method === "POST");
+  expect(post).toEqual([
+    {
+      method: "POST",
+      url: nativeSearchSubmission.url,
+      body: "formhash=private-token&searchsubmit=yes&seltableid=0&srchtxt=autumn&srchuname=Composer+Nine&srchfrom=0&orderby=lastpost&ascdesc=desc&srchfid%5B%5D=all&srchfilter=all&before=0",
+    },
+  ]);
+  await personalScreen(page, info, "139-native-two-form-search");
+  await info.attach("139-native-two-form-exchanges.json", {
+    body: JSON.stringify({ viewport: personalPhone, requests }),
+    contentType: "application/json",
+  });
+});

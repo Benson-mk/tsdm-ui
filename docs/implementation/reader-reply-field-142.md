@@ -12,9 +12,10 @@
 
 Use Node `24.22.0`, npm `11.21.1`, Playwright `1.64.1` and the lockfile. The browser contexts are offline, with authored fixture responses for the built userscript. No live forum request or mutation is needed.
 
+With a populated local cache, use `npm ci --offline --cache "$NPM_CACHE"` in place of `npm ci`. Set `NPM_CACHE` to the cache directory you want to use.
+
 ```sh
-export PATH=/private/tmp/tsdm-forum-im-tools-1204/npm-pinned/node_modules/.bin:/private/tmp/tsdm-forum-im-tools-1204/node-v24.22.0-darwin-arm64/bin:$PATH
-npm ci --offline --cache /private/tmp/tsdm-forum-im-npm-cache-1204
+npm ci
 npm run build
 shasum -a 256 dist/tsdm-ui.user.js
 npm run typecheck
@@ -29,11 +30,12 @@ for channel in msedge chrome; do
 done
 ```
 
-The compatibility replay used exact historical userscripts. Build `0cf6b82` and `c6cf001` for `TSDM_UI_107_BASELINE` and `TSDM_UI_108_BASELINE`, respectively. Build `63aeb14` at `/private/tmp/tsdm-ui-111-baseline/dist/tsdm-ui.user.js`, the path the existing #111 regression uses. The hashes match their implementation ledgers.
+The compatibility replay uses historical userscripts built at `0cf6b82`, `c6cf001`, and `63aeb14`. Use the pinned tools and lockfile at each revision. Compare the resulting hashes with their implementation ledgers, then set the variables below to the userscripts in your chosen checkouts.
 
 ```sh
-export TSDM_UI_107_BASELINE=/tmp/tsdm-forum-im-142-107/dist/tsdm-ui.user.js
-export TSDM_UI_108_BASELINE=/tmp/tsdm-forum-im-142-108/dist/tsdm-ui.user.js
+export TSDM_UI_107_BASELINE="${BASELINE_107_CHECKOUT:?select the checkout for 0cf6b82}/dist/tsdm-ui.user.js"
+export TSDM_UI_108_BASELINE="${BASELINE_108_CHECKOUT:?select the checkout for c6cf001}/dist/tsdm-ui.user.js"
+export TSDM_UI_111_BASELINE="${BASELINE_111_CHECKOUT:?select the checkout for 63aeb14}/dist/tsdm-ui.user.js"
 cases='UX111\.|UX109\.(choose|downgrade|unsettled)|UX108\.(actual107-upgrade|old107-refusal|attachment-proof|repair-conflict)|UX106\.(switch|reload|pending-ack|attachments)|UX107\.(preflight-conflict|conflict-during-preparation|file-capability)|J4\.reply-(preservation|prior-drift|native-supplement)|J4\.edit-(preservation|reload|reply-source)|J4\.preparation-native-refusal'
 for channel in msedge chrome; do
   TSDM_E2E_CHANNEL="$channel" npm run test:e2e -- \

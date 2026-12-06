@@ -654,7 +654,12 @@ for (const retainedBoard of [false, true])
 for (const revision of ["changed-text", "missing-post"]) {
   test(`UI85.character-fallback-${revision}: accepted revised content never selects matching text from another post`, async ({
     page,
+    browser,
   }, info) => {
+    info.annotations.push({
+      type: "browser-version",
+      description: browser.version(),
+    });
     await page.setViewportSize({ width: 1119, height: 629 });
     let changed = false;
     const requests = await open(

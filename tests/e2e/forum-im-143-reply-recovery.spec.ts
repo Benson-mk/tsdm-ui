@@ -24,6 +24,10 @@ const account =
   '<div id="um"><strong><a href="home.php?mod=space&uid=7">Writer 7</a></strong></div>';
 const titles = { "42": "Listening club", "43": "Film scores" };
 type Thread = keyof typeof titles;
+const soundtrackBoard = "Soundtrack listening club";
+const soundtrackTitle = "Which opening theme still stops you in your tracks?";
+const addressedThread = `${threadURL("43")}&page=1#pid4301`;
+const nativeAddressedThread = `${threadURL("43")}&page=1&tsdm-native=1#pid4301`;
 const source = (thread: Thread) =>
   `[b]Preserved ${thread}[/b]\n[unknown]留下[/unknown]`;
 const button = (page: Page, name: string) =>
@@ -47,10 +51,11 @@ const isForumDraftList = (href: string) => {
 };
 const evidence = new WeakMap<Page, Awaited<ReturnType<typeof openFixture>>>();
 
-async function openFixture(page: Page) {
+async function openFixture(page: Page, soundtrack = false) {
   const fixture = createSharedReplyFixture();
   const built = readFileSync("dist/tsdm-ui.user.js");
   const unexpected: string[] = [];
+  const nativeNavigations: string[] = [];
   const script = `${origin}/__reply-recovery.js`;
   await page.context().route("**/*", async (route) => {
     const request = route.request();
@@ -62,6 +67,24 @@ async function openFixture(page: Page) {
     };
     if (url.href === script)
       return route.fulfill({ contentType: "text/javascript", body: built });
+    if (
+      soundtrack &&
+      request.isNavigationRequest() &&
+      url.searchParams.has("tsdm-native")
+    ) {
+      nativeNavigations.push(url.href);
+      if (
+        `${url.href}#pid4301` !== nativeAddressedThread ||
+        request.method() !== "GET"
+      ) {
+        unexpected.push(`${request.method()} ${url.href}`);
+        return route.abort();
+      }
+      return route.fulfill({
+        contentType: "text/html",
+        body: '<h1 id="pid4301">Native Post 4301</h1>',
+      });
+    }
     if (url.origin === origin && request.isNavigationRequest())
       return route.fulfill({
         contentType: "text/html",
@@ -103,6 +126,13 @@ async function openFixture(page: Page) {
         "</textarea>",
         '</textarea><label>Category<select name="typeid"><option value="3">Listening notes</option><option value="6" selected>Soundtracks</option></select></label>',
       );
+    if (soundtrack) {
+      document = document
+        .replaceAll("Music discussion", soundtrackBoard)
+        .replaceAll(titles["43"], soundtrackTitle);
+      if (mod === "forumdisplay")
+        document = document.replace(threadURL("43"), addressedThread);
+    }
     if (mod === "forumdisplay") {
       if (url.searchParams.get("page") === "2") {
         document = document.replace(
@@ -124,6 +154,7 @@ async function openFixture(page: Page) {
   const state = {
     fixture,
     unexpected,
+    nativeNavigations,
     sha256: createHash("sha256").update(built).digest("hex"),
   };
   evidence.set(page, state);
@@ -219,6 +250,7 @@ test.afterEach(async ({ page, browser }, info) => {
         },
         requests,
         unexpected: state.unexpected,
+        nativeNavigations: state.nativeNavigations,
       },
       null,
       2,
@@ -486,4 +518,201 @@ test("IM143 a reply arriving from another tab can be resumed on its already open
   await expect(resume).toBeVisible({ timeout: 3500 });
   await resume.press("Enter");
   await assertReply(page, "42", true);
+});
+
+test("IM144 phone: Soundtrack Board to addressed reply, Drafts, owning Board resume and native Post", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { fixture, nativeNavigations } = await openFixture(page, true);
+  const results = page.getByRole("region", {
+    name: "Thread results",
+    exact: true,
+  });
+  const thread = row(page, "43").getByRole("link", {
+    name: soundtrackTitle,
+    exact: true,
+  });
+  const heading = page.getByRole("heading", {
+    name: soundtrackTitle,
+    exact: true,
+  });
+  const native = page.getByRole("link", {
+    name: "Continue in native forum",
+    exact: true,
+  });
+  const target = page.getByRole("link", {
+    name: "Addressed to Other author · Post 4301",
+    exact: true,
+  });
+  const targetHref = `${origin}/forum.php?mod=redirect&goto=findpost&ptid=43&pid=4301`;
+  const signature = page.getByRole("checkbox", {
+    name: "Signature",
+    exact: true,
+  });
+  const category = page.getByRole("combobox", {
+    name: "Category",
+    exact: true,
+  });
+  const file = "opening-theme-notes.txt";
+  const upload = button(page, `Upload ${file}`);
+  const text = "Listening notes\n[b]Exact 原文[/b]\n[unknown]留下[/unknown]";
+
+  await expect(
+    page.getByRole("heading", { name: soundtrackBoard, exact: true }),
+  ).toBeVisible();
+  await expect(heading).toHaveCount(0);
+  await expect(thread).toBeVisible();
+  await capture(page, info, "01-soundtrack-board.png");
+  await thread.press("Enter");
+  await expect(heading).toBeVisible();
+  await expect(results).toBeHidden();
+  await expect(
+    page.getByRole("article", { name: "Post 4301", exact: true }),
+  ).toBeFocused();
+  await expect(native).toHaveAttribute("href", nativeAddressedThread);
+  const beforeAddressing = fixture.requests.slice();
+  expect(
+    beforeAddressing.map(({ url }) => {
+      const { searchParams } = new URL(url);
+      return [
+        searchParams.get("mod"),
+        searchParams.get("fid"),
+        searchParams.get("tid"),
+      ];
+    }),
+  ).toEqual([
+    ["forumdisplay", "5", null],
+    ["viewthread", null, "43"],
+  ]);
+
+  await preparePostReply(page, "4301", "keyboard");
+  const visual = page.getByRole("textbox", {
+    name: "Visual post content",
+    exact: true,
+  });
+  await expect(visual).toBeFocused();
+  await page.keyboard.type("Listening notes");
+  await expect(visual).toHaveText("Listening notes");
+  const editor = await selectSourceEditor(page);
+  await editor.fill(text);
+  await expect(target).toHaveAttribute("href", targetHref);
+  await revealWritingOptions(page);
+  await expect(category).toHaveValue("6");
+  await expect(signature).toBeChecked();
+  await category.selectOption("3");
+  await signature.uncheck();
+  await chooseAttachments(page, {
+    name: file,
+    mimeType: "text/plain",
+    buffer: Buffer.from("Opening theme notes, local only"),
+  });
+  await expect(upload).toBeEnabled();
+  const [form] = fixture.requests.slice(beforeAddressing.length);
+  expect(fixture.requests).toHaveLength(3);
+  const params = new URL(form!.url).searchParams;
+  expect([
+    form!.method,
+    form!.body,
+    params.get("mod"),
+    params.get("action"),
+    params.get("fid"),
+    params.get("tid"),
+    params.get("reppost"),
+  ]).toEqual(["GET", null, "post", "reply", "5", "43", "4301"]);
+  await waitForReplySaved(page);
+  await (await writingDetailAction(page, "Return to reading")).press("Enter");
+  const parked = button(page, "Return to writing");
+  await expect(editor).toBeHidden();
+  await expect(parked).toBeFocused();
+  await expect(parked).toHaveAccessibleDescription("Other author · Post 4301");
+  const parkedField = await parked.boundingBox();
+  await capture(page, info, "02-parked-post-4301.png");
+
+  const beforeLeaving = fixture.requests.slice();
+  await revealNavigation(page);
+  await button(page, "Drafts").press("Enter");
+  await expect(
+    drafts(page).getByRole("button", {
+      name: `Resume reply in ${soundtrackTitle}`,
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(button(page, "Load forum drafts")).toBeVisible();
+  await expect(editor).toBeHidden();
+  expect(fixture.requests).toEqual(beforeLeaving);
+  await capture(page, info, "03-personal-drafts-passive.png");
+
+  await button(page, "Threads pane").press("Enter");
+  await expect(results).toBeVisible();
+  await expect(native).toHaveAttribute("href", `${boardURL}&tsdm-native=1`);
+  const resume = boardDrafts(page).getByRole("button", {
+    name: `Resume reply in ${soundtrackTitle}`,
+    exact: true,
+  });
+  await expect(resume).toBeVisible();
+  await resume.focus();
+  const boardAction = await resume.boundingBox();
+  await capture(page, info, "04-owning-board-resume.png");
+  await resume.press("Enter");
+  await expect(heading).toBeVisible();
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveValue(text);
+  await expect(target).toHaveAttribute("href", targetHref);
+  await expect(upload).toBeEnabled();
+  const resumedThreadHref = `${threadURL("43")}&tsdm-native=1`;
+  await expect(native).toHaveAttribute("href", resumedThreadHref);
+  await capture(page, info, "05-resumed-addressed-reply.png");
+  await revealWritingOptions(page);
+  await expect(category).toHaveValue("3");
+  await expect(signature).not.toBeChecked();
+  expect(fixture.requests).toEqual(beforeLeaving);
+  await info.attach("integrated-journey-observations.json", {
+    contentType: "application/json",
+    body: JSON.stringify(
+      {
+        viewport: page.viewportSize(),
+        writing: {
+          source: await editor.inputValue(),
+          addressedPostHref: await target.getAttribute("href"),
+          resumedThreadHref,
+          category: await category.inputValue(),
+          signature: await signature.isChecked(),
+          attachment: file,
+          uploadAvailable: await upload.isEnabled(),
+        },
+        bounds: {
+          parkedField,
+          boardAction,
+          resumedEditor: await editor.boundingBox(),
+        },
+        counts: {
+          replyFormsWhileReading: 0,
+          addressedForms: 1,
+          requestsDuringParkVisitAndResume:
+            fixture.requests.length - beforeLeaving.length,
+          publicationRequests: fixture.requests.filter(
+            ({ method }) => method === "POST",
+          ).length,
+        },
+      },
+      null,
+      2,
+    ),
+  });
+
+  await (await writingDetailAction(page, "Return to reading")).press("Enter");
+  await button(page, "Threads pane").press("Enter");
+  await expect(results).toBeVisible();
+  await thread.press("Enter");
+  await expect(
+    page.getByRole("article", { name: "Post 4301", exact: true }),
+  ).toBeFocused();
+  await expect(native).toHaveAttribute("href", nativeAddressedThread);
+  await native.press("Enter");
+  await expect(page).toHaveURL(nativeAddressedThread);
+  await expect(
+    page.getByRole("heading", { name: "Native Post 4301", exact: true }),
+  ).toBeVisible();
+  expect(nativeNavigations).toEqual([nativeAddressedThread.split("#")[0]]);
 });

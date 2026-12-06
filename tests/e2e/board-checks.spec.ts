@@ -1449,6 +1449,10 @@ test("#140 filtered page 2 checks stage arrivals until reveal and Retry still ch
   await expect(
     pane.getByRole("link", { name: "Thread 45", exact: true }),
   ).toHaveCount(0);
+  await info.attach("board-page-2-staged-arrivals.png", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
   first = account() + "<div id='ct'>Incomplete Board response</div>";
   await activateCheck();
   const retry = pane.getByRole("button", { name: "Retry check", exact: true });
@@ -1472,6 +1476,10 @@ test("#140 filtered page 2 checks stage arrivals until reveal and Retry still ch
     pane.getByRole("img", { name: "Page 1", exact: true }),
   ).toBeVisible();
   await expect(page.locator("#pid101")).toBeVisible();
+  await info.attach("board-page-1-revealed-arrivals.png", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
   expect(boardRequests(requests)).toEqual([
     filteredRead("2"),
     filteredRead("1"),
@@ -1487,5 +1495,77 @@ test("#140 filtered page 2 checks stage arrivals until reveal and Retry still ch
       requests: boardRequests(requests),
     }),
     contentType: "application/json",
+  });
+});
+
+test("#140 current-page refresh restores focus when the first visible Thread disappears or the Board empties", async ({
+  page,
+  browser,
+}, info) => {
+  info.annotations.push({
+    type: "browser-version",
+    description: browser.version(),
+  });
+  await page.setViewportSize({ width: 783, height: 872 });
+  let response = sampleBoard([60, 61]);
+  let gate = Promise.resolve();
+  let release = () => {};
+  const requests = await open(
+    page,
+    async () => {
+      await gate;
+      return response;
+    },
+    boardURL + filteredBoard + "&page=2",
+    boardTitle,
+  );
+  const pane = page.locator("#thread-list-pane");
+  const actions = pane.getByRole("button", {
+    name: "Board actions",
+    exact: true,
+  });
+  const refresh = page.getByRole("menuitem", {
+    name: "Refresh this board page",
+    exact: true,
+  });
+  const requestInFlight = async (count: number, id: number) => {
+    gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await actions.press("ArrowDown");
+    await refresh.press("Enter");
+    await expect.poll(() => requests.length).toBe(count);
+    expect((await visibleBoardRow(page)).id).toBe(String(id));
+    const first = pane.getByRole("link", { name: `Thread ${id}`, exact: true });
+    await first.focus();
+    await expect(first).toBeFocused();
+    await expect(pane.locator('[aria-current="true"].subject')).toHaveCount(0);
+    return first;
+  };
+  const removed = await requestInFlight(2, 60);
+  response = sampleBoard([61]);
+  release();
+  await expect(removed).toHaveCount(0);
+  await expect(
+    pane.getByRole("link", { name: "Thread 61", exact: true }),
+  ).toBeFocused();
+  await info.attach("refresh-focus-surviving-thread.png", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  const last = await requestInFlight(3, 61);
+  response = sampleBoard([]).replace(
+    '<table id="threadlisttableid"></table>',
+    '<table id="threadlisttableid"><tbody><tr><td class="emp">本版块没有主题</td></tr></tbody></table>',
+  );
+  release();
+  await expect(last).toHaveCount(0);
+  await expect(actions).toBeFocused();
+  expect(boardRequests(requests)).toEqual(
+    Array.from({ length: 3 }, () => filteredRead("2")),
+  );
+  await info.attach("refresh-focus-empty-board.png", {
+    body: await page.screenshot(),
+    contentType: "image/png",
   });
 });

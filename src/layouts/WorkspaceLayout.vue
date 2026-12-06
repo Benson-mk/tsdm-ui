@@ -2667,7 +2667,13 @@ onMounted(() => {
             rect.bottom <= results.getBoundingClientRect().bottom
           );
         };
-        const fallback = candidates.find(visible) ?? candidates[0];
+        const fallback =
+          candidates.find(visible) ??
+          [
+            ...results.querySelectorAll<HTMLElement>(".thread-row .subject"),
+          ].find(visible) ??
+          candidates[0] ??
+          results.querySelector<HTMLElement>(".board-actions-trigger");
         fallback?.focus({ preventScroll: true });
         if (fallback && !visible(fallback))
           fallback.scrollIntoView({ block: "nearest" });
