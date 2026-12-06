@@ -27,6 +27,7 @@ const props = defineProps<{
   thread: DeepReadonly<Extract<ReadResult, { kind: "thread" }>["thread"]>;
   position: { page: string; url: string; terminal: boolean } | null;
   filters: readonly { url: string; label: string; authorId: string | null }[];
+  activityDetail: string;
 }>();
 const emit = defineEmits<{ refresh: [] }>();
 const text = computed(() =>
@@ -51,6 +52,7 @@ const currentURL = computed(() => props.position?.url ?? props.thread.url);
 const history = props.workspace.threadHistory.state;
 const jump = computed(() => props.thread.pageJump);
 const pageDescriptionId = useId();
+const freshnessDescriptionId = useId();
 const pageLabel = computed(
   () =>
     `${text.value.page} ${currentPage.value}${jump.value ? ` / ${jump.value.total}` : ""}`,
@@ -172,19 +174,23 @@ function overlayClick() {
       role="group"
       :aria-label="text.pageAndOptions"
     >
-      <span v-if="reverse" class="reader-order-state">{{
-        text.newestFirst
-      }}</span>
       <DialogRoot v-model:open="pageOpen">
         <DialogTrigger
           class="reader-page-trigger"
+          :title="pageLabel"
           :aria-describedby="jump ? undefined : pageDescriptionId"
           :aria-label="
             position?.terminal
               ? `${pageLabel} · ${text.threadTerminal}`
-              : undefined
+              : pageLabel
           "
-          >{{ pageLabel }}</DialogTrigger
+          ><WorkspaceIcon name="page" /><span class="sr-only">{{
+            text.page + " "
+          }}</span
+          ><span
+            >{{ currentPage
+            }}<template v-if="jump"> / {{ jump.total }}</template></span
+          ></DialogTrigger
         >
         <DialogPortal :to="portal">
           <DialogOverlay
@@ -281,19 +287,12 @@ function overlayClick() {
       </span>
       <button
         :aria-label="text.refreshThread"
+        :title="text.refreshThread"
         :disabled="workspace.state.value.loading"
         @click="emit('refresh')"
       >
-        {{ text.refresh }}
+        <WorkspaceIcon name="refresh" />
       </button>
-      <a
-        v-if="history.latest"
-        :href="history.latest"
-        class="reader-latest"
-        :aria-label="text.jumpLatest"
-        @click.prevent="workspace.jumpLatest(history.latest)"
-        >{{ text.latest }}</a
-      >
       <DropdownMenuRoot v-model:open="moreOpen" :modal="false">
         <DropdownMenuTrigger
           ref="moreTrigger"
@@ -310,6 +309,7 @@ function overlayClick() {
           <DropdownMenuContent
             class="thread-options-menu"
             :aria-label="text.threadOptions"
+            :aria-describedby="freshnessDescriptionId"
             align="end"
             :side-offset="4"
             :collision-boundary="menuBoundary"
@@ -325,7 +325,8 @@ function overlayClick() {
               }
             "
           >
-            <div class="thread-check-mode">
+            <div :id="freshnessDescriptionId" class="thread-check-mode">
+              <p>{{ activityDetail }}</p>
               <p>
                 {{
                   history.automatic
@@ -422,6 +423,17 @@ function overlayClick() {
           </DropdownMenuContent>
         </DropdownMenuPortal>
       </DropdownMenuRoot>
+      <a
+        v-if="history.latest"
+        :href="history.latest"
+        class="reader-latest"
+        :aria-label="text.jumpLatest"
+        @click.prevent="workspace.jumpLatest(history.latest)"
+        >{{ text.latest }}</a
+      >
+      <span v-if="reverse" class="reader-order-state">{{
+        text.newestFirst
+      }}</span>
     </div>
     <span class="copy-url-status" role="status">{{
       copied

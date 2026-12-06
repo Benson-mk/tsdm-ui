@@ -26,7 +26,6 @@ import {
 import ColumnSeparator from "../components/ColumnSeparator.vue";
 import PostActions from "../components/PostActions.vue";
 import PostPermalink from "../components/PostPermalink.vue";
-import ReaderActivityDetails from "../components/ReaderActivityDetails.vue";
 import ThreadTools from "../components/ThreadTools.vue";
 import ThreadHistoryBoundary from "../components/ThreadHistoryBoundary.vue";
 import WorkspaceIcon from "../components/WorkspaceIcon.vue";
@@ -4244,56 +4243,46 @@ function boardIdFrom(url: string) {
           :data-compact="compactTitle"
           :data-keep-breadcrumb="keepBreadcrumb"
         >
-          <div class="reader-heading-row">
-            <section class="thread-heading">
-              <div
-                class="context-kind reader-breadcrumb"
-                :data-category="readerCategory.role"
-                @focusin="retainBreadcrumb"
+          <section class="thread-heading">
+            <div
+              class="context-kind reader-breadcrumb"
+              :data-category="readerCategory.role"
+              @focusin="retainBreadcrumb"
+            >
+              <span :class="{ 'sr-only': reading.thread.parent }"
+                >{{ text.thread }} {{ reading.thread.id }}</span
               >
-                <span :class="{ 'sr-only': reading.thread.parent }"
-                  >{{ text.thread }} {{ reading.thread.id }}</span
-                >
-                <span
-                  v-if="readerCategory.label"
-                  class="category-label"
-                  :data-category="readerCategory.role"
-                  >{{ readerCategory.label }}</span
-                >
-                <a
-                  v-if="reading.thread.parent"
-                  :href="reading.thread.parent.url"
-                  class="board-context-link"
-                  :data-category="readerCategory.role"
-                  >{{ reading.thread.parent.label }}</a
-                >
-              </div>
-              <div class="reader-title-row">
-                <h1 :title="reading.thread.title">
-                  {{ reading.thread.title }}
-                </h1>
-                <ReaderActivityDetails
-                  :key="state.key"
-                  :portal="portal"
-                  :label="text.readerActivityDetails"
-                  :close-label="text.close"
-                  :explanation="readerActivityDetail"
-                />
-              </div>
-            </section>
-            <ThreadTools
-              :workspace="workspace"
-              :portal="portal"
-              :thread="reading.thread"
-              :position="readingPage"
-              :filters="threadFilters"
-              @refresh="
-                state.result?.kind === 'thread'
-                  ? workspace.refresh()
-                  : workspace.threadHistory.refresh()
-              "
-            />
-          </div>
+              <span
+                v-if="readerCategory.label"
+                class="category-label"
+                :data-category="readerCategory.role"
+                >{{ readerCategory.label }}</span
+              >
+              <a
+                v-if="reading.thread.parent"
+                :href="reading.thread.parent.url"
+                class="board-context-link"
+                :data-category="readerCategory.role"
+                >{{ reading.thread.parent.label }}</a
+              >
+            </div>
+            <div class="reader-heading-row">
+              <h1 :title="reading.thread.title">{{ reading.thread.title }}</h1>
+              <ThreadTools
+                :workspace="workspace"
+                :portal="portal"
+                :thread="reading.thread"
+                :position="readingPage"
+                :filters="threadFilters"
+                :activity-detail="readerActivityDetail"
+                @refresh="
+                  state.result?.kind === 'thread'
+                    ? workspace.refresh()
+                    : workspace.threadHistory.refresh()
+                "
+              />
+            </div>
+          </section>
           <p
             class="reader-activity"
             :class="{ 'reader-activity-quiet': !readerActivity }"

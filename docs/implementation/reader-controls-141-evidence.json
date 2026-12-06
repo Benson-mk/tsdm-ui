@@ -1,0 +1,780 @@
+{
+  "ticket": 141,
+  "integrationBase": "d3d72272a3ea84891deec6f8f48558d93d0d0e17",
+  "prototypeReference": "577088721428eb71a4395441d887054c06d86dcc",
+  "toolchain": { "node": "24.22.0", "npm": "11.21.1", "playwright": "1.64.1" },
+  "builtUserscript": {
+    "bytes": 2613762,
+    "sha256": "cac18ba2039b12c9a41fc50baa803603b3f198d4d6562c37cfc758dc7912052e"
+  },
+  "baselineUserscript": {
+    "bytes": 2615105,
+    "sha256": "3f1c6d79185f08ad1b881fb6a370310fd1bd8f59c9d8aaadb1b58c1e8b0290b8"
+  },
+  "runs": [
+    {
+      "purpose": "failure-first layout and freshness baseline",
+      "id": "2026-12-06T10-11-57.367Z-msedge-Mjstgk",
+      "status": "failed",
+      "candidate": "3f1c6d79185f08ad1b881fb6a370310fd1bd8f59c9d8aaadb1b58c1e8b0290b8",
+      "versions": ["158.0.4370.61"],
+      "counts": { "failed": 8, "passed": 1 },
+      "receipt": {
+        "bytes": 112251,
+        "sha256": "cff2f9cd1332788101782c4d57245b55b2e64e1148047781fd4262db83c26da9"
+      }
+    },
+    {
+      "purpose": "failure-first scrolled actions and forced-colors baseline",
+      "id": "2026-12-06T10-13-16.349Z-msedge-dMGpTa",
+      "status": "failed",
+      "candidate": "3f1c6d79185f08ad1b881fb6a370310fd1bd8f59c9d8aaadb1b58c1e8b0290b8",
+      "versions": ["158.0.4370.61"],
+      "counts": { "failed": 3 },
+      "receipt": {
+        "bytes": 87176,
+        "sha256": "bcf029cb1720538eff787ed77c123f6562a3a960e7a9b295ab2aa87bc815c4b0"
+      }
+    },
+    {
+      "purpose": "separate Board scroll baseline in Edge",
+      "id": "2026-12-06T10-16-21.773Z-msedge-3UBqRA",
+      "status": "failed",
+      "candidate": "3f1c6d79185f08ad1b881fb6a370310fd1bd8f59c9d8aaadb1b58c1e8b0290b8",
+      "versions": [],
+      "counts": { "failed": 1 },
+      "receipt": {
+        "bytes": 76345,
+        "sha256": "f5ab12329f395fcff969086989da205948e54a57e7899035617ab5a7ccaab281"
+      }
+    },
+    {
+      "purpose": "separate Board scroll baseline in Chrome",
+      "id": "2026-12-06T10-17-47.200Z-chrome-mDo2dn",
+      "status": "failed",
+      "candidate": "3f1c6d79185f08ad1b881fb6a370310fd1bd8f59c9d8aaadb1b58c1e8b0290b8",
+      "versions": [],
+      "counts": { "failed": 1 },
+      "receipt": {
+        "bytes": 76345,
+        "sha256": "db40e4d9174d02bd848a9c20376f326f7798ce4901ad2d1a758fb48b014ed76a"
+      }
+    },
+    {
+      "purpose": "first layout candidate with open-width wrap failures",
+      "id": "2026-12-06T10-14-11.159Z-msedge-0LMldb",
+      "status": "failed",
+      "candidate": "b7127de6d2389216bddd7be9e92ae7723352f985f7d94ce6fbb4e51acf07e7c0",
+      "versions": ["158.0.4370.61"],
+      "counts": { "failed": 2, "passed": 7 },
+      "receipt": {
+        "bytes": 90842,
+        "sha256": "49d6c9bac2845c4c01feaf2d1872f3455f9fed846125a879def736ea31923b53"
+      }
+    },
+    {
+      "purpose": "all nine ticket journeys with revised layout",
+      "id": "2026-12-06T10-15-09.578Z-msedge-Aebspu",
+      "status": "passed",
+      "candidate": "8e0395aa87bc3af460f319082fe9190bd6559d26abb1fc708134517ce64f211d",
+      "versions": ["158.0.4370.61"],
+      "counts": { "passed": 9 },
+      "receipt": {
+        "bytes": 89532,
+        "sha256": "e47e8f85fe1489711bfcaf9c7cf3ce1870e7d77606b2a786f9bd202c21253774"
+      }
+    },
+    {
+      "purpose": "interrupted regression run on intermediate layout candidate",
+      "id": "2026-12-06T10-15-30.276Z-msedge-VVKtWM",
+      "status": "interrupted",
+      "candidate": "8e0395aa87bc3af460f319082fe9190bd6559d26abb1fc708134517ce64f211d",
+      "versions": ["158.0.4370.61"],
+      "counts": { "passed": 98, "failed": 11, "interrupted": 2 },
+      "receipt": {
+        "bytes": 182277,
+        "sha256": "4d14dc3dab229112e5a86e3f353952f0c3272fd4d612e1e96e45698091c808d8"
+      }
+    },
+    {
+      "purpose": "intermediate regression run preserving compatibility findings",
+      "id": "2026-12-06T10-15-31.681Z-chrome-EFhHSF",
+      "status": "failed",
+      "candidate": "8e0395aa87bc3af460f319082fe9190bd6559d26abb1fc708134517ce64f211d",
+      "versions": ["158.0.8127.108"],
+      "counts": { "passed": 113, "failed": 11 },
+      "receipt": {
+        "bytes": 192706,
+        "sha256": "def865136068eadda32ea65efa98c7ddb1352e51593d6d4a9235daf794da3385"
+      }
+    },
+    {
+      "purpose": "final candidate in Edge",
+      "id": "2026-12-06T10-17-43.165Z-msedge-SwPfaS",
+      "status": "passed",
+      "candidate": "cac18ba2039b12c9a41fc50baa803603b3f198d4d6562c37cfc758dc7912052e",
+      "versions": ["158.0.4370.61"],
+      "counts": { "passed": 124 },
+      "receipt": {
+        "bytes": 188921,
+        "sha256": "eec115fc69933e9c4d86766d843d3ed9d4c6aaa02f12e547e5e27032d6ba4ffb"
+      }
+    },
+    {
+      "purpose": "final candidate in Chrome",
+      "id": "2026-12-06T10-17-39.703Z-chrome-c5NWWD",
+      "status": "passed",
+      "candidate": "cac18ba2039b12c9a41fc50baa803603b3f198d4d6562c37cfc758dc7912052e",
+      "versions": ["158.0.8127.108"],
+      "counts": { "passed": 123 },
+      "receipt": {
+        "bytes": 187806,
+        "sha256": "f4e46650ba13328b14d446c091024c2091f223b05bdb3b6f04827c57a9971151"
+      }
+    }
+  ],
+  "rectangleOrder": ["x", "y", "width", "height"],
+  "targetOrder": ["Page", "Refresh", "More"],
+  "captures": {
+    "Edge": [
+      {
+        "scenario": "783-en",
+        "open": {
+          "viewport": { "width": 783, "height": 872 },
+          "enlarged": false,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 0,
+          "heading": [300, 60, 483, 225.28125],
+          "title": [324, 124, 191.53125, 149.28125],
+          "firstLineCenter": 146,
+          "targets": [
+            [527.53125, 124, 67.71875, 44],
+            [599.25, 124, 44, 44],
+            [647.25, 124, 44, 44]
+          ],
+          "boardLink": [334, 76, 146.25, 44],
+          "screenshot": {
+            "file": "screenshots/edge-783-en-open.png",
+            "bytes": 122119,
+            "sha256": "90f4e871467b4aed4316dc384f75ab63be522844fa2ac9f0519ac1fd1b87ee51"
+          }
+        },
+        "scrolled": {
+          "viewport": { "width": 783, "height": 872 },
+          "enlarged": false,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 140,
+          "heading": [300, 60, 483, 71.390625],
+          "title": [324, 66, 191.53125, 44],
+          "firstLineCenter": 88,
+          "targets": [
+            [527.53125, 66, 67.71875, 44],
+            [599.25, 66, 44, 44],
+            [647.25, 66, 44, 44]
+          ],
+          "boardLink": [334, 66, 44, 69.5625],
+          "screenshot": {
+            "file": "screenshots/edge-783-en-scrolled.png",
+            "bytes": 138347,
+            "sha256": "12a5f28bbe14f6d592e20c126bf88844e8f3b704fcb96516325c476abe36fb12"
+          }
+        },
+        "focus": {
+          "file": "screenshots/edge-783-en-focus.png",
+          "bytes": 139477,
+          "sha256": "f6c04f55a595cb2229a138a822255cc8310f0b6aecf53b8c49c9a5371d4a67c3"
+        },
+        "more": {
+          "file": "screenshots/edge-783-en-more.png",
+          "bytes": 136169,
+          "sha256": "683dc3d7bbe8969a6d30c56b4c245b76ec996b248f72c1e734f7c67953d866fc"
+        }
+      },
+      {
+        "scenario": "768-en",
+        "open": {
+          "viewport": { "width": 768, "height": 872 },
+          "enlarged": false,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 0,
+          "heading": [300, 60, 468, 225.28125],
+          "title": [324, 124, 176.53125, 149.28125],
+          "firstLineCenter": 146,
+          "targets": [
+            [512.53125, 124, 67.71875, 44],
+            [584.25, 124, 44, 44],
+            [632.25, 124, 44, 44]
+          ],
+          "boardLink": [334, 76, 146.25, 44],
+          "screenshot": {
+            "file": "screenshots/edge-768-en-open.png",
+            "bytes": 121349,
+            "sha256": "a7f89e847f099deb14ad387311d1b524226db726ba74cf78fdad85bad9a7c7b2"
+          }
+        },
+        "scrolled": {
+          "viewport": { "width": 768, "height": 872 },
+          "enlarged": false,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 140,
+          "heading": [300, 60, 468, 71.390625],
+          "title": [324, 66, 176.53125, 44],
+          "firstLineCenter": 88,
+          "targets": [
+            [512.53125, 66, 67.71875, 44],
+            [584.25, 66, 44, 44],
+            [632.25, 66, 44, 44]
+          ],
+          "boardLink": [334, 66, 44, 69.5625],
+          "screenshot": {
+            "file": "screenshots/edge-768-en-scrolled.png",
+            "bytes": 136964,
+            "sha256": "44407232bfc2264ffc69c2823f4a9d48ca431c789aa39b0ee4e1e5fd7e68aca8"
+          }
+        },
+        "focus": {
+          "file": "screenshots/edge-768-en-focus.png",
+          "bytes": 138330,
+          "sha256": "b48af1c25a93f5f7f9a5c243c5d80bc417502cd56e7024ea67a85b0b290fa74b"
+        },
+        "more": {
+          "file": "screenshots/edge-768-en-more.png",
+          "bytes": 133901,
+          "sha256": "780442da9bcf3556597de245259c0c2c0fac8ed6d4227789f112a3e4c2ff9343"
+        }
+      },
+      {
+        "scenario": "767-en",
+        "open": {
+          "viewport": { "width": 767, "height": 872 },
+          "enlarged": false,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 0,
+          "heading": [0, 60, 767, 155.09375],
+          "title": [24, 124, 475.53125, 79.09375],
+          "firstLineCenter": 146,
+          "targets": [
+            [511.53125, 124, 67.71875, 44],
+            [583.25, 124, 44, 44],
+            [631.25, 124, 44, 44]
+          ],
+          "boardLink": [34, 76, 146.25, 44],
+          "screenshot": {
+            "file": "screenshots/edge-767-en-open.png",
+            "bytes": 143242,
+            "sha256": "dd392313cfdc2223b66a07cadcdc9c7d551493e3d77396f5b5e4bdc725f49175"
+          }
+        },
+        "scrolled": {
+          "viewport": { "width": 767, "height": 872 },
+          "enlarged": false,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 140,
+          "heading": [0, 60, 767, 71.390625],
+          "title": [24, 66, 475.53125, 44],
+          "firstLineCenter": 88,
+          "targets": [
+            [511.53125, 66, 67.71875, 44],
+            [583.25, 66, 44, 44],
+            [631.25, 66, 44, 44]
+          ],
+          "boardLink": [34, 66, 44, 69.5625],
+          "screenshot": {
+            "file": "screenshots/edge-767-en-scrolled.png",
+            "bytes": 171230,
+            "sha256": "377f340f6a784cc4bba50d3dc9f10bdf3020fb77dffaae0e9cc342a61317674f"
+          }
+        },
+        "focus": {
+          "file": "screenshots/edge-767-en-focus.png",
+          "bytes": 172592,
+          "sha256": "8f70e46e313a8dd3de42ee9c8b98af7d45d2ed563bc21a4c110435fecf13cf0c"
+        },
+        "more": {
+          "file": "screenshots/edge-767-en-more.png",
+          "bytes": 171921,
+          "sha256": "eaaa355a6ed18f1d07e8e94c129d425e50e6d4ae53d662c6700cfaa73753387b"
+        }
+      },
+      {
+        "scenario": "390-en",
+        "open": {
+          "viewport": { "width": 390, "height": 844 },
+          "enlarged": false,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 0,
+          "heading": [0, 60, 390, 220.484375],
+          "title": [16, 124, 358, 79.09375],
+          "firstLineCenter": 146,
+          "targets": [
+            [16, 207.09375, 67.71875, 44],
+            [87.71875, 207.09375, 44, 44],
+            [135.71875, 207.09375, 44, 44]
+          ],
+          "boardLink": [26, 76, 146.25, 44],
+          "screenshot": {
+            "file": "screenshots/edge-390-en-open.png",
+            "bytes": 62358,
+            "sha256": "741e81199781ab4d9e66c218a207a4e37e4a3502585c24410558344bf4e1386f"
+          }
+        },
+        "scrolled": {
+          "viewport": { "width": 390, "height": 844 },
+          "enlarged": false,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 140,
+          "heading": [0, 60, 390, 71.390625],
+          "title": [16, 66, 114.53125, 44],
+          "firstLineCenter": 88,
+          "targets": [
+            [142.53125, 66, 67.71875, 44],
+            [214.25, 66, 44, 44],
+            [262.25, 66, 44, 44]
+          ],
+          "boardLink": [26, 66, 44, 69.5625],
+          "screenshot": {
+            "file": "screenshots/edge-390-en-scrolled.png",
+            "bytes": 66034,
+            "sha256": "96dc57bd5522d47d4d546453e037c06ed5f6ac50e8b70a23e88390d193000f20"
+          }
+        },
+        "focus": {
+          "file": "screenshots/edge-390-en-focus.png",
+          "bytes": 67285,
+          "sha256": "c9a8abe800fd4a6ee7cd5924cf03998d4e1f4e51612167a01b68e02757ce3e82"
+        },
+        "more": {
+          "file": "screenshots/edge-390-en-more.png",
+          "bytes": 67551,
+          "sha256": "5c5f9b641fe35b6dede2086d591adfd6abb891aaef070535b9000284e1b533e1"
+        }
+      },
+      {
+        "scenario": "783-zh-cn",
+        "open": {
+          "viewport": { "width": 783, "height": 872 },
+          "enlarged": true,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 0,
+          "heading": [300, 69.1875, 483, 309.34375],
+          "title": [324, 133.1875, 435, 157.9375],
+          "firstLineCenter": 159.1875,
+          "targets": [
+            [324, 295.4375, 77.234375, 44],
+            [405.234375, 295.4375, 44, 44],
+            [453.234375, 295.4375, 44, 44]
+          ],
+          "boardLink": [334, 85.1875, 207.21875, 44],
+          "screenshot": {
+            "file": "screenshots/edge-783-zh-cn-open.png",
+            "bytes": 98630,
+            "sha256": "66056e362fb3d40c01573157a94e47d7c9e21f3b90e59a051b34002b45a25e81"
+          }
+        },
+        "scrolled": {
+          "viewport": { "width": 783, "height": 872 },
+          "enlarged": true,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 140,
+          "heading": [300, 69.1875, 483, 81.09375],
+          "title": [324, 75.1875, 179.078125, 44],
+          "firstLineCenter": 97.1875,
+          "targets": [
+            [515.078125, 75.1875, 77.234375, 44],
+            [596.3125, 75.1875, 44, 44],
+            [644.3125, 75.1875, 44, 44]
+          ],
+          "boardLink": [334, 75.1875, 44, 156.5625],
+          "screenshot": {
+            "file": "screenshots/edge-783-zh-cn-scrolled.png",
+            "bytes": 101561,
+            "sha256": "8813d5b79ab4a2f6a0658e4eddc25966b64ee670ebf8e6a3cc0da8db3cb3669f"
+          }
+        },
+        "focus": {
+          "file": "screenshots/edge-783-zh-cn-focus.png",
+          "bytes": 103045,
+          "sha256": "cdb8113df56d20c76c98acab1c8ab0eae0116443e476a0344115a105bac2bd18"
+        },
+        "more": {
+          "file": "screenshots/edge-783-zh-cn-more.png",
+          "bytes": 111830,
+          "sha256": "19de0f3d39056b507f8b9105b76a54c18d3cbbf9d9c83afae8f56fab524b86fa"
+        }
+      },
+      {
+        "scenario": "390-zh-tw",
+        "open": {
+          "viewport": { "width": 390, "height": 844 },
+          "enlarged": true,
+          "insets": { "top": 24, "left": 36, "right": 30, "bottom": 20 },
+          "scrollTop": 0,
+          "heading": [0, 85, 390, 361.671875],
+          "title": [41, 149, 314, 210.578125],
+          "firstLineCenter": 175,
+          "targets": [
+            [41, 363.578125, 77.234375, 44],
+            [122.234375, 363.578125, 44, 44],
+            [170.234375, 363.578125, 44, 44]
+          ],
+          "boardLink": [51, 101, 207.21875, 44],
+          "screenshot": {
+            "file": "screenshots/edge-390-zh-tw-open.png",
+            "bytes": 49819,
+            "sha256": "1c2ffa5618c9d0d698534d445b3b274548d0af3f77f80a6d1dcf74ca43bb4d71"
+          }
+        },
+        "scrolled": {
+          "viewport": { "width": 390, "height": 844 },
+          "enlarged": true,
+          "insets": { "top": 24, "left": 36, "right": 30, "bottom": 20 },
+          "scrollTop": 140,
+          "heading": [0, 85, 390, 81.09375],
+          "title": [41, 91, 58.078125, 44],
+          "firstLineCenter": 113,
+          "targets": [
+            [111.078125, 91, 77.234375, 44],
+            [192.3125, 91, 44, 44],
+            [240.3125, 91, 44, 44]
+          ],
+          "boardLink": [51, 91, 44, 156.5625],
+          "screenshot": {
+            "file": "screenshots/edge-390-zh-tw-scrolled.png",
+            "bytes": 49112,
+            "sha256": "17c80e4a8caf090e29a98b73f85c40796be9a31009ce10ccb07a983351e2cc79"
+          }
+        },
+        "focus": {
+          "file": "screenshots/edge-390-zh-tw-focus.png",
+          "bytes": 50690,
+          "sha256": "ced00c5f06469fbe071a0addf8718320b5cfbe5b6b44aef45f8adaa2d5199593"
+        },
+        "more": {
+          "file": "screenshots/edge-390-zh-tw-more.png",
+          "bytes": 62007,
+          "sha256": "6a76259918684b40d451a5e1b5ecee185f85ea0fcea7152c5f7721599810ea0f"
+        }
+      }
+    ],
+    "Chrome": [
+      {
+        "scenario": "783-en",
+        "open": {
+          "viewport": { "width": 783, "height": 872 },
+          "enlarged": false,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 0,
+          "heading": [300, 60, 483, 225.28125],
+          "title": [324, 124, 191.53125, 149.28125],
+          "firstLineCenter": 146,
+          "targets": [
+            [527.53125, 124, 67.71875, 44],
+            [599.25, 124, 44, 44],
+            [647.25, 124, 44, 44]
+          ],
+          "boardLink": [334, 76, 146.25, 44],
+          "screenshot": {
+            "file": "screenshots/chrome-783-en-open.png",
+            "bytes": 122119,
+            "sha256": "90f4e871467b4aed4316dc384f75ab63be522844fa2ac9f0519ac1fd1b87ee51"
+          }
+        },
+        "scrolled": {
+          "viewport": { "width": 783, "height": 872 },
+          "enlarged": false,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 140,
+          "heading": [300, 60, 483, 71.390625],
+          "title": [324, 66, 191.53125, 44],
+          "firstLineCenter": 88,
+          "targets": [
+            [527.53125, 66, 67.71875, 44],
+            [599.25, 66, 44, 44],
+            [647.25, 66, 44, 44]
+          ],
+          "boardLink": [334, 66, 44, 69.5625],
+          "screenshot": {
+            "file": "screenshots/chrome-783-en-scrolled.png",
+            "bytes": 138347,
+            "sha256": "12a5f28bbe14f6d592e20c126bf88844e8f3b704fcb96516325c476abe36fb12"
+          }
+        },
+        "focus": {
+          "file": "screenshots/chrome-783-en-focus.png",
+          "bytes": 139477,
+          "sha256": "f6c04f55a595cb2229a138a822255cc8310f0b6aecf53b8c49c9a5371d4a67c3"
+        },
+        "more": {
+          "file": "screenshots/chrome-783-en-more.png",
+          "bytes": 136169,
+          "sha256": "683dc3d7bbe8969a6d30c56b4c245b76ec996b248f72c1e734f7c67953d866fc"
+        }
+      },
+      {
+        "scenario": "768-en",
+        "open": {
+          "viewport": { "width": 768, "height": 872 },
+          "enlarged": false,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 0,
+          "heading": [300, 60, 468, 225.28125],
+          "title": [324, 124, 176.53125, 149.28125],
+          "firstLineCenter": 146,
+          "targets": [
+            [512.53125, 124, 67.71875, 44],
+            [584.25, 124, 44, 44],
+            [632.25, 124, 44, 44]
+          ],
+          "boardLink": [334, 76, 146.25, 44],
+          "screenshot": {
+            "file": "screenshots/chrome-768-en-open.png",
+            "bytes": 121349,
+            "sha256": "a7f89e847f099deb14ad387311d1b524226db726ba74cf78fdad85bad9a7c7b2"
+          }
+        },
+        "scrolled": {
+          "viewport": { "width": 768, "height": 872 },
+          "enlarged": false,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 140,
+          "heading": [300, 60, 468, 71.390625],
+          "title": [324, 66, 176.53125, 44],
+          "firstLineCenter": 88,
+          "targets": [
+            [512.53125, 66, 67.71875, 44],
+            [584.25, 66, 44, 44],
+            [632.25, 66, 44, 44]
+          ],
+          "boardLink": [334, 66, 44, 69.5625],
+          "screenshot": {
+            "file": "screenshots/chrome-768-en-scrolled.png",
+            "bytes": 136964,
+            "sha256": "44407232bfc2264ffc69c2823f4a9d48ca431c789aa39b0ee4e1e5fd7e68aca8"
+          }
+        },
+        "focus": {
+          "file": "screenshots/chrome-768-en-focus.png",
+          "bytes": 138330,
+          "sha256": "b48af1c25a93f5f7f9a5c243c5d80bc417502cd56e7024ea67a85b0b290fa74b"
+        },
+        "more": {
+          "file": "screenshots/chrome-768-en-more.png",
+          "bytes": 133901,
+          "sha256": "780442da9bcf3556597de245259c0c2c0fac8ed6d4227789f112a3e4c2ff9343"
+        }
+      },
+      {
+        "scenario": "767-en",
+        "open": {
+          "viewport": { "width": 767, "height": 872 },
+          "enlarged": false,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 0,
+          "heading": [0, 60, 767, 155.09375],
+          "title": [24, 124, 475.53125, 79.09375],
+          "firstLineCenter": 146,
+          "targets": [
+            [511.53125, 124, 67.71875, 44],
+            [583.25, 124, 44, 44],
+            [631.25, 124, 44, 44]
+          ],
+          "boardLink": [34, 76, 146.25, 44],
+          "screenshot": {
+            "file": "screenshots/chrome-767-en-open.png",
+            "bytes": 143242,
+            "sha256": "dd392313cfdc2223b66a07cadcdc9c7d551493e3d77396f5b5e4bdc725f49175"
+          }
+        },
+        "scrolled": {
+          "viewport": { "width": 767, "height": 872 },
+          "enlarged": false,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 140,
+          "heading": [0, 60, 767, 71.390625],
+          "title": [24, 66, 475.53125, 44],
+          "firstLineCenter": 88,
+          "targets": [
+            [511.53125, 66, 67.71875, 44],
+            [583.25, 66, 44, 44],
+            [631.25, 66, 44, 44]
+          ],
+          "boardLink": [34, 66, 44, 69.5625],
+          "screenshot": {
+            "file": "screenshots/chrome-767-en-scrolled.png",
+            "bytes": 171230,
+            "sha256": "377f340f6a784cc4bba50d3dc9f10bdf3020fb77dffaae0e9cc342a61317674f"
+          }
+        },
+        "focus": {
+          "file": "screenshots/chrome-767-en-focus.png",
+          "bytes": 172598,
+          "sha256": "35d0b0847ce958a6629d329a40bff8eda7db19a8e28444b1b71dad9878258f4b"
+        },
+        "more": {
+          "file": "screenshots/chrome-767-en-more.png",
+          "bytes": 171921,
+          "sha256": "eaaa355a6ed18f1d07e8e94c129d425e50e6d4ae53d662c6700cfaa73753387b"
+        }
+      },
+      {
+        "scenario": "390-en",
+        "open": {
+          "viewport": { "width": 390, "height": 844 },
+          "enlarged": false,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 0,
+          "heading": [0, 60, 390, 220.484375],
+          "title": [16, 124, 358, 79.09375],
+          "firstLineCenter": 146,
+          "targets": [
+            [16, 207.09375, 67.71875, 44],
+            [87.71875, 207.09375, 44, 44],
+            [135.71875, 207.09375, 44, 44]
+          ],
+          "boardLink": [26, 76, 146.25, 44],
+          "screenshot": {
+            "file": "screenshots/chrome-390-en-open.png",
+            "bytes": 62358,
+            "sha256": "741e81199781ab4d9e66c218a207a4e37e4a3502585c24410558344bf4e1386f"
+          }
+        },
+        "scrolled": {
+          "viewport": { "width": 390, "height": 844 },
+          "enlarged": false,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 140,
+          "heading": [0, 60, 390, 71.390625],
+          "title": [16, 66, 114.53125, 44],
+          "firstLineCenter": 88,
+          "targets": [
+            [142.53125, 66, 67.71875, 44],
+            [214.25, 66, 44, 44],
+            [262.25, 66, 44, 44]
+          ],
+          "boardLink": [26, 66, 44, 69.5625],
+          "screenshot": {
+            "file": "screenshots/chrome-390-en-scrolled.png",
+            "bytes": 66034,
+            "sha256": "96dc57bd5522d47d4d546453e037c06ed5f6ac50e8b70a23e88390d193000f20"
+          }
+        },
+        "focus": {
+          "file": "screenshots/chrome-390-en-focus.png",
+          "bytes": 67285,
+          "sha256": "c9a8abe800fd4a6ee7cd5924cf03998d4e1f4e51612167a01b68e02757ce3e82"
+        },
+        "more": {
+          "file": "screenshots/chrome-390-en-more.png",
+          "bytes": 67551,
+          "sha256": "5c5f9b641fe35b6dede2086d591adfd6abb891aaef070535b9000284e1b533e1"
+        }
+      },
+      {
+        "scenario": "783-zh-cn",
+        "open": {
+          "viewport": { "width": 783, "height": 872 },
+          "enlarged": true,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 0,
+          "heading": [300, 69.1875, 483, 309.34375],
+          "title": [324, 133.1875, 435, 157.9375],
+          "firstLineCenter": 159.1875,
+          "targets": [
+            [324, 295.4375, 77.234375, 44],
+            [405.234375, 295.4375, 44, 44],
+            [453.234375, 295.4375, 44, 44]
+          ],
+          "boardLink": [334, 85.1875, 207.21875, 44],
+          "screenshot": {
+            "file": "screenshots/chrome-783-zh-cn-open.png",
+            "bytes": 98630,
+            "sha256": "66056e362fb3d40c01573157a94e47d7c9e21f3b90e59a051b34002b45a25e81"
+          }
+        },
+        "scrolled": {
+          "viewport": { "width": 783, "height": 872 },
+          "enlarged": true,
+          "insets": { "top": 0, "left": 0, "right": 0, "bottom": 0 },
+          "scrollTop": 140,
+          "heading": [300, 69.1875, 483, 81.09375],
+          "title": [324, 75.1875, 179.078125, 44],
+          "firstLineCenter": 97.1875,
+          "targets": [
+            [515.078125, 75.1875, 77.234375, 44],
+            [596.3125, 75.1875, 44, 44],
+            [644.3125, 75.1875, 44, 44]
+          ],
+          "boardLink": [334, 75.1875, 44, 156.5625],
+          "screenshot": {
+            "file": "screenshots/chrome-783-zh-cn-scrolled.png",
+            "bytes": 101561,
+            "sha256": "8813d5b79ab4a2f6a0658e4eddc25966b64ee670ebf8e6a3cc0da8db3cb3669f"
+          }
+        },
+        "focus": {
+          "file": "screenshots/chrome-783-zh-cn-focus.png",
+          "bytes": 103045,
+          "sha256": "cdb8113df56d20c76c98acab1c8ab0eae0116443e476a0344115a105bac2bd18"
+        },
+        "more": {
+          "file": "screenshots/chrome-783-zh-cn-more.png",
+          "bytes": 111830,
+          "sha256": "19de0f3d39056b507f8b9105b76a54c18d3cbbf9d9c83afae8f56fab524b86fa"
+        }
+      },
+      {
+        "scenario": "390-zh-tw",
+        "open": {
+          "viewport": { "width": 390, "height": 844 },
+          "enlarged": true,
+          "insets": { "top": 24, "left": 36, "right": 30, "bottom": 20 },
+          "scrollTop": 0,
+          "heading": [0, 85, 390, 361.671875],
+          "title": [41, 149, 314, 210.578125],
+          "firstLineCenter": 175,
+          "targets": [
+            [41, 363.578125, 77.234375, 44],
+            [122.234375, 363.578125, 44, 44],
+            [170.234375, 363.578125, 44, 44]
+          ],
+          "boardLink": [51, 101, 207.21875, 44],
+          "screenshot": {
+            "file": "screenshots/chrome-390-zh-tw-open.png",
+            "bytes": 49819,
+            "sha256": "1c2ffa5618c9d0d698534d445b3b274548d0af3f77f80a6d1dcf74ca43bb4d71"
+          }
+        },
+        "scrolled": {
+          "viewport": { "width": 390, "height": 844 },
+          "enlarged": true,
+          "insets": { "top": 24, "left": 36, "right": 30, "bottom": 20 },
+          "scrollTop": 140,
+          "heading": [0, 85, 390, 81.09375],
+          "title": [41, 91, 58.078125, 44],
+          "firstLineCenter": 113,
+          "targets": [
+            [111.078125, 91, 77.234375, 44],
+            [192.3125, 91, 44, 44],
+            [240.3125, 91, 44, 44]
+          ],
+          "boardLink": [51, 91, 44, 156.5625],
+          "screenshot": {
+            "file": "screenshots/chrome-390-zh-tw-scrolled.png",
+            "bytes": 49112,
+            "sha256": "17c80e4a8caf090e29a98b73f85c40796be9a31009ce10ccb07a983351e2cc79"
+          }
+        },
+        "focus": {
+          "file": "screenshots/chrome-390-zh-tw-focus.png",
+          "bytes": 50690,
+          "sha256": "ced00c5f06469fbe071a0addf8718320b5cfbe5b6b44aef45f8adaa2d5199593"
+        },
+        "more": {
+          "file": "screenshots/chrome-390-zh-tw-more.png",
+          "bytes": 62007,
+          "sha256": "6a76259918684b40d451a5e1b5ecee185f85ea0fcea7152c5f7721599810ea0f"
+        }
+      }
+    ]
+  }
+}

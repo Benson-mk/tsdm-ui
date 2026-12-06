@@ -138,7 +138,7 @@ test("IM73.edges: exposed surfaces protect top, lateral and stable bottom edges 
   expect((await padding("#thread-list-pane")).left).toBe(42);
   expect((await padding(".conversation-heading")).left).toBe(24);
   await page.getByRole("button", { name: "Threads pane", exact: true }).click();
-  expect((await padding(".conversation-heading")).left).toBe(42);
+  expect((await padding(".conversation-heading")).left).toBe(47); // The Reader header reserves the full focus outline.
   expect((await padding(".reading-pane")).left).toBe(42);
   expect((await padding(".source-writing")).left).toBe(42);
   await info.attach("exposed-edge-geometry.json", {

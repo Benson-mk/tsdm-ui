@@ -9,7 +9,6 @@ import {
   confirmThreadPage,
   loadThreadRange,
   clickThreadTool,
-  openReaderActivityDetails,
   openThreadPages,
 } from "./navigation-ui";
 import { selectSourceEditor } from "./editor-controls";
@@ -987,7 +986,7 @@ for (const restored of [false, true])
       await page.reload();
       await expect(label).toHaveText("Snapshot from Reader Seven");
       expect(requests).toHaveLength(1);
-      const details = await openReaderActivityDetails(page);
+      const details = await openThreadMore(page);
       await expect(details).toContainText(
         "Restored snapshot — account and content have not been rechecked.",
       );
@@ -1004,7 +1003,7 @@ for (const restored of [false, true])
     const observed = await label.textContent();
     await expect.soft(label).toHaveText("Account not yet confirmed");
     if (restored) {
-      const details = await openReaderActivityDetails(page);
+      const details = await openThreadMore(page);
       await expect
         .soft(details)
         .toContainText(

@@ -107,18 +107,6 @@ export async function preparePostReply(
   }
 }
 
-export async function openReaderActivityDetails(page: Page) {
-  await page
-    .getByRole("button", { name: "Reader activity details", exact: true })
-    .click();
-  const details = page.getByRole("dialog", {
-    name: "Reader activity details",
-    exact: true,
-  });
-  await expect(details).toBeVisible();
-  return details;
-}
-
 export async function clickThreadTool(
   page: Page,
   name: "Back" | "Refresh thread" | "Save thread",

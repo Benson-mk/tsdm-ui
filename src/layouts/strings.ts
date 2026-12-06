@@ -267,7 +267,6 @@ const english = {
   restoredContent:
     "Restored snapshot — retained content has not been rechecked.",
   readerActivity: "Reader activity",
-  readerActivityDetails: "Reader activity details",
   readerRestored: "Restored snapshot · not rechecked",
   readerCheckingDetail:
     "Retained Posts stay visible while the requested page is loaded or checked.",
@@ -886,7 +885,6 @@ const simplified: Strings = {
   restored: "已恢复快照 — 尚未重新检查账号与内容。",
   restoredContent: "已恢复快照 — 尚未重新检查保留的内容。",
   readerActivity: "阅读活动",
-  readerActivityDetails: "阅读活动详情",
   readerRestored: "已恢复快照 · 尚未重新检查",
   readerCheckingDetail: "加载或检查请求的页面时，仍会显示保留的帖子。",
   readerChecked: "检查完成。",
@@ -1482,7 +1480,6 @@ const traditional: Strings = {
   restored: "已復原快照 — 尚未重新檢查帳號與內容。",
   restoredContent: "已復原快照 — 尚未重新檢查保留的內容。",
   readerActivity: "閱讀活動",
-  readerActivityDetails: "閱讀活動詳情",
   readerRestored: "已復原快照 · 尚未重新檢查",
   readerCheckingDetail: "載入或檢查要求的頁面時，仍會顯示保留的貼文。",
   readerChecked: "檢查完成。",
