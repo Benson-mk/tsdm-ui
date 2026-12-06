@@ -45,8 +45,14 @@ const state = shallowRef<EditorSnapshot>(session.state);
 const text = computed(() =>
   strings(props.workspace.preferences.state.value.language),
 );
+const replyPlaceholder = computed(() =>
+  writing.state.value.context?.replyTarget?.postId
+    ? text.value.quickQuote
+    : text.value.replyToThread,
+);
 const source = ref<HTMLTextAreaElement | null>(null);
 const controls = ref<HTMLElement | null>(null);
+const replyField = ref<HTMLElement | null>(null);
 const sourceError = ref<HTMLParagraphElement | null>(null);
 const sourceIssue = computed(() =>
   writing.state.value.validationIssues.find(
@@ -66,19 +72,20 @@ function editorAttributes() {
     role: "textbox",
     "aria-label": t("Visual post content"),
     "aria-multiline": "true",
+    ...(props.reply ? { "data-placeholder": replyPlaceholder.value } : {}),
     ...(inputDescription.value
       ? { "aria-describedby": inputDescription.value }
       : {}),
     ...(sourceIssue.value ? { "aria-invalid": "true" } : {}),
   };
 }
-watch(
-  () => writing.state.value.validationIssues,
-  () => view?.setProps({ attributes: editorAttributes() }),
+watch([() => writing.state.value.validationIssues, replyPlaceholder], () =>
+  view?.setProps({ attributes: editorAttributes() }),
 );
 const mount = ref<HTMLDivElement | null>(null);
 let view: EditorView | null = null;
 let unsubscribe = () => {};
+let replyFieldObserver: ResizeObserver | undefined;
 const t = (value: string) =>
   editorText(value, props.workspace.preferences.state.value.language);
 const nextMode = computed(() =>
@@ -403,6 +410,23 @@ const renderNode = (node: PMNode) =>
     hide: t("Reply-to-view hidden block"),
     spoiler: t("Spoiler"),
   });
+function observeReplyField(field: HTMLElement, dock: HTMLElement) {
+  const root = field.getRootNode() as ShadowRoot;
+  replyFieldObserver = new ResizeObserver(() => {
+    const active = root.activeElement;
+    if (!active || (active !== view?.dom && active !== source.value)) return;
+    const frame = dock.getBoundingClientRect();
+    const outline = field.getBoundingClientRect();
+    if (outline.height > frame.height) return;
+    // Keep the focused field visible while its contents wrap or the dock shrinks.
+    if (outline.bottom > frame.bottom)
+      dock.scrollTop += Math.ceil(outline.bottom - frame.bottom);
+    else if (outline.top < frame.top)
+      dock.scrollTop -= Math.ceil(frame.top - outline.top);
+  });
+  replyFieldObserver.observe(field);
+  replyFieldObserver.observe(dock);
+}
 onMounted(() => {
   if (!mount.value) return;
   const nodes = Object.fromEntries(
@@ -511,6 +535,9 @@ onMounted(() => {
     if (view && view.state !== session.pmState)
       view.updateState(session.pmState);
   });
+  const field = replyField.value;
+  const dock = field?.closest<HTMLElement>(".writing-content");
+  if (props.reply && field && dock) observeReplyField(field, dock);
   focus(true);
 });
 watch(
@@ -543,6 +570,7 @@ watch(
   },
 );
 onBeforeUnmount(() => {
+  replyFieldObserver?.disconnect();
   unsubscribe();
   view?.destroy();
   view = null;
@@ -975,7 +1003,10 @@ onBeforeUnmount(() => {
               )
       }}
     </p>
-    <div :class="reply ? 'reply-input-row' : undefined">
+    <div
+      ref="replyField"
+      :class="reply ? 'reply-input-row reply-field' : undefined"
+    >
       <slot name="leading" />
       <div :class="reply ? 'reply-input-shell' : undefined">
         <div
@@ -999,6 +1030,7 @@ onBeforeUnmount(() => {
             :aria-invalid="sourceIssue ? 'true' : undefined"
             :aria-describedby="inputDescription || undefined"
             :value="state.display"
+            :placeholder="reply ? replyPlaceholder : undefined"
             :rows="reply ? 1 : expanded ? 14 : 6"
             spellcheck="false"
             @input="input"

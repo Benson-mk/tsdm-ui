@@ -2,7 +2,12 @@ import { writingDetailAction, writingTool } from "./editor-controls";
 import { revealAdvanced } from "./editor-controls";
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { get, observeStrictHTTP } from "./strict-http-observations";
 const fixtureStates = new WeakMap<Page, () => unknown>();
+const strictFixtures = new WeakMap<
+  Page,
+  ReturnType<typeof observeStrictHTTP>
+>();
 test.afterEach(async ({ page }, info) => {
   const snapshot = fixtureStates.get(page);
   if (snapshot)
@@ -15,6 +20,7 @@ test.afterEach(async ({ page }, info) => {
       body: await page.screenshot(),
       contentType: "image/png",
     });
+  await strictFixtures.get(page)?.verify(info);
 });
 const origin = "https://www.tsdm39.com";
 const url = `${origin}/forum.php?mod=viewthread&tid=42`;
@@ -22,7 +28,11 @@ const original =
   "[unfamiliar=x]Original & <literal>[/unfamiliar] [attach]77[/attach]";
 const escape = (s: string) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
-async function fixture(page: Page) {
+async function fixture(
+  page: Page,
+  strict?: ReturnType<typeof observeStrictHTTP>,
+) {
+  if (strict) strictFixtures.set(page, strict);
   const state = {
     source: original,
     reply: false,
@@ -60,6 +70,7 @@ async function fixture(page: Page) {
   await page.context().route("**/*", async (route) => {
     const request = route.request(),
       u = new URL(request.url());
+    if (strict && !strict.authorize(request)) return route.abort();
     if (u.pathname === "/__fixture.js")
       return route.fulfill({ contentType: "text/javascript", body: built });
     if (request.isNavigationRequest())
@@ -1282,7 +1293,20 @@ for (const drift of [
 test("UX61.conflict-disclosure: closing recovery detail keeps full conflict comparisons and deliberate controls visible without effects", async ({
   page,
 }, info) => {
-  const state = await fixture(page);
+  const strict = observeStrictHTTP([
+    get(url, "document"),
+    get(`${origin}/__fixture.js`, "script"),
+    get(`${url}&tsdmapp=json`),
+    get(url),
+    get(
+      `${origin}/forum.php?mod=post&action=edit&fid=5&tid=42&pid=101&tsdmapp=json`,
+    ),
+  ]);
+  info.annotations.push({
+    type: "browser-version",
+    description: page.context().browser()!.version(),
+  });
+  const state = await fixture(page, strict);
   await open(page);
   await page
     .getByLabel("Complete source", { exact: true })
@@ -1317,6 +1341,10 @@ test("UX61.conflict-disclosure: closing recovery detail keeps full conflict comp
   await info.attach("conflict-disclosure.png", {
     body: await page.screenshot(),
     contentType: "image/png",
+  });
+  await info.attach("conflict-disclosure-ax.txt", {
+    body: await page.locator(".workspace").ariaSnapshot(),
+    contentType: "text/plain",
   });
 });
 

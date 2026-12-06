@@ -2,6 +2,7 @@ import { clickThreadTool } from "./navigation-ui";
 import { openSettings, closeSettingsToWorkspace } from "./navigation-ui";
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { get, observeStrictHTTP } from "./strict-http-observations";
 
 const origin = "https://www.tsdm39.com";
 const boardURL = `${origin}/forum.php?mod=forumdisplay&fid=5&filter=typeid&typeid=3&page=2`;
@@ -11,11 +12,16 @@ const account =
 const board = `${account}<div id="ct"><h1><a href="${boardURL}">Music discussion 音樂</a></h1></div><div id="thread_types"><a class="a" href="${boardURL}">Listening notes</a></div><table id="threadlisttableid">${Array.from({ length: 30 }, (_, i) => `<tbody id="normalthread_${42 + i}"><tr><th><a class="xst" href="forum.php?mod=viewthread&tid=${42 + i}">Listening ${i} 音樂筆記</a></th><td class="by"><cite>Writer Seven</cite></td></tr></tbody>`).join("")}</table><div class="pg"><strong>2</strong><a href="forum.php?mod=forumdisplay&fid=5&filter=typeid&typeid=3&page=3">3</a></div>`;
 const thread = `${account}<div id="pt"><a href="${boardURL}">Music discussion 音樂</a></div><div id="postlist"><h1 id="thread_subject">Listening notes 音樂閱讀</h1>${Array.from({ length: 15 }, (_, i) => `<div id="post_${100 + i}"><div class="authi"><a href="home.php?mod=space&uid=9">Composer Nine</a></div><a id="postnum${100 + i}">${i + 1}</a><div class="pcb"><p>${`Complete reading block ${i}. 音樂與閱讀。 `.repeat(60)}</p></div></div>`).join("")}</div>`;
 const form = `${account}<div id="pt"><a href="${boardURL}">Music discussion 音樂</a></div><form id="postform" method="post" action="forum.php?mod=post&action=newthread&fid=5&topicsubmit=yes"><input name="formhash" value="PRIVATE-TOKEN"><input name="subject" value=""><textarea name="message"></textarea><label><input type="checkbox" name="usesig" value="1" checked>Signature</label><input name="attachnew[321][description]" value="Previously uploaded"><button name="topicsubmit">Publish</button></form>`;
-async function open(page: Page, destination = threadURL) {
+async function open(
+  page: Page,
+  destination = threadURL,
+  strict?: ReturnType<typeof observeStrictHTTP>,
+) {
   const requests: { url: string; method: string }[] = [];
   const built = readFileSync("dist/tsdm-ui.user.js", "utf8");
   await page.context().route("**/*", async (route) => {
     const request = route.request();
+    if (strict && !strict.authorize(request)) return route.abort();
     if (request.url() === `${origin}/__responsive.js`)
       return route.fulfill({ contentType: "text/javascript", body: built });
     if (request.isNavigationRequest())
@@ -207,8 +213,18 @@ for (const [language, boardsLabel, threadsLabel] of [
         ),
       language,
     );
-    const requests = await open(page);
+    const strict = observeStrictHTTP([
+      get(threadURL, "document"),
+      get(`${origin}/__responsive.js`, "script"),
+      get(`${threadURL}&tsdmapp=json`),
+    ]);
+    info.annotations.push({
+      type: "browser-version",
+      description: page.context().browser()!.version(),
+    });
+    const requests = await open(page, threadURL, strict);
     const reader = page.locator(".reading-pane");
+    const transition: unknown[] = [];
     await reader.evaluate((node) => (node.scrollTop = 600));
     for (const [size, theme] of [
       [150, "dark"],
@@ -256,6 +272,39 @@ for (const [language, boardsLabel, threadsLabel] of [
         const fits = await page
           .locator(".workspace")
           .evaluate((node) => node.scrollWidth <= node.clientWidth);
+        if (size === 150 && [959, 960, 1440].includes(width)) {
+          const header = page.locator(".workspace > header");
+          const geometry = await header.evaluate((node) => ({
+            header: node.getBoundingClientRect().toJSON(),
+            clientWidth: node.clientWidth,
+            scrollWidth: node.scrollWidth,
+            controls: Array.from(node.querySelectorAll("a,button"))
+              .filter((control) => control.getClientRects().length)
+              .map((control) => control.getBoundingClientRect().toJSON()),
+          }));
+          for (const target of geometry.controls) {
+            expect(target.width).toBeGreaterThanOrEqual(44);
+            expect(target.height).toBeGreaterThanOrEqual(44);
+            expect(target.left).toBeGreaterThanOrEqual(geometry.header.left);
+            expect(target.right).toBeLessThanOrEqual(geometry.header.right);
+          }
+          transition.push({
+            width,
+            size,
+            theme,
+            geometry,
+            names: await header.ariaSnapshot(),
+            boardsFocused: await boards.evaluate(
+              (node) =>
+                (node.getRootNode() as ShadowRoot).activeElement === node,
+            ),
+          });
+          if (width === 960)
+            await info.attach("desktop-transition-150.png", {
+              body: await page.screenshot(),
+              contentType: "image/png",
+            });
+        }
         if (!fits)
           await info.attach("overflow-geometry.json", {
             body: JSON.stringify({
@@ -285,6 +334,11 @@ for (const [language, boardsLabel, threadsLabel] of [
       });
     }
     expect(requests).toHaveLength(1);
+    await strict.verify(info);
+    await info.attach("header-transition.json", {
+      body: JSON.stringify(transition),
+      contentType: "application/json",
+    });
     await info.attach("request-ledger.json", {
       body: JSON.stringify(requests),
       contentType: "application/json",

@@ -8,7 +8,7 @@ import {
   type ReplyRow,
   type ReplyUpdate,
 } from "./reply-recovery";
-import { shallowRef, readonly, nextTick, watch } from "vue";
+import { computed, shallowRef, readonly, nextTick, watch } from "vue";
 import { createPreferences, type PreferenceHost } from "./preferences";
 import {
   describeDestination,
@@ -36,6 +36,7 @@ import type {
 export interface WorkspaceState {
   replyRecovery: import("../workspace/reply-recovery").ReplyRecovery | null;
   section: Section;
+  threadsDestination: boolean;
   loading: boolean;
   result: ReadResult | null;
   reading: Extract<ReadResult, { kind: "thread" }> | null;
@@ -209,6 +210,7 @@ export function createWorkspace(
   );
   const state = shallowRef<WorkspaceState>({
     section: "boards",
+    threadsDestination: false,
     loading: false,
     result: null,
     reading: null,
@@ -511,17 +513,20 @@ export function createWorkspace(
       observeAccount(account);
       writing.observe(account);
     },
-    reveal: (result, apply) => {
+    reveal: (result, apply, resetResults = true) => {
       const prior = visibleBoard();
       const show = () => {
         if (!prior || visibleBoard() !== prior) return;
-        const readingPosition = view?.captureReading();
+        const readingPosition = resetResults ? view?.captureReading() : null;
+        const restoreBoard = resetResults
+          ? undefined
+          : view?.captureBoardRefresh();
         apply();
         for (const entry of Object.values(record.entries)) {
           if (entry.result === prior) {
             entry.result = result;
             entry.destination = result.board.url;
-            if (entry.position)
+            if (resetResults && entry.position)
               entry.position = { ...entry.position, resultsScrollTop: 0 };
           }
         }
@@ -535,6 +540,8 @@ export function createWorkspace(
               : state.value.destination,
         };
         void nextTick().then(() => {
+          if (visibleBoard() !== result) return;
+          restoreBoard?.();
           if (readingPosition) view?.restoreReading(readingPosition);
         });
         void persist();
@@ -666,18 +673,13 @@ export function createWorkspace(
     const entry = entryFor(state.value.key);
     if (entry && view) {
       entry.position = view.capture();
+      const readingEntry = readingEntryFor(entry);
+      if (!readingEntry) return;
       const position = view.captureReading();
       entryReadingPositions.set(entry, position);
       threadHistory.remember(position);
       privateHistory.remember(position);
       const privateResult = privateHistory.state.value.result;
-      const readingEntry = ["thread", "private-conversation"].includes(
-        entry.result?.kind ?? "",
-      )
-        ? entry
-        : entry.readingKey
-          ? entryFor(entry.readingKey)
-          : null;
       const current = privateResult ?? threadHistory.state.value.result;
       const url = position.anchor
         ? privateResult
@@ -686,7 +688,6 @@ export function createWorkspace(
         : null;
       const account = current ? accountKey(current.account) : null;
       if (
-        readingEntry &&
         url &&
         account &&
         /^(?:pid|pmlist_)[1-9]\d*$/.test(position.anchor ?? "") &&
@@ -825,7 +826,8 @@ export function createWorkspace(
     }
     return saved;
   }
-  function originContext(entry: NavigationEntry): ReadResult | null {
+  const threadsDestinations = new WeakSet<NavigationEntry>();
+  function originEntry(entry: NavigationEntry) {
     const visited = new Set<string>();
     let key = entry.originKey;
     while (key && !visited.has(key)) {
@@ -835,30 +837,45 @@ export function createWorkspace(
       if (
         !["thread", "private-conversation"].includes(origin.result?.kind ?? "")
       )
-        return origin.result;
+        return origin;
       key = origin.originKey;
     }
     return null;
   }
+  function originContext(entry: NavigationEntry) {
+    return originEntry(entry)?.result ?? null;
+  }
+  function sectionFor(entry: NavigationEntry): Section {
+    if (entry.section) return entry.section;
+    const originKind = originContext(entry)?.kind;
+    if (
+      routeFor(entry.destination)?.kind === "search" ||
+      entry.result?.kind === "search" ||
+      originKind === "search"
+    )
+      return "search";
+    if (entry.result?.kind === "notices" || originKind === "notices")
+      return "notices";
+    return "boards";
+  }
+  function readingEntryFor(entry: NavigationEntry) {
+    if (
+      entry.result?.kind === "thread" ||
+      entry.result?.kind === "private-conversation"
+    )
+      return entry;
+    if (sectionFor(entry) === "boards" && entry.readingKey)
+      return entryFor(entry.readingKey);
+  }
   function readingFor(entry: NavigationEntry) {
-    const result =
-      entry.result?.kind === "thread"
-        ? entry.result
-        : entry.readingKey
-          ? entryFor(entry.readingKey)?.result
-          : null;
+    const result = readingEntryFor(entry)?.result;
     return result?.kind === "thread" &&
       (knownAccount === null || accountKey(result.account) === knownAccount)
       ? result
       : null;
   }
   function privateFor(entry: NavigationEntry) {
-    const result =
-      entry.result?.kind === "private-conversation"
-        ? entry.result
-        : entry.readingKey
-          ? entryFor(entry.readingKey)?.result
-          : null;
+    const result = readingEntryFor(entry)?.result;
     return result?.kind === "private-conversation" &&
       (knownAccount === null || accountKey(result.account) === knownAccount)
       ? result
@@ -887,11 +904,7 @@ export function createWorkspace(
         ? view?.captureReading()
         : (privateHistory.rememberedPosition() ??
           threadHistory.rememberedPosition() ??
-          (entry.result?.kind === "thread"
-            ? entry.readingMarker?.position
-            : entry.readingKey
-              ? entryFor(entry.readingKey)?.readingMarker?.position
-              : null)));
+          readingEntryFor(entry)?.readingMarker?.position));
     ++draftSequence;
     drafts.value = {
       loading: false,
@@ -905,16 +918,8 @@ export function createWorkspace(
 
     state.value = {
       ...state.value,
-      section:
-        entry.section ??
-        (routeFor(entry.destination)?.kind === "search" ||
-        entry.result?.kind === "search" ||
-        originContext(entry)?.kind === "search"
-          ? "search"
-          : entry.result?.kind === "notices" ||
-              originContext(entry)?.kind === "notices"
-            ? "notices"
-            : "boards"),
+      section: sectionFor(entry),
+      threadsDestination: threadsDestinations.has(entry),
       key: entry.key,
       destination: entry.destination,
       result: mismatch ? null : entry.result,
@@ -926,6 +931,7 @@ export function createWorkspace(
       missing:
         mismatch ||
         (!entry.result &&
+          !threadsDestinations.has(entry) &&
           (!entry.section ||
             entry.section === "boards" ||
             routeFor(entry.destination)?.kind === "notices")),
@@ -1009,6 +1015,9 @@ export function createWorkspace(
       account: null,
       documentNavigations: 0,
     };
+    // A new Reader starts at its target while the originating list reflows.
+    if (choosingThread && previous?.position && entry.position)
+      view?.inheritResultsPosition?.(previous.position, entry.position);
     record.entries[entry.key] = entry;
     return entry;
   }
@@ -1115,6 +1124,7 @@ export function createWorkspace(
     entry: NavigationEntry,
     submitted?: Promise<ReadResult>,
     restoreRemembered = false,
+    refreshBoardPage = false,
   ) {
     const current = ++sequence;
     listFailures.delete(entry);
@@ -1124,10 +1134,11 @@ export function createWorkspace(
       ...state.value,
       loading: true,
       stale: state.value.result !== null,
-      failure: null,
+      failure: refreshBoardPage ? state.value.failure : null,
       missing: false,
     };
-    const result = await (submitted ?? client.readPage(entry.destination));
+    const result = await (submitted ??
+      client.readPage(entry.destination, { fresh: refreshBoardPage }));
     if (current !== sequence || result.kind === "stale") return;
     if (result.kind === "document-navigation") {
       if (entry.documentNavigations >= 1) {
@@ -1186,6 +1197,10 @@ export function createWorkspace(
       };
     }
     if (success(result)) {
+      const restoreBoard =
+        refreshBoardPage && result.kind === "board"
+          ? view?.captureBoardRefresh()
+          : undefined;
       if (result.kind === "thread")
         result.thread.target =
           /^#pid([1-9]\d*)$/.exec(new URL(entry.destination).hash)?.[1] ??
@@ -1235,6 +1250,11 @@ export function createWorkspace(
       if (state.value.reading)
         writing.selectThread(state.value.reading.thread.id);
       void nextTick().then(() => {
+        if (current !== sequence) return;
+        if (refreshBoardPage && result.kind === "board") {
+          restoreBoard?.();
+          return;
+        }
         view?.restore(
           entry.position,
           result.kind === "thread"
@@ -1358,7 +1378,14 @@ export function createWorkspace(
     )
       previous.selection = selection;
     const entry = newEntry(url, previous?.key ?? null);
-    entry.selection = selection;
+    entry.selection =
+      selection ??
+      (previous?.result?.kind === "thread" &&
+      entry.section !== "boards" &&
+      entry.section === sectionFor(previous) &&
+      requestedThread === previous.result.thread.id
+        ? previous.selection
+        : null);
     host.push(entry.key);
     const explicitTarget =
       requested?.kind === "thread" &&
@@ -1397,6 +1424,72 @@ export function createWorkspace(
         : undefined,
       requested?.kind === "thread" && !explicitTarget,
     );
+  }
+  const failedReplyThread = computed(() => {
+    const current = state.value;
+    if (
+      current.loading ||
+      current.documentNavigation ||
+      current.reading ||
+      !(
+        current.failure ||
+        current.missing ||
+        (current.result && !success(current.result))
+      )
+    )
+      return null;
+    const route = routeFor(current.destination);
+    if (route?.kind !== "thread" && route?.kind !== "redirect") return null;
+    const query = route.url.searchParams;
+    const threadId =
+      route.kind === "redirect"
+        ? (query.get("ptid") ?? query.get("tid"))
+        : query.get("tid");
+    return threadId && writing.localReplyThreads.value.includes(threadId)
+      ? threadId
+      : null;
+  });
+  async function resumeLocalReply(threadId: string): Promise<boolean> {
+    if (writing.deferViewChange(() => void resumeLocalReply(threadId)))
+      return false;
+    if (!writing.localReplyThreads.value.includes(threadId)) return false;
+    const slot = writing.replySlot(threadId);
+    if (!slot?.replyTarget) return false;
+    const atThread = () => {
+      const current = state.value.result;
+      return (
+        (current?.kind === "thread" && current.thread.id === threadId) ||
+        failedReplyThread.value === threadId
+      );
+    };
+    if (!atThread()) {
+      const url = new URL("/forum.php", destination);
+      url.search = new URLSearchParams({
+        mod: "viewthread",
+        tid: threadId,
+      }).toString();
+      const opening = openThread(url.href, threadId);
+      const entryKey = state.value.key;
+      await opening;
+      if (state.value.key !== entryKey || pendingThread.value) return false;
+    }
+    if (
+      !atThread() ||
+      writing.replySlot(threadId)?.id !== slot.id ||
+      !writing.localReplyThreads.value.includes(threadId)
+    )
+      return false;
+    if (writing.state.value.context?.id !== slot.id) {
+      if (writing.canSelectThread()) writing.selectThread(threadId);
+      else {
+        // If a different writer owns the editor, use its existing replacement guard.
+        await writing.prepareReply(slot.board.id, slot.replyTarget);
+        return false;
+      }
+    }
+    if (writing.state.value.context?.id !== slot.id) return false;
+    if (!writing.state.value.visible) writing.show();
+    return true;
   }
   async function openPrivateConversation(
     url: string,
@@ -1447,7 +1540,8 @@ export function createWorkspace(
     writing.hide();
     capture();
     const previous = entryFor(state.value.key);
-    if (previous && selection) previous.selection = selection;
+    if (previous?.result?.kind === "messages" && selection)
+      previous.selection = selection;
     const requested = new URL(url);
     const ordinary =
       !requested.searchParams.has("page") &&
@@ -1646,15 +1740,22 @@ export function createWorkspace(
     clearDownload();
     ++sequence;
     capture();
+    const action = writing.state.value.context?.action;
+    if (
+      writing.state.value.visible &&
+      (action === "new-thread" || action === "edit-post")
+    )
+      writing.hide();
     view?.dismissForHistory();
     const entry = key ? entryFor(key) : null;
     if (entry) {
       show(entry, true);
-      void reconstructReading(entry);
+      if (!threadsDestinations.has(entry)) void reconstructReading(entry);
     } else
       state.value = {
         ...state.value,
         section: "boards",
+        threadsDestination: false,
         key: key ?? "",
         loading: false,
         result: null,
@@ -1670,12 +1771,7 @@ export function createWorkspace(
     void persist();
   }
   async function reconstructReading(entry: NavigationEntry) {
-    const readingEntry =
-      entry.result?.kind === "thread"
-        ? entry
-        : entry.readingKey
-          ? entryFor(entry.readingKey)
-          : null;
+    const readingEntry = readingEntryFor(entry);
     const marker = readingEntry?.readingMarker;
     if (!readingEntry || !marker || readingEntry.result?.kind !== "thread")
       return;
@@ -1936,7 +2032,11 @@ export function createWorkspace(
     if (routeFor(entry.destination)?.kind === "search")
       entry.destination = `${new URL(destination).origin}/search.php?mod=forum&adv=yes`;
     capture();
-    await read(entry);
+    await read(entry, undefined, false, state.value.result?.kind === "board");
+  }
+  function refreshBoard() {
+    if (state.value.result?.kind === "board") return refresh();
+    return boardChecks.refresh();
   }
   function openSection(section: Section): void | Promise<void> {
     if (
@@ -1947,13 +2047,19 @@ export function createWorkspace(
       return;
     if (section === "boards")
       return openThread(`${new URL(destination).origin}/forum.php`);
+    const returningToPeers =
+      section === "messages" &&
+      state.value.section === "messages" &&
+      routeFor(state.value.destination)?.kind === "private-conversation";
     if (
+      !returningToPeers &&
       state.value.section === section &&
       (section !== "search" ||
         state.value.result?.kind === "search" ||
         state.value.result?.kind === "thread")
     )
       return;
+    if (writing.state.value.visible) writing.hide();
     if (section === "search")
       return openThread(
         `${new URL(destination).origin}/search.php?mod=forum&adv=yes`,
@@ -1961,13 +2067,80 @@ export function createWorkspace(
     clearDownload();
     ++sequence;
     capture();
+    const previous = entryFor(state.value.key);
     const entry = newEntry(
       `${new URL(destination).origin}/forum.php`,
-      state.value.key || null,
+      previous?.key ?? null,
     );
     entry.section = section;
+    if (
+      returningToPeers &&
+      state.value.origin?.kind === "messages" &&
+      state.value.origin.account.kind === "member" &&
+      accountKey(state.value.origin.account) === knownAccount
+    ) {
+      entry.result = state.value.origin;
+      entry.account = knownAccount;
+      entry.selection =
+        state.value.privateReading?.conversation.peerId ??
+        state.value.selection;
+      if (entry.position)
+        entry.position.resultsScrollTop =
+          previous?.position?.resultsScrollTop ??
+          (previous && originEntry(previous)?.position?.resultsScrollTop) ??
+          0;
+    }
     host.push(entry.key);
-    show(entry);
+    show(entry, returningToPeers && entry.result?.kind === "messages");
+    void persist();
+  }
+  function openRetainedBoardResults() {
+    if (writing.deferViewChange(openRetainedBoardResults)) return;
+    const current = entryFor(state.value.key);
+    if (
+      !current ||
+      threadsDestinations.has(current) ||
+      (state.value.section === "boards" &&
+        current.result?.kind === "board" &&
+        !state.value.reading &&
+        !state.value.privateReading)
+    )
+      return;
+    const visited = new Set<string>();
+    let retained: NavigationEntry | undefined = current;
+    while (retained && !visited.has(retained.key)) {
+      visited.add(retained.key);
+      if (
+        retained.result?.kind === "board" &&
+        (knownAccount === null || retained.account === knownAccount)
+      )
+        break;
+      retained = retained.originKey ? entryFor(retained.originKey) : undefined;
+    }
+    const board =
+      retained?.result?.kind === "board" &&
+      (knownAccount === null || retained.account === knownAccount)
+        ? retained
+        : undefined;
+    if (!board && current.result?.kind === "directory") return;
+    clearDownload();
+    ++sequence;
+    capture();
+    const entry = newEntry(
+      board?.destination ?? `${new URL(destination).origin}/forum.php`,
+      current.key,
+    );
+    entry.section = "boards";
+    if (board) {
+      entry.result = board.result;
+      entry.account = board.account;
+      entry.position = board.position;
+      entry.selection = board.selection;
+    }
+    if (writing.state.value.visible) writing.hide();
+    threadsDestinations.add(entry);
+    host.push(entry.key);
+    show(entry, true);
     void persist();
   }
   return {
@@ -2065,6 +2238,8 @@ export function createWorkspace(
     },
     start,
     pendingThread: readonly(pendingThread),
+    failedReplyThread,
+    resumeLocalReply,
     cancelThreadChange: () => {
       pendingThread.value = null;
       writing.show();
@@ -2078,8 +2253,10 @@ export function createWorkspace(
     discardReply,
     replyResolution: readonly(replyResolution),
     openThread,
+    openRetainedBoardResults,
     jumpLatest,
     refresh,
+    refreshBoard,
     updateAnchor,
     back: () => {
       if (!writing.deferViewChange(() => host.back())) host.back();

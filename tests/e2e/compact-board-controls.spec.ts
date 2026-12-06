@@ -75,7 +75,7 @@ for (const children of [0, 1, 2])
     const requests = await open(page, () =>
       contextBoard(children, children !== 0),
     );
-    const about = page.getByRole("button", { name: /^About this board/ });
+    const about = page.getByRole("button", { name: "創作討論", exact: true });
     try {
       await expect(
         page.getByRole("heading", { name: "創作討論", exact: true }),
@@ -161,7 +161,7 @@ for (const stats of [true, false])
       await expect(
         page.getByRole("heading", { name: "音樂討論", exact: true }),
       ).toBeVisible();
-      await page.getByRole("button", { name: /^About this board/ }).click();
+      await page.getByRole("button", { name: "音樂討論", exact: true }).click();
       await expect(page.locator(".board-statistics")).toHaveCount(
         stats ? 1 : 0,
       );
@@ -804,7 +804,7 @@ test("B3.native-escape: Escape closes a filter opened before narrow docking and 
 });
 
 for (const variant of ["desktop", "narrow", "dark", "forced"] as const)
-  test(`Pane.icons-${variant}: soft thread rows and compact icon counts retain selection and keyboard boundaries`, async ({
+  test(`Pane.icons-${variant}: Board index and compact row surfaces retain selection and keyboard boundaries`, async ({
     page,
   }, info) => {
     const width = variant === "narrow" ? 390 : 1440;
@@ -853,7 +853,7 @@ for (const variant of ["desktop", "narrow", "dark", "forced"] as const)
       });
       await expect(pane.locator('.thread-row[data-thread-id="42"]')).toHaveCSS(
         "box-shadow",
-        variant === "forced" ? "none" : "rgba(0, 0, 0, 0.06) 0px 4px 16px 0px",
+        variant === "narrow" ? "rgba(0, 0, 0, 0.06) 0px 4px 16px 0px" : "none",
       );
       await info.attach("unselected-list.png", {
         body: await page.screenshot(),
@@ -958,9 +958,8 @@ for (const theme of ["light", "dark"]) {
       await page.locator("#interface-language").selectOption(language!);
       await page.locator("#text-size").fill("150");
       await closeSettingsToWorkspace(page);
-      const about = page.getByRole("button", {
-        name: new RegExp(`^${aboutName}`),
-      });
+      const about = pane.getByRole("button", { name: "創作討論", exact: true });
+      await expect(about).toHaveAccessibleDescription(aboutName!);
       for (const width of [390, 320]) {
         await page.setViewportSize({
           width,
@@ -1102,7 +1101,7 @@ test("D7.board-context: About pins and subordinate navigation preserve literal l
     const destination = await page
       .locator(".writing-destination")
       .textContent();
-    const about = page.getByRole("button", { name: /^About this board/ });
+    const about = page.getByRole("button", { name: "創作討論", exact: true });
     const count = requests.length;
     await about.click();
     await about.press("Enter");
@@ -1185,6 +1184,14 @@ test("D1.taxonomy: observed native category stays with the real board heading", 
     "creative",
   );
   await expect(heading).not.toContainText("交流區");
+  const header = page.locator(".board-header");
+  await expect(header).toHaveAttribute("data-category", "creative");
+  await expect(header).toHaveCSS(
+    "background-color",
+    await heading
+      .locator(".board-symbol")
+      .evaluate((node) => getComputedStyle(node).backgroundColor),
+  );
   await info.attach("real-category.png", {
     body: await page.screenshot(),
     contentType: "image/png",

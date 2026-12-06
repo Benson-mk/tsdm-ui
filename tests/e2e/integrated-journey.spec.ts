@@ -8,6 +8,7 @@ import {
   closeSettingsToWorkspace,
   openThreadMore,
   confirmThreadPage,
+  clickThreadTool,
 } from "./navigation-ui";
 import {
   visibleCharacter,
@@ -387,12 +388,11 @@ test("UI93.recovery-error: an integrated unsent reply reloads passively with tru
   await expect(page.locator(".navigation-account")).toHaveText(
     "Snapshot from Writer Seven",
   );
-  await expect(
-    page.getByText(
-      "Restored snapshot — account and content have not been rechecked.",
-      { exact: true },
-    ),
-  ).toBeVisible();
+  const activity = await openThreadMore(page);
+  await expect(activity).toContainText(
+    "Restored snapshot — account and content have not been rechecked.",
+  );
+  await page.keyboard.press("Escape");
   expect(f.requests).toHaveLength(prior);
   const resume = page.getByRole("button", {
     name: "Return to writing",
@@ -406,11 +406,7 @@ test("UI93.recovery-error: an integrated unsent reply reloads passively with tru
   ).toContainText("Thread 42");
   await compactReplyBesideReader(page);
   f.fail = true;
-  await (
-    await openThreadMore(page)
-  )
-    .getByRole("menuitem", { name: "Refresh thread", exact: true })
-    .click();
+  await clickThreadTool(page, "Refresh thread");
   await expect(page.getByText(/Check failed/)).toBeVisible();
   await page
     .getByLabel("Thread history", { exact: true })

@@ -70,6 +70,17 @@ export async function writingPresentationRoundTrip(
     });
 }
 
+export async function parkForNarrowSettings(page: Page) {
+  const park = page.getByRole("button", {
+    name: /^(Park & return|暂存并返回|暫存並返回)$/,
+  });
+  await park.click();
+  return () =>
+    page
+      .getByRole("button", { name: /^(Return to writing|返回写作|返回寫作)$/ })
+      .click();
+}
+
 // Complete application interaction shared by the combined journeys. No client,
 // workspace, editor or host implementation is substituted here.
 export async function richRoundTrip(page: Page, source: string) {
@@ -127,9 +138,13 @@ export async function richRoundTrip(page: Page, source: string) {
     );
   }
   await page.setViewportSize({ width: 375, height: 900 });
+  const resumeInChinese = ordinary
+    ? undefined
+    : await parkForNarrowSettings(page);
   await openSettings(page);
   await page.locator("#interface-language").selectOption("zh-TW");
   await closeSettingsToWorkspace(page);
+  await resumeInChinese?.();
   await expect(page.locator("#tsdm-workspace")).toHaveAttribute(
     "lang",
     "zh-TW",
@@ -139,10 +154,14 @@ export async function richRoundTrip(page: Page, source: string) {
     scroll: host.scrollWidth,
   }));
   expect(geometry.scroll).toBeLessThanOrEqual(geometry.width + 1);
+  const resumeInEnglish = ordinary
+    ? undefined
+    : await parkForNarrowSettings(page);
   await openSettings(page);
   await page.locator("#interface-language").selectOption("en");
   await page.getByLabel("Text size", { exact: true }).fill("100");
   await closeSettingsToWorkspace(page);
+  await resumeInEnglish?.();
   await page.setViewportSize({ width: 1280, height: 900 });
   if (ordinary) {
     await compactReplyBesideReader(page);

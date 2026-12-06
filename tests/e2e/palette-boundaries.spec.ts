@@ -1,6 +1,7 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { openSettings, closeSettingsToWorkspace } from "./navigation-ui";
+import { get, observeStrictHTTP } from "./strict-http-observations";
 
 const origin = "https://www.tsdm39.com";
 const directoryURL = `${origin}/forum.php`;
@@ -52,13 +53,14 @@ const palettes = {
     soft: "rgb(102, 102, 102)",
   },
 };
-async function open(page: Page) {
+async function open(page: Page, strict?: ReturnType<typeof observeStrictHTTP>) {
   page.on("pageerror", (error) => console.log("Page error:", error.message));
   const requests: { method: string; url: string }[] = [];
   const built = readFileSync("dist/tsdm-ui.user.js", "utf8");
   await page.context().route("**/*", async (route) => {
     const request = route.request(),
       url = new URL(request.url());
+    if (strict && !strict.authorize(request)) return route.abort();
     if (url.pathname === "/media.png")
       return route.fulfill({
         contentType: "image/png",
@@ -623,7 +625,15 @@ test("UI91.dark-forced: minimal boundaries and visible focus survive shadow loss
   page,
 }, info) => {
   await page.setViewportSize({ width: 1706, height: 900 });
-  const requests = await open(page);
+  const strict = observeStrictHTTP([
+    get(directoryURL, "document"),
+    get(`${origin}/__palette.js`, "script"),
+    get(`${directoryURL}?tsdmapp=json`),
+    get(`${boardURL(201)}&tsdmapp=json`),
+    get(`${threadURL(201)}&tsdmapp=json`),
+    get(`${origin}/media.png`, "image"),
+  ]);
+  const requests = await open(page, strict);
   await theme(page, "dark");
   await expect(page.locator("#thread-list-pane")).toHaveCSS(
     "border-right-width",
@@ -681,6 +691,7 @@ test("UI91.dark-forced: minimal boundaries and visible focus survive shadow loss
     contentType: "application/json",
   });
   expect(requests.every((r) => r.method === "GET")).toBe(true);
+  await strict.verify(info);
 });
 
 test("UI91.selected-thread: the selected thread action remains monochrome on hover with readable metadata and keyboard focus in every theme", async ({

@@ -5,7 +5,11 @@ import {
   revealWritingDetails,
   selectSourceEditor,
 } from "./editor-controls";
-import { openSettings, closeSettingsToWorkspace } from "./navigation-ui";
+import {
+  openSettings,
+  closeSettingsToWorkspace,
+  preparePostReply,
+} from "./navigation-ui";
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
@@ -93,10 +97,7 @@ test("UI92.external-edges: wide reading and writing protect only exposed lateral
     insets: { top: 24, left: 42, right: 48, bottom: 12, bottomMax: 40 },
   });
   const requests = await open(page, threadURL);
-  await page
-    .getByRole("button", { name: "Reply to this post", exact: true })
-    .first()
-    .click();
+  await preparePostReply(page);
   const source = await selectSourceEditor(page);
   await source.fill("Exact [quote]edge source[/quote]");
   await page
@@ -177,13 +178,8 @@ test("UI92.browsing-edges: unselected results own the outside right edge and com
     await results.evaluate((node) =>
       parseFloat(getComputedStyle(node).paddingRight),
     ),
-  ).toBe(24);
-  // #96 keeps a reader placeholder beside the fixed desktop list. It owns the exposed right edge.
-  expect(
-    await page
-      .locator(".reader-placeholder")
-      .evaluate((node) => parseFloat(getComputedStyle(node).paddingRight)),
   ).toBe(48);
+  await expect(page.locator(".conversation-region")).toBeHidden();
   await page.getByRole("button", { name: "Boards pane", exact: true }).click();
   expect(
     await results.evaluate((node) =>
@@ -193,10 +189,7 @@ test("UI92.browsing-edges: unselected results own the outside right edge and com
   await page
     .getByRole("link", { name: "Complete listening title 0 音樂", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Reply to this post", exact: true })
-    .first()
-    .click();
+  await preparePostReply(page);
   await (await selectSourceEditor(page)).fill("Resume preserved source");
   await compactReplyBesideReader(page);
   const geometry = await page
@@ -231,11 +224,11 @@ test("UI92.browsing-edges: unselected results own the outside right edge and com
   await page.setViewportSize({ width: 375, height: 560 });
   await page.getByRole("button", { name: "Threads pane", exact: true }).click();
   await expect(results).toBeVisible();
-  expect(
-    await page
-      .locator(".browsing-writing-status")
-      .evaluate((node) => parseFloat(getComputedStyle(node).paddingBottom)),
-  ).toBe(40); // Narrow navigation owns the safe edge while the composer is parked.
+  await expect(page.locator(".destination-bar")).toHaveCount(0);
+  await expect(page.locator(".browsing-writing-status")).toHaveCSS(
+    "padding-bottom",
+    "40px",
+  );
   await cdp.detach();
 });
 
@@ -329,10 +322,7 @@ test("UI92.short-review: keyboard-height writing preserves exact source selectio
     insets: { top: 24, left: 0, right: 0, bottomMax: 36 },
   });
   const requests = await open(page, threadURL);
-  await page
-    .getByRole("button", { name: "Reply to this post", exact: true })
-    .first()
-    .click();
+  await preparePostReply(page);
   const source = await selectSourceEditor(page);
   await source.fill("Exact [quote]retained short source[/quote]");
   await source.evaluate((node: HTMLTextAreaElement) =>
@@ -578,10 +568,7 @@ for (const [width, height, inset] of [
         exact: true,
       })
       .click();
-    await page
-      .getByRole("button", { name: "Reply to this post", exact: true })
-      .first()
-      .click();
+    await preparePostReply(page);
     const source = await selectSourceEditor(page);
     await source.fill("Retained original 中文 source");
     await source.evaluate((node: HTMLTextAreaElement) =>
@@ -688,7 +675,7 @@ for (const [width, height, inset] of [
     await cdp.detach();
   });
 
-test("UI92.wide-bottom: the wide reader protects its final post action independently of the adjacent writer", async ({
+test("UI92.wide-bottom: the wide reader protects its final Post body independently of the adjacent writer", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 1706, height: 900 });
@@ -697,10 +684,7 @@ test("UI92.wide-bottom: the wide reader protects its final post action independe
     insets: { bottom: 12, bottomMax: 40 },
   });
   await open(page, threadURL);
-  await page
-    .getByRole("button", { name: "Reply to this post", exact: true })
-    .first()
-    .click();
+  await preparePostReply(page);
   await page
     .getByRole("button", { name: "Expand writing", exact: true })
     .click();
@@ -719,10 +703,8 @@ test("UI92.wide-bottom: the wide reader protects its final post action independe
     "true",
   );
   await reader.evaluate((node) => (node.scrollTop = node.scrollHeight));
-  const action = reader
-    .getByRole("button", { name: "Reply to this post", exact: true })
-    .last();
-  const box = (await action.boundingBox())!;
+  const finalContent = reader.locator("article .post-content").last();
+  const box = (await finalContent.boundingBox())!;
   await info.attach("wide-reader-bottom.json", {
     body: JSON.stringify({ box, reader: await reader.boundingBox() }),
     contentType: "application/json",
@@ -790,17 +772,18 @@ test("UI92.restored-short-history: a truthful restored snapshot leaves useful ac
   await page
     .getByRole("link", { name: "Complete listening title 0 音樂", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Reply to this post", exact: true })
-    .first()
-    .click();
+  await preparePostReply(page);
   const source = await selectSourceEditor(page);
   await source.fill("Retained exact recovered source 中文");
   await compactReplyBesideReader(page);
   await page.reload();
-  const notice = page.locator(".workspace-status");
-  await expect(notice).toContainText(
-    "Restored snapshot — account and content have not been rechecked.",
+  const notice = page.locator(".conversation-heading").getByRole("status", {
+    name: "Reader activity",
+    exact: true,
+  });
+  await expect(notice).toHaveText("Restored snapshot · not rechecked");
+  await expect(page.locator(".workspace-status")).not.toContainText(
+    "Restored snapshot",
   );
   await expect(await selectSourceEditor(page)).toHaveValue(
     "Retained exact recovered source 中文",
@@ -833,47 +816,27 @@ test("UI92.restored-short-history: a truthful restored snapshot leaves useful ac
     contentType: "application/json",
   });
   expect(geometry.visible).toBeGreaterThanOrEqual(95);
-  // The compact composer changes whether the restored warning needs scrolling.
-  // Focus the actual warning only when it owns overflow; otherwise its full text fits.
-  const warningOverflows = await notice.evaluate(
-    (n) => n.scrollHeight > n.clientHeight + 1,
+  const detailsTrigger = page.getByRole("button", {
+    name: "Reader activity details",
+    exact: true,
+  });
+  await detailsTrigger.focus();
+  await detailsTrigger.press("Enter");
+  const details = page.getByRole("dialog", {
+    name: "Reader activity details",
+    exact: true,
+  });
+  await expect(details).toBeVisible();
+  await expect(details).toContainText(
+    "Restored snapshot — account and content have not been rechecked.",
   );
-  if (warningOverflows) {
-    await notice.focus();
-    await expect(notice).toBeFocused();
-    const focus = await notice.evaluate((node) => {
-      const s = getComputedStyle(node);
-      return {
-        visible: node.matches(":focus-visible"),
-        width: parseFloat(s.outlineWidth),
-        extent: parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset),
-      };
-    });
-    expect(focus.visible).toBe(true);
-    expect(focus.width).toBeGreaterThanOrEqual(2);
-    expect(focus.extent).toBeLessThanOrEqual(0);
-    await notice.press("End");
-  }
-  const warningGeometry = () =>
-    notice.evaluate((node) => {
-      const text = node.querySelector("p")!.firstChild!;
-      const range = document.createRange();
-      range.setStart(text, text.textContent!.length - 1);
-      range.setEnd(text, text.textContent!.length);
-      return {
-        last: range.getBoundingClientRect().toJSON(),
-        box: node.getBoundingClientRect().toJSON(),
-      };
-    });
-  await expect
-    .poll(async () => {
-      const g = await warningGeometry();
-      return g.last.bottom - g.box.bottom;
-    })
-    .toBeLessThanOrEqual(0);
-  const warningEnd = await warningGeometry();
-  expect(warningEnd.last.top).toBeGreaterThanOrEqual(warningEnd.box.top);
-  expect(warningEnd.last.bottom).toBeLessThanOrEqual(warningEnd.box.bottom);
+  const warningEnd = await details.boundingBox();
+  expect(warningEnd!.x).toBeGreaterThanOrEqual(18);
+  expect(warningEnd!.x + warningEnd!.width).toBeLessThanOrEqual(372);
+  expect(warningEnd!.y).toBeGreaterThanOrEqual(88);
+  expect(warningEnd!.y + warningEnd!.height).toBeLessThanOrEqual(324);
+  await page.keyboard.press("Escape");
+  await expect(detailsTrigger).toBeFocused();
   const resume = page.getByRole("button", {
     name: "Expand writing",
     exact: true,
@@ -929,10 +892,7 @@ for (const expanded of [false, true])
       insets: { top: 24, left: 0, right: 0, bottom: 34, bottomMax: 34 },
     });
     const requests = await open(page, threadURL);
-    await page
-      .getByRole("button", { name: "Reply to this post", exact: true })
-      .first()
-      .click();
+    await preparePostReply(page);
     const source = await selectSourceEditor(page);
     await source.fill("Exact retained short source 保留內容");
     await page.reload();

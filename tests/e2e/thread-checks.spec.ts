@@ -627,11 +627,9 @@ test("UI89.growing-target: a newly offered native newest page is followed once a
   });
   await check(page);
   await expectThreadCheckMode(page, "Newest baseline established");
-  await openThreadPages(page);
   await expect.soft(latest).toHaveAttribute("href", `${target(3)}#pid302`, {
     timeout: 1500,
   });
-  await page.keyboard.press("Escape");
   total = 4;
   await check(page);
   await expect(
@@ -647,7 +645,6 @@ test("UI89.growing-target: a newly offered native newest page is followed once a
   await expect(page.locator("#pid201")).toHaveCount(1);
   expect(page.url()).toBe(committed);
   expect(await page.evaluate(() => history.length)).toBe(initialHistory);
-  await openThreadPages(page);
   const stagedHref = (await latest.count())
     ? await latest.getAttribute("href")
     : null;
@@ -672,20 +669,18 @@ test("J122.latest-refresh-growth: only a qualified exact Post is offered after e
     exact: true,
   });
   const historyLength = await page.evaluate(() => history.length);
-  await openThreadPages(page);
   await expect(latest).toHaveAttribute("href", `${target(3)}#pid302`);
-  await page.keyboard.press("Escape");
   total = 4;
   await clickThreadTool(page, "Refresh thread");
   const pages = await openThreadPages(page);
   await expect(
     pages.getByRole("button", { name: "Load later", exact: true }),
   ).toBeEnabled();
+  await page.keyboard.press("Escape");
   const staleHref = (await latest.count())
     ? await latest.getAttribute("href")
     : null;
   await expect.soft(latest).toHaveCount(0, { timeout: 1500 });
-  await page.keyboard.press("Escape");
   await check(page);
   await expect(
     page.getByRole("button", { name: "New replies (3)", exact: true }),
@@ -698,7 +693,6 @@ test("J122.latest-refresh-growth: only a qualified exact Post is offered after e
   await loadThreadRange(page, "later");
   const post = page.locator("#pid402");
   await expect(post).toBeAttached();
-  await openThreadPages(page);
   const loadedHref = await latest.getAttribute("href");
   await expect(latest).toHaveAttribute("href", `${target(4)}#pid402`);
   const beforeJump = requests.length;
@@ -733,9 +727,7 @@ test("J122.latest-loaded-growth: loading a terminal range makes its exact Latest
   await expect.poll(() => requests.length).toBe(2);
   await loadThreadRange(page, "later");
   await expect(page.locator("#pid402")).toBeAttached();
-  await openThreadPages(page);
   await expect(latest).toHaveAttribute("href", `${target(4)}#pid402`);
-  await page.keyboard.press("Escape");
   total = 5;
   await clickThreadTool(page, "Refresh thread");
   const pages = await openThreadPages(page);
@@ -748,6 +740,7 @@ test("J122.latest-loaded-growth: loading a terminal range makes its exact Latest
     body: await pages.ariaSnapshot(),
     contentType: "text/plain",
   });
+  await page.keyboard.press("Escape");
   await expect(latest).toHaveCount(0, { timeout: 1500 });
   expect(
     requests.map((request) => new URL(request.url).searchParams.get("page")),
@@ -908,8 +901,11 @@ for (const timed of [false, true])
         .click();
       await expect(page.locator(".reading-pane")).toBeHidden();
       await page.waitForTimeout(1200);
-      // The hidden reader's status is still DOM-observable; only visibility is hidden.
-      await expect(page.locator(".public-check-state")).toHaveText("");
+      await expect(
+        page
+          .locator(".conversation-heading")
+          .getByText("Checking for new replies…", { exact: true }),
+      ).toHaveCount(0);
     }
     expect(
       requests.filter(
@@ -942,10 +938,12 @@ test("UI89.compact-breadcrumb-focus: keyboard entry retains compact breadcrumb g
     name: "More thread options",
     exact: true,
   });
-  await more.focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Shift+Tab");
   const breadcrumb = page.locator(".reader-breadcrumb .board-context-link");
+  await more.focus();
+  for (let step = 0; step < 5; step++) {
+    await page.keyboard.press("Shift+Tab");
+    if (await breadcrumb.evaluate((link) => link.matches(":focus"))) break;
+  }
   await expect(breadcrumb).toBeFocused();
   await expect
     .poll(async () => (await breadcrumb.boundingBox())!.width)
@@ -988,12 +986,11 @@ for (const restored of [false, true])
       await page.reload();
       await expect(label).toHaveText("Snapshot from Reader Seven");
       expect(requests).toHaveLength(1);
-      await expect(
-        page.getByText(
-          "Restored snapshot — account and content have not been rechecked.",
-          { exact: true },
-        ),
-      ).toBeVisible();
+      const details = await openThreadMore(page);
+      await expect(details).toContainText(
+        "Restored snapshot — account and content have not been rechecked.",
+      );
+      await page.keyboard.press("Escape");
     }
     const original = await page
       .getByRole("article")
@@ -1006,22 +1003,18 @@ for (const restored of [false, true])
     const observed = await label.textContent();
     await expect.soft(label).toHaveText("Account not yet confirmed");
     if (restored) {
+      const details = await openThreadMore(page);
       await expect
-        .soft(
-          page.getByText(
-            "Restored snapshot — retained content has not been rechecked.",
-            { exact: true },
-          ),
-        )
-        .toBeVisible();
+        .soft(details)
+        .toContainText(
+          "Restored snapshot — retained content has not been rechecked.",
+        );
       await expect
-        .soft(
-          page.getByText(
-            "Restored snapshot — account and content have not been rechecked.",
-            { exact: true },
-          ),
-        )
-        .toHaveCount(0);
+        .soft(details)
+        .not.toContainText(
+          "Restored snapshot — account and content have not been rechecked.",
+        );
+      await page.keyboard.press("Escape");
     }
     expect(
       await page

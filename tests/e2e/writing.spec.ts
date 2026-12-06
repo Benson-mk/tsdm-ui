@@ -641,6 +641,18 @@ test("J5.redirect-writing: actual document redirect and app remount retain sourc
     {
       origin,
       redirect: threadURL,
+      documents: [
+        boardURL,
+        `${origin}/forum.php`,
+        `${origin}/forum.php?mod=redirect&goto=findpost&ptid=43&pid=105`,
+        threadURL,
+      ],
+      fetches: [
+        `${boardURL}&tsdmapp=json`,
+        `${origin}/forum.php?mod=post&action=newthread&fid=5&tsdmapp=json`,
+        `${origin}/forum.php?mod=redirect&goto=findpost&ptid=43&pid=105&tsdmapp=json`,
+        `${threadURL.split("#")[0]}&tsdmapp=json`,
+      ],
       document: (url) =>
         url.searchParams.get("mod") === "post"
           ? form()

@@ -173,7 +173,7 @@ test("UI82.header: named SVG controls, supplied brand and native escape share on
   });
 });
 
-test("UI82.browse-first: fresh results use compact desktop width and narrow Threads retains reader and cross-board context", async ({
+test("UI82.browse-first: fresh results use the available Board width and narrow Threads retains reader and cross-board context", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 375, height: 844 });
@@ -212,7 +212,7 @@ test("UI82.browse-first: fresh results use compact desktop width and narrow Thre
     await expect(results).toBeVisible();
     await expect
       .poll(async () => (await results.boundingBox())?.width)
-      .toBe(width < 768 ? width : 300);
+      .toBe(width >= 960 ? width - 216 : width);
     const bounds = (await results.boundingBox())!;
     frames.push({ width, results: bounds });
   }
@@ -414,6 +414,12 @@ test("UI82.native-body-anchor: browsing another board retains the visible native
     .click();
   await page.getByRole("button", { name: "Threads pane", exact: true }).click();
   await expect(reader).toBeVisible();
+  await expect(
+    page.locator(".workspace > header").getByRole("link", {
+      name: "Continue in native forum",
+      exact: true,
+    }),
+  ).toHaveAttribute("href", `${threadURL}&tsdm-native=1`);
   const after = await nativeBodyLines(page);
   const restored = after.lines.find(
     (line) =>

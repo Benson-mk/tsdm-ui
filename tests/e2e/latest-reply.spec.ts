@@ -82,7 +82,7 @@ test("D2-D5.details: count disclosure keeps focus and row-relative bounds withou
     }
   }
   expect(requests).toHaveLength(before);
-  await expect(page.locator(".reader-placeholder")).toBeVisible();
+  await expect(page.locator(".conversation-region")).toBeHidden();
   await info.attach("stationary-details.json", {
     body: JSON.stringify({ closed, observations, requests }),
     contentType: "application/json",
@@ -555,6 +555,18 @@ for (const alreadySelected of [false, true])
       {
         origin,
         redirect: `${threadURL}&page=6#lastpost`,
+        documents: [
+          boardURL,
+          latestURL,
+          `${threadURL}&page=6`,
+          `${origin}/forum.php`,
+        ],
+        fetches: [
+          `${boardURL}&tsdmapp=json`,
+          `${latestURL.split("#")[0]}&tsdmapp=json`,
+          `${threadURL}&page=6&tsdmapp=json`,
+          ...(alreadySelected ? [`${threadURL}&tsdmapp=json`] : []),
+        ],
         document: (url) =>
           url.searchParams.get("mod") === "forumdisplay"
             ? board()

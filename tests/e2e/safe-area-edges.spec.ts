@@ -1,6 +1,10 @@
 import { compactReplyBesideReader } from "./editor-controls";
 import { selectSourceEditor } from "./editor-controls";
-import { openSettings, closeSettingsToWorkspace } from "./navigation-ui";
+import {
+  openSettings,
+  closeSettingsToWorkspace,
+  preparePostReply,
+} from "./navigation-ui";
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
@@ -97,10 +101,7 @@ test("IM73.edges: exposed surfaces protect top, lateral and stable bottom edges 
   await expect(
     page.getByRole("heading", { name: "Thread 42", exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole("button", { name: "Reply to this post", exact: true })
-    .first()
-    .click();
+  await preparePostReply(page);
   const source = await selectSourceEditor(page);
   await source.fill("Exact retained [quote]safe edges[/quote]");
   const original = await source.elementHandle();
@@ -123,8 +124,8 @@ test("IM73.edges: exposed surfaces protect top, lateral and stable bottom edges 
   expect(top.x).toBe(0);
   expect(top.width).toBe(1280);
   expect(top.top).toBe(32); // 24px safe top + the prototype's 8px content inset.
-  expect(top.left).toBe(42);
-  expect(top.right).toBe(36);
+  expect(top.left).toBe(47); // Lateral safe inset plus the 3px outline and its 2px offset.
+  expect(top.right).toBe(41);
   expect(top.background).not.toBe("rgba(0, 0, 0, 0)");
   expect((await padding(".navigation-body")).left).toBe(42);
   expect((await padding(".navigation-footer")).left).toBe(42);
@@ -137,7 +138,7 @@ test("IM73.edges: exposed surfaces protect top, lateral and stable bottom edges 
   expect((await padding("#thread-list-pane")).left).toBe(42);
   expect((await padding(".conversation-heading")).left).toBe(24);
   await page.getByRole("button", { name: "Threads pane", exact: true }).click();
-  expect((await padding(".conversation-heading")).left).toBe(42);
+  expect((await padding(".conversation-heading")).left).toBe(47); // The Reader header reserves the full focus outline.
   expect((await padding(".reading-pane")).left).toBe(42);
   expect((await padding(".source-writing")).left).toBe(42);
   await info.attach("exposed-edge-geometry.json", {
@@ -391,6 +392,9 @@ test("IM73.notices: global recovery notices and retained-writing review remain p
   await page.getByRole("button", { name: "New thread", exact: true }).click();
   const source = await selectSourceEditor(page);
   await source.fill("Retain exact [quote]source[/quote]");
+  await page
+    .getByRole("button", { name: "Park & return", exact: true })
+    .click();
   await page.getByRole("button", { name: "Threads pane", exact: true }).click();
   await page
     .getByRole("link", { name: "Complete listening title 1 音樂", exact: true })
@@ -427,10 +431,7 @@ test("IM73.portrait-fallback: portrait edges and unavailable VisualViewport reta
     insets: { top: 44, bottom: 34 },
   });
   const ledger = await open(page, threadURL);
-  await page
-    .getByRole("button", { name: "Reply to this post", exact: true })
-    .first()
-    .click();
+  await preparePostReply(page);
   const source = await selectSourceEditor(page);
   await source.fill("Portrait complete source");
   const review = page.getByRole("button", {
@@ -446,13 +447,15 @@ test("IM73.portrait-fallback: portrait edges and unavailable VisualViewport reta
       .querySelector(".writing-content")!
       .getBoundingClientRect().bottom,
   }));
+  await expect(page.locator(".destination-bar")).toHaveCount(0);
   expect(state.padding).toBe("42px");
-  const action = await review.boundingBox();
+  expect(state.bounds.bottom).toBe(844);
+  const action = (await review.boundingBox())!;
   await info.attach("portrait-reachable-action.json", {
     body: JSON.stringify({ state, action }),
     contentType: "application/json",
   });
-  expect(action!.y + action!.height).toBeLessThanOrEqual(810);
+  expect(action.y + action.height).toBeLessThanOrEqual(810);
   const topPadding = await page
     .locator(".workspace > header")
     .evaluate((node) => getComputedStyle(node).paddingTop);
@@ -513,10 +516,7 @@ for (const mode of [
       | import("@playwright/test").ElementHandle<SVGElement | HTMLElement>
       | null = null;
     if (mode === "compact-writing") {
-      await page
-        .getByRole("button", { name: "Reply to this post", exact: true })
-        .first()
-        .click();
+      await preparePostReply(page);
       const source = await selectSourceEditor(page);
       await source.fill("Hidden retained [quote]exact[/quote]");
       writing = await source.elementHandle();
@@ -528,18 +528,14 @@ for (const mode of [
     );
     await expect(reader).toBeVisible();
     const last =
-      mode === "private"
+      mode === "private" || mode === "public"
         ? reader.locator("article .post-content").last()
-        : mode === "public"
-          ? reader
-              .getByRole("button", { name: "Reply to this post", exact: true })
-              .last()
-          : mode === "compact-writing"
-            ? page.getByRole("button", {
-                name: "Expand writing",
-                exact: true,
-              })
-            : reader.locator("p");
+        : mode === "compact-writing"
+          ? page.getByRole("button", {
+              name: "Expand writing",
+              exact: true,
+            })
+          : reader.locator("p");
     await last.scrollIntoViewIfNeeded();
     await page.locator(".conversation-region").evaluate((node) => {
       for (const pane of [

@@ -74,7 +74,9 @@ test("J75.messages-passive-entry: open Messages without a request, deliberately 
     expect(server.listReads).toBe(0);
     expect(server.newMessagePrompt).toBe(true);
     await expect(
-      page.getByText(/clear.*new.private.message prompt/i),
+      page
+        .getByText(/clear.*new.private.message prompt/i)
+        .filter({ visible: true }),
     ).toBeVisible();
     const load = page.getByRole("button", {
       name: "Load messages",
@@ -118,11 +120,16 @@ const populated = `${header}<div id="ct"><div class="mn"><div class="bm"><ul cla
 test("J67.messages-scroll-owner: shared list ownership retains an existing private-list offset without another read", async ({
   page,
 }, info) => {
+  const samplePeer = populated.match(/<dl id="pmlist_82"[\s\S]*?<\/dl>/)![0];
+  const extraPeers = Array.from({ length: 10 }, (_, index) =>
+    samplePeer
+      .replaceAll("pmlist_82", `pmlist_${83 + index}`)
+      .replaceAll("uid=10", `uid=${11 + index}`)
+      .replace('value="10"', `value="${11 + index}"`)
+      .replace("Reader Ten", `Reader ${11 + index}`),
+  ).join("");
   const ledger = await openMessageFixture(page, () => ({
-    body: populated.replace(
-      "Controlled &amp; complete preview.",
-      "Controlled complete preview. ".repeat(80),
-    ),
+    body: populated.replace(samplePeer, samplePeer + extraPeers),
   }));
   try {
     await expect(
@@ -229,7 +236,9 @@ test("J75.messages-native-peers: preserve one-to-one identities, exact native de
       first.getByRole("heading", { name: "Listener Nine" }),
     ).toBeVisible();
     await expect(
-      first.getByText("Controlled & complete preview.", { exact: true }),
+      first
+        .getByText("Controlled & complete preview.", { exact: true })
+        .filter({ visible: true }),
     ).toBeVisible();
     await expect(first.locator("time")).toHaveText("2026-11-04 17:00");
     await expect(
@@ -238,6 +247,7 @@ test("J75.messages-native-peers: preserve one-to-one identities, exact native de
     await expect(
       second.getByText("Forum marks this conversation unread", { exact: true }),
     ).toHaveCount(0);
+    await first.getByText("Details", { exact: true }).click();
     await expect(
       first.getByRole("link", { name: /continue in native forum/ }),
     ).toHaveAttribute(
@@ -516,12 +526,16 @@ test("J75.messages-returned-paging: follow only native offered private-list page
     ).toHaveAttribute("href", returned);
     await pager.getByRole("link", { name: "2", exact: true }).click();
     await expect(
-      page.getByText("Second returned page preview.", { exact: true }),
+      page
+        .getByText("Second returned page preview.", { exact: true })
+        .filter({ visible: true }),
     ).toBeVisible();
     expect(new URL(ledger.at(-1)!.url).searchParams.get("page")).toBe("2");
     await page.goBack();
     await expect(
-      page.getByText("Controlled & complete preview.", { exact: true }),
+      page
+        .getByText("Controlled & complete preview.", { exact: true })
+        .filter({ visible: true }),
     ).toBeVisible();
     expect(reads).toBe(2);
     expect(
@@ -591,11 +605,14 @@ test("J75.messages-sent-last-peer: retain the recipient when the current native 
       peer.getByRole("heading", { name: "Listener Nine", exact: true }),
     ).toBeVisible();
     await expect(
-      peer.getByText("Authored outgoing preview.", { exact: true }),
+      peer
+        .getByText("Authored outgoing preview.", { exact: true })
+        .filter({ visible: true }),
     ).toBeVisible();
     await expect(
       peer.getByText("Forum marks this conversation unread", { exact: true }),
     ).toHaveCount(0);
+    await peer.getByText("Details", { exact: true }).click();
     await expect(
       peer.getByRole("link", { name: /continue in native forum/ }),
     ).toHaveAttribute(
@@ -712,7 +729,9 @@ test("J75.messages-three-regions: reveal the peer-list pane and retain thread re
       .getByRole("button", { name: "Load messages", exact: true })
       .click();
     await expect(
-      peers.getByText("Controlled & complete preview."),
+      peers
+        .getByText("Controlled & complete preview.")
+        .filter({ visible: true }),
     ).toBeVisible();
     await expect(
       page.locator(".conversation-region").getByRole("heading", {

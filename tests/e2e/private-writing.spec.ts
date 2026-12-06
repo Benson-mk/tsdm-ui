@@ -1,8 +1,10 @@
 import { selectSourceEditor } from "./editor-controls";
 import { openSettings, closeSettingsToWorkspace } from "./navigation-ui";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { openPrivateHistoryDetails } from "./private-history-controls";
 const origin = "https://www.tsdm39.com";
+const messagesURL = `${origin}/home.php?mod=space&do=pm`;
 const conversationURL = `${origin}/home.php?mod=space&do=pm&subop=view&touid=9`;
 const sourceText =
   "Controlled private writing 中文\nSecond line https://example.test/";
@@ -29,6 +31,46 @@ interface Server {
   messages: { id: string; sender: string; source: string }[];
 }
 const servers = new WeakMap<Page, Server>();
+type Exchange = {
+  url: string;
+  method: string;
+  body: string | null;
+  navigation: boolean;
+};
+type StrictFixture = {
+  expected: (Exchange & { abort?: boolean; hold?: Promise<void> })[];
+  observed: (Exchange & { allowed: boolean; abort?: boolean })[];
+};
+const strictFixtures = new WeakMap<Page, StrictFixture>();
+function expectPrivateArrival(page: Page, info: TestInfo) {
+  info.annotations.push({
+    type: "browser-version",
+    description: page.context().browser()!.version(),
+  });
+  strictFixtures.set(page, {
+    expected: [
+      { url: conversationURL, method: "GET", body: null, navigation: true },
+    ],
+    observed: [],
+  });
+  allowRead(page, conversationURL);
+}
+
+function allowRead(
+  page: Page,
+  url: string,
+  abort = false,
+  hold?: Promise<void>,
+) {
+  strictFixtures.get(page)!.expected.push({
+    url: `${url}&tsdmapp=json`,
+    method: "GET",
+    body: null,
+    navigation: false,
+    abort,
+    ...(hold ? { hold } : {}),
+  });
+}
 function history(state: Server) {
   const rows = state.messages
     .map(
@@ -60,6 +102,26 @@ async function open(
   const built = readFileSync("dist/tsdm-ui.user.js", "utf8");
   await page.route("**/*", async (route) => {
     const request = route.request();
+    const strict = strictFixtures.get(page);
+    if (strict) {
+      const actual = {
+        url: request.url(),
+        method: request.method(),
+        body: request.postData(),
+        navigation: request.isNavigationRequest(),
+      };
+      const next = strict.expected[0];
+      const allowed =
+        next?.url === actual.url &&
+        next.method === actual.method &&
+        next.body === actual.body &&
+        next.navigation === actual.navigation;
+      strict.observed.push({ ...actual, allowed, abort: next?.abort ?? false });
+      if (!allowed) return route.abort();
+      strict.expected.shift();
+      if (next.abort) return route.abort("connectionfailed");
+      if (next.hold) await next.hold;
+    }
     if (request.url().endsWith("/__private-writing.js"))
       return route.fulfill({ contentType: "text/javascript", body: built });
     if (request.isNavigationRequest())
@@ -102,6 +164,11 @@ async function open(
       return route.abort("connectionfailed");
     const target = new URL(request.url());
     let document = history(state);
+    if (strict && state.messages.length > 1)
+      document = document.replace(
+        `<dl id="pmlist_${state.messages.at(-1)!.id}">`,
+        `<a name="last"></a><dl id="pmlist_${state.messages.at(-1)!.id}">`,
+      );
     if (target.searchParams.get("touid") === "10")
       document = document
         .replaceAll("uid=9", "uid=10")
@@ -183,6 +250,15 @@ async function open(
   return state;
 }
 test.afterEach(async ({ page }, info) => {
+  const strict = strictFixtures.get(page);
+  if (strict) {
+    await info.attach("strict-http-ledger.json", {
+      body: JSON.stringify(strict),
+      contentType: "application/json",
+    });
+    expect.soft(strict.observed.filter(({ allowed }) => !allowed)).toEqual([]);
+    expect.soft(strict.expected).toEqual([]);
+  }
   await info.attach("private-server.json", {
     body: JSON.stringify(servers.get(page)),
     contentType: "application/json",
@@ -198,6 +274,382 @@ test.afterEach(async ({ page }, info) => {
     contentType: "application/json",
   });
 });
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+const privateEditor = (page: Page) =>
+  page.getByRole("textbox", { name: "Private message text", exact: true });
+const preparedName = "Prepared private message review";
+const safeInsets = { top: 24, right: 29, bottom: 22, left: 37 };
+const tallPrivateHistory = [
+  {
+    id: "101",
+    sender: "9",
+    source: "Complete private line 中文\n".repeat(90),
+  },
+  { id: "102", sender: "7", source: "Last retained private message." },
+];
+
+async function enterSelectedPeer(page: Page, info: TestInfo) {
+  info.annotations.push({
+    type: "browser-version",
+    description: page.context().browser()!.version(),
+  });
+  strictFixtures.set(page, {
+    expected: [
+      { url: messagesURL, method: "GET", body: null, navigation: true },
+    ],
+    observed: [],
+  });
+  const server = await open(page, messagesURL, [...tallPrivateHistory]);
+  const write = button(page, "Write private message");
+  await expect(button(page, "Load messages")).toBeVisible();
+  expect(server.reads).toEqual([]);
+  await expect(write).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: /Private conversation with/ }),
+  ).toHaveCount(0);
+  allowRead(page, messagesURL);
+  await button(page, "Load messages").press("Enter");
+  const peer = page.getByRole("link", {
+    name: "Read private conversation with Listener Nine",
+    exact: true,
+  });
+  await expect(peer).toHaveAccessibleDescription(/mark it read/i);
+  await expect(write).toHaveCount(0);
+  expect(server.reads).toEqual([`${messagesURL}&tsdmapp=json`]);
+  allowRead(page, conversationURL);
+  await peer.press("Enter");
+  await expect(page.locator("#pmlist_102")).toBeFocused();
+  await expect(page.locator("#pmlist_101")).toContainText(
+    "Complete private line",
+  );
+  return server;
+}
+
+async function privateSample(page: Page, info: TestInfo, name: string) {
+  const workspace = page.locator(".workspace");
+  const geometry = await workspace.evaluate((node) => {
+    const active = (node.getRootNode() as ShadowRoot).activeElement;
+    const rect = (element: Element | null) =>
+      (element?.getBoundingClientRect() ?? new DOMRect()).toJSON();
+    const find = (selector: string) => node.querySelector(selector);
+    const fields = node.querySelector<HTMLElement>(
+      ".private-dock .writing-content",
+    );
+    const review = [...node.querySelectorAll("button")].find(
+      (control) =>
+        (control.getAttribute("aria-label") ?? control.textContent?.trim()) ===
+        "Review private message",
+    );
+    return {
+      heading: rect(find(".conversation-heading h1")),
+      stream: rect(find(".private-reading-pane")),
+      entry: rect(find(".composer-entry")),
+      editor: rect(find(".source-writing textarea")),
+      review: rect(review ?? null),
+      fields: rect(fields),
+      fieldScroll: fields?.scrollTop,
+      destinations: rect(find(".destination-bar")),
+      focus:
+        active instanceof HTMLTextAreaElement
+          ? active.labels?.[0]?.textContent?.trim()
+          : (active?.getAttribute("aria-label") ?? active?.textContent?.trim()),
+      focusVisible: active?.matches(":focus-visible"),
+      outline: active ? getComputedStyle(active).outlineStyle : null,
+      pageWidth: document.documentElement.scrollWidth,
+      viewport: {
+        top: window.visualViewport?.offsetTop ?? 0,
+        height: window.visualViewport?.height ?? innerHeight,
+        width: innerWidth,
+      },
+    };
+  });
+  await info.attach(`${name}-geometry.json`, {
+    body: JSON.stringify(geometry),
+    contentType: "application/json",
+  });
+  await info.attach(`${name}-ax.txt`, {
+    body: await workspace.ariaSnapshot(),
+    contentType: "text/plain",
+  });
+  await info.attach(`${name}.png`, {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  return geometry;
+}
+
+for (const leave of [true, false]) {
+  test(`REVIEW126.review-focus-${leave ? "departed" : "trigger"}: delayed review distinguishes host focus from removed trigger`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width: 390, height: 740 });
+    const server = await enterSelectedPeer(page, info);
+    allowRead(page, conversationURL);
+    await button(page, "Write private message").press("Enter");
+    await privateEditor(page).fill("Exact review text");
+    await page.evaluate(() => {
+      const target = document.createElement("button");
+      target.textContent = "Host focus target";
+      target.style.cssText = "position:fixed;top:0;left:0;z-index:2147483647";
+      document.documentElement.append(target);
+    });
+    const hostTarget = button(page, "Host focus target");
+    let releaseReview!: () => void;
+    const promise = new Promise<void>((resolve) => (releaseReview = resolve));
+    allowRead(page, conversationURL, false, promise);
+    const activation = button(page, "Review private message");
+    await activation.press("Enter");
+    await expect(activation).toBeDisabled();
+    if (leave) {
+      await hostTarget.click({ timeout: 1500 });
+      await expect(hostTarget).toBeFocused();
+    }
+    releaseReview();
+    const prepared = page.getByRole("region", { name: preparedName });
+    await expect(prepared).toBeVisible();
+    await expect(activation).toHaveCount(0);
+    await privateSample(page, info, "review-focus");
+    await expect(leave ? hostTarget : prepared).toBeFocused({ timeout: 1000 });
+    expect(server.posts).toEqual([]);
+  });
+}
+
+test("REVIEW126.dock-resize: desktop private writing retains bounded manual vertical resizing", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1440, height: 740 });
+  const server = await enterSelectedPeer(page, info);
+  allowRead(page, conversationURL);
+  await button(page, "Write private message").press("Enter");
+  const editor = privateEditor(page);
+  await editor.fill("Unsent to Listener Nine");
+  const before = await privateSample(page, info, "before-resize");
+  const corner = { x: before.editor.right - 5, y: before.editor.bottom - 5 };
+  await page.mouse.move(corner.x, corner.y);
+  await page.mouse.down();
+  await page.mouse.move(corner.x, corner.y + 58, { steps: 10 });
+  await page.mouse.up();
+  const after = await privateSample(page, info, "after-resize");
+  expect(after.editor.height).toBeGreaterThan(before.editor.height + 20);
+  expect(after.editor.width).toBe(before.editor.width);
+  expect(after.stream.height).toBeGreaterThanOrEqual(48);
+  await expect(button(page, "Review private message")).toBeInViewport({
+    ratio: 1,
+  });
+  await expect(editor).toHaveValue("Unsent to Listener Nine");
+  await expect(
+    page.getByRole("region", { name: "Write to Listener Nine" }),
+  ).toBeVisible();
+  expect(server.posts).toEqual([]);
+});
+
+for (const width of [390, 768, 1440]) {
+  test(`DOCK133.compose-${width}: selected Peer, exact retained editor and reachable guarded Review`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height: 740 });
+    const narrow = width < 960;
+    if (width === 768) await page.emulateMedia({ forcedColors: "active" });
+    if (narrow) {
+      await page.addInitScript(() => {
+        const viewport = window.visualViewport!;
+        window.addEventListener("private-test-viewport", () => {
+          Object.defineProperties(viewport, {
+            height: { configurable: true, value: 400 },
+            offsetTop: { configurable: true, value: 43 },
+          });
+          viewport.dispatchEvent(new Event("resize"));
+        });
+      });
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Emulation.setSafeAreaInsetsOverride", {
+        insets: { ...safeInsets, bottomMax: safeInsets.bottom },
+      });
+    }
+    const server = await enterSelectedPeer(page, info);
+    if (narrow) {
+      await openSettings(page);
+      if (width === 390)
+        await page.locator('input[name="theme"][value="dark"]').check();
+      await page.getByLabel("Text size").press("End");
+      await closeSettingsToWorkspace(page);
+    }
+    const dock = page.getByRole("region", {
+      name: "Write to Listener Nine",
+      exact: true,
+    });
+    const write = button(page, "Write private message");
+    await expect
+      .soft(dock.getByRole("button", { name: "Write private message" }))
+      .toBeVisible({ timeout: 1000 });
+    await expect(write).toHaveCount(1);
+    await expect.soft(write).toBeInViewport({ timeout: 1000 });
+    await privateSample(page, info, "entry");
+    allowRead(page, conversationURL);
+    await write.press("Enter");
+    const editor = privateEditor(page);
+    await expect(editor).toBeFocused();
+    await expect.soft(dock.getByRole("textbox")).toHaveCount(1, {
+      timeout: 1000,
+    });
+    const original = await editor.elementHandle();
+    await editor.fill("中文 only to Listener Nine");
+    await editor.dispatchEvent("compositionstart");
+    await editor.press("Control+Enter");
+    await editor.dispatchEvent("compositionend");
+    await editor.press("Enter");
+    await expect(editor).toHaveValue("中文 only to Listener Nine\n");
+    await editor.dispatchEvent("keydown", {
+      key: "Enter",
+      metaKey: true,
+      repeat: true,
+      bubbles: true,
+    });
+    await expect(page.getByRole("region", { name: preparedName })).toHaveCount(
+      0,
+    );
+    if (narrow)
+      await page.evaluate(() =>
+        window.dispatchEvent(new Event("private-test-viewport")),
+      );
+    await expect(editor).toBeFocused();
+    const sample = await privateSample(page, info, "compose");
+    const { heading, stream, review, destinations, viewport } = sample;
+    await expect(editor).toBeInViewport({ ratio: 1 });
+    await expect(button(page, "Review private message")).toBeInViewport({
+      ratio: 1,
+    });
+    expect.soft(sample.focusVisible).toBe(true);
+    expect.soft(sample.outline).not.toBe("none");
+    expect.soft(sample.pageWidth).toBe(viewport.width);
+    expect
+      .soft(heading.top)
+      .toBeGreaterThanOrEqual(viewport.top + (narrow ? safeInsets.top : 0));
+    expect.soft(heading.bottom).toBeLessThanOrEqual(stream.top);
+    expect.soft(stream.height).toBeGreaterThanOrEqual(48);
+    expect.soft(stream.bottom).toBeLessThanOrEqual(sample.editor.top);
+    expect.soft(sample.editor.height).toBeGreaterThanOrEqual(44);
+    expect
+      .soft(
+        sample.editor.bottom <= review.top ||
+          sample.editor.right <= review.left,
+      )
+      .toBe(true);
+    expect.soft(review.height).toBeGreaterThanOrEqual(44);
+    if (narrow) {
+      expect.soft(review.bottom).toBeLessThanOrEqual(destinations.top);
+      expect
+        .soft(destinations.bottom)
+        .toBeLessThanOrEqual(viewport.top + viewport.height);
+      for (const item of [heading, sample.editor, review]) {
+        expect.soft(item.left).toBeGreaterThanOrEqual(safeInsets.left);
+        expect
+          .soft(item.right)
+          .toBeLessThanOrEqual(viewport.width - safeInsets.right);
+      }
+    }
+    allowRead(page, conversationURL);
+    await editor.press(width === 768 ? "Meta+Enter" : "Control+Enter");
+    const prepared = page.getByRole("region", { name: preparedName });
+    await expect(prepared).toContainText("Listener Nine");
+    await expect(
+      prepared.getByRole("group", { name: "Review destination" }),
+    ).toContainText("To Listener Nine (9)");
+    await expect(prepared.locator(".prepared-source")).toHaveText(
+      "中文 only to Listener Nine\n",
+    );
+    await expect.soft(prepared).toBeFocused({ timeout: 1000 });
+    await expect(prepared).toBeInViewport();
+    await privateSample(page, info, "review");
+    const confirm = button(page, "Send this private message");
+    await confirm.scrollIntoViewIfNeeded();
+    await expect(confirm).toBeInViewport({ ratio: 1 });
+    const bounds = await confirm.boundingBox();
+    expect(bounds).not.toBeNull();
+    if (narrow) {
+      expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(destinations.top);
+    }
+    await info.attach("confirmation-geometry.json", {
+      body: JSON.stringify({
+        bounds,
+        destinationTop: narrow ? destinations.top : null,
+        activated: false,
+      }),
+      contentType: "application/json",
+    });
+    await button(page, "Return to private writing").press("Enter");
+    await expect.soft(editor).toBeFocused({ timeout: 1000 });
+    await button(page, "Return to reading").press("Enter");
+    const resume = button(page, "Return to writing");
+    await expect.soft(resume).toBeFocused({ timeout: 1000 });
+    await resume.press("Enter");
+    await expect(editor).toBeFocused();
+    expect(
+      await editor.evaluate((node, initial) => node === initial, original),
+    ).toBe(true);
+    await expect(editor).toHaveValue("中文 only to Listener Nine\n");
+    await privateSample(page, info, "resumed");
+    expect(server.posts).toEqual([]);
+  });
+}
+
+test("DOCK133.history: passive Details perform no request while refresh, reveal and failure stay exposed", async ({
+  page,
+}, info) => {
+  const server = await enterSelectedPeer(page, info);
+  const details = page.getByLabel("Private history details", { exact: true });
+  const complete = page.getByText("All known messages loaded", { exact: true });
+  const refresh = button(page, "Refresh conversation");
+  await expect.soft(complete).toBeHidden({ timeout: 1000 });
+  await expect.soft(details).toBeVisible({ timeout: 1000 });
+  const before = server.reads.length;
+  if (await details.isVisible()) {
+    await details.press("Enter");
+    await expect(details).toBeFocused();
+    await expect(complete).toBeVisible();
+    await expect(
+      page.getByRole("checkbox", {
+        name: "Check private conversation every 2 minutes while active",
+      }),
+    ).not.toBeChecked();
+    await privateSample(page, info, "details-open");
+    await details.press("Enter");
+  }
+  expect(server.reads).toHaveLength(before);
+  await expect(refresh).toBeInViewport();
+  await expect(refresh).toHaveAccessibleDescription(
+    /mark private messages read/i,
+  );
+  const stream = page.getByRole("region", {
+    name: "Private conversation with Listener Nine",
+  });
+  await stream.evaluate((node) => {
+    node.scrollTop = 0;
+  });
+  server.messages.push({
+    id: "103",
+    sender: "9",
+    source: "Deliberately revealed arrival.",
+  });
+  allowRead(page, conversationURL);
+  await refresh.press("Enter");
+  const reveal = button(page, "New messages (1)");
+  await expect(reveal).toBeInViewport();
+  await expect
+    .soft(page.getByText(/Last successful check:/))
+    .toBeHidden({ timeout: 1000 });
+  await expect(page.locator("#pmlist_103")).not.toBeInViewport();
+  await reveal.press("Enter");
+  await expect(page.locator("#pmlist_103")).toBeInViewport();
+  expect(server.reads).toHaveLength(before + 1);
+  allowRead(page, conversationURL, true);
+  await refresh.press("Enter");
+  await expect(page.getByText(/Check failed\./)).toBeInViewport();
+  await expect(refresh).toBeInViewport();
+  await privateSample(page, info, "refresh-failure");
+});
+
 test("DESIGN.private-entry: named private reply starts deliberately from the dock and retains source through expansion", async ({
   page,
 }) => {
@@ -281,8 +733,10 @@ test("J77.private-review-recovery: one explicit recipient-bound source session r
 
 test("J77.private-send: separate approval sends one exact recipient-bound revision and independently verifies the stored sender, recipient and text", async ({
   page,
-}) => {
+}, info) => {
+  expectPrivateArrival(page, info);
   const server = await open(page);
+  allowRead(page, conversationURL);
   await page
     .getByRole("button", { name: "Write private message", exact: true })
     .click();
@@ -291,6 +745,7 @@ test("J77.private-send: separate approval sends one exact recipient-bound revisi
     exact: true,
   });
   await editor.fill(sourceText);
+  allowRead(page, conversationURL);
   await editor.press("Meta+Enter");
   const review = page.getByRole("region", {
     name: "Prepared private message review",
@@ -299,6 +754,18 @@ test("J77.private-send: separate approval sends one exact recipient-bound revisi
   await expect(review.locator(".prepared-source")).toHaveText(sourceText);
   expect(server.posts).toHaveLength(0);
   const before = server.reads.length;
+  allowRead(page, conversationURL);
+  strictFixtures.get(page)!.expected.push({
+    url: `${origin}/home.php?mod=spacecp&ac=pm&op=send&pmid=101&daterange=0&handlekey=pmsend&pmsubmit=yes&inajax=1`,
+    method: "POST",
+    body: new URLSearchParams([
+      ["message", sourceText.replaceAll("\n", "\r\n")],
+      ["formhash", "AUTHORED_PRIVATE_TOKEN"],
+      ["topmuid", "9"],
+    ]).toString(),
+    navigation: false,
+  });
+  allowRead(page, conversationURL);
   await review
     .getByRole("button", { name: "Send this private message", exact: true })
     .dblclick();
@@ -352,6 +819,12 @@ test("J77.private-send: separate approval sends one exact recipient-bound revisi
   expect(recovery).not.toContain("AUTHORED_PRIVATE_TOKEN");
   expect(recovery).not.toContain("An independently authored incoming message.");
   const reads = server.reads.length;
+  strictFixtures.get(page)!.expected.push({
+    url: `${origin}/forum.php`,
+    method: "GET",
+    body: null,
+    navigation: true,
+  });
   await page.reload();
   await page.addScriptTag({
     content: readFileSync("dist/tsdm-ui.user.js", "utf8"),
@@ -971,8 +1444,10 @@ test("J77.private-peer-guard: reading another peer keeps the original writing an
 
 test("J77.private-composition: composition, plain Enter and repeated modifiers cannot authorize a private send", async ({
   page,
-}) => {
+}, info) => {
+  expectPrivateArrival(page, info);
   const server = await open(page);
+  allowRead(page, conversationURL);
   await page
     .getByRole("button", { name: "Write private message", exact: true })
     .click();
@@ -1008,6 +1483,7 @@ test("J77.private-composition: composition, plain Enter and repeated modifiers c
       exact: true,
     }),
   ).toHaveCount(0);
+  allowRead(page, conversationURL);
   await editor.press("Control+Enter");
   await expect(
     page.getByRole("region", {
@@ -1179,6 +1655,7 @@ test("J78.private-review-priority: checking yields to immutable private review w
   page,
 }) => {
   const server = await open(page);
+  await openPrivateHistoryDetails(page);
   await page
     .getByRole("checkbox", {
       name: "Check private conversation every 2 minutes while active",
@@ -1227,6 +1704,7 @@ test("J78.private-uncertain-original: independent reading arrivals cannot confir
   expect(after).toEqual(original);
   await expect(attempt(page)).toContainText("could not confirm");
   expect(server.posts).toHaveLength(1);
+  await openPrivateHistoryDetails(page);
   await page
     .getByRole("checkbox", {
       name: "Check private conversation every 2 minutes while active",
@@ -1279,7 +1757,9 @@ test("J78.private-first-refresh-writing: first successful check preserves the vi
     [101, 102, 103, 104].map((id) => ({
       id: String(id),
       sender: id === 104 ? "7" : "9",
-      source: ("Authored complete private line " + id + "\n").repeat(8),
+      source: ("Authored complete private line " + id + "\n").repeat(
+        id === 104 ? 42 : 8,
+      ),
     })),
   );
   await page
@@ -1319,7 +1799,7 @@ test("J78.private-first-refresh-writing: first successful check preserves the vi
   await page
     .getByRole("button", { name: "Refresh conversation", exact: true })
     .click();
-  await expect(page.getByText(/Last successful check:/)).toBeVisible();
+  await expect(page.getByText(/Last successful check:/)).toHaveCount(1);
   const after = await geometry();
   await test.info().attach("first-refresh-geometry.json", {
     body: JSON.stringify({ before, after }),
@@ -1400,6 +1880,7 @@ test("F79.private-domain-recovery: guarded public/private writing, reading arriv
   await page
     .getByRole("button", { name: "Return to reading", exact: true })
     .click();
+  await openPrivateHistoryDetails(page);
   const automatic = page.getByRole("checkbox", {
     name: "Check private conversation every 2 minutes while active",
     exact: true,

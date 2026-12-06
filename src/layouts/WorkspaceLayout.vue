@@ -40,6 +40,7 @@ import NoticesView from "../components/NoticesView.vue";
 import DestinationLoadStatus from "../components/DestinationLoadStatus.vue";
 import SourceWriting from "../components/SourceWriting.vue";
 import ReplySends from "../components/ReplySends.vue";
+import LocalReplyLinks from "../components/LocalReplyLinks.vue";
 import WritingDestination from "../components/WritingDestination.vue";
 import { editorText } from "../components/editor-strings";
 import ContentView from "../components/ContentView";
@@ -107,6 +108,43 @@ const paneWidth = ref(window.innerWidth);
 const boardsDocked = computed(() => paneWidth.value >= 960);
 const threadsDocked = computed(() => paneWidth.value >= 768);
 const narrowBrowsing = ref(false);
+const primaryThreadsList = computed(
+  () =>
+    state.value.threadsDestination &&
+    (!boardsDocked.value || state.value.result === null),
+);
+const directorySelected = computed(
+  () =>
+    state.value.section === "boards" &&
+    state.value.result?.kind === "directory",
+);
+const personalCanvas = computed(() => state.value.section !== "boards");
+const standaloneTaskReader = computed(
+  () =>
+    personalCanvas.value &&
+    state.value.result?.kind === "thread" &&
+    (!boardsDocked.value || !state.value.selection),
+);
+const browsingCanvas = computed(
+  () => directorySelected.value || primaryThreadsList.value,
+);
+const narrowPublicWriting = computed(
+  () =>
+    !boardsDocked.value &&
+    (writing.value.context?.action === "new-thread" ||
+      writing.value.context?.action === "edit-post"),
+);
+const publicWritingCanvas = computed(
+  () => narrowPublicWriting.value && writing.value.visible,
+);
+const canvasWritingKey = ref<string | null>(null);
+const writingOnCanvas = computed(
+  () =>
+    publicWritingCanvas.value ||
+    (browsingCanvas.value &&
+      canvasWritingKey.value === state.value.key &&
+      writing.value.visible),
+);
 const hasReader = computed(
   () => !!reading.value || !!state.value.privateReading || pendingPrivate.value,
 );
@@ -114,21 +152,31 @@ const hasConversation = computed(
   () => hasReader.value || !!(writing.value.context && writing.value.visible),
 );
 const resultsVisible = computed(() =>
-  threadsDocked.value
-    ? !threadsCollapsed.value || !hasConversation.value
-    : !hasConversation.value || narrowBrowsing.value,
+  writingOnCanvas.value || standaloneTaskReader.value
+    ? false
+    : browsingCanvas.value
+      ? true
+      : threadsDocked.value
+        ? !threadsCollapsed.value || !hasConversation.value
+        : !hasConversation.value || narrowBrowsing.value,
+);
+const sectionResultsVisible = computed(
+  () => resultsVisible.value && !primaryThreadsList.value,
 );
 const browseOnly = computed(
   () =>
-    !hasConversation.value &&
-    !(threadsDocked.value && state.value.result?.kind === "board"),
+    !writingOnCanvas.value && (browsingCanvas.value || !hasConversation.value),
 );
 const conversationVisible = computed(
-  () => !browseOnly.value && (threadsDocked.value || !resultsVisible.value),
+  () =>
+    writingOnCanvas.value ||
+    (!browseOnly.value && (threadsDocked.value || !resultsVisible.value)),
+);
+const ownsReaderActivity = computed(
+  () => conversationVisible.value && state.value.result?.kind === "thread",
 );
 const browsingWritingStatus = ref<HTMLElement | null>(null);
-type DrawerPane = "boards" | "threads";
-const drawer = ref<DrawerPane | null>(null);
+const drawerOpen = ref(false);
 const drawerContent = ref<HTMLElement | null>(null);
 const drawerClose = ref<HTMLButtonElement | null>(null);
 const boardContextTools = ref<HTMLElement | null>(null);
@@ -136,6 +184,29 @@ const contextTools = computed(() => boardContextTools.value);
 const boardsTrigger = ref<HTMLButtonElement | null>(null);
 const threadsTrigger = ref<HTMLButtonElement | null>(null);
 const paneScroll = new Map<HTMLElement, number>();
+const boardHeader = ref<HTMLElement | null>(null);
+watch(boardHeader, (header, _, onCleanup) => {
+  const pane = header?.parentElement;
+  if (!header || !pane) return;
+  const measure = () =>
+    pane.style.setProperty("--board-header-height", `${header.offsetHeight}px`);
+  measure();
+  const observer = new ResizeObserver(measure);
+  observer.observe(header);
+  onCleanup(() => {
+    observer.disconnect();
+    pane.style.removeProperty("--board-header-height");
+  });
+});
+function visiblePaneTop(
+  pane: HTMLElement,
+  top = pane.getBoundingClientRect().top,
+) {
+  const header = boardHeader.value;
+  return header?.parentElement === pane
+    ? Math.max(top, header.getBoundingClientRect().bottom)
+    : top;
+}
 const paneRows = new Map<
   HTMLElement,
   {
@@ -144,14 +215,13 @@ const paneRows = new Map<
     fallback?: { row: HTMLElement; offset: number };
   }
 >();
-let drawerReturnFocus: HTMLButtonElement | null = null;
 function rememberPaneScroll() {
   for (const pane of workspaceHost().shadowRoot?.querySelectorAll<HTMLElement>(
     ".pane",
   ) ?? [])
     if (pane.getClientRects().length) {
       paneScroll.set(pane, pane.scrollTop);
-      const top = pane.getBoundingClientRect().top;
+      const top = visiblePaneTop(pane);
       const row = pane.classList.contains("board-thread-list")
         ? [...pane.querySelectorAll<HTMLElement>("[data-thread-id]")].find(
             (row) => row.getBoundingClientRect().bottom > top + 1,
@@ -196,27 +266,24 @@ function restorePaneScroll() {
       if (anchor?.row.isConnected && pane.contains(anchor.row))
         pane.scrollTop +=
           anchor.row.getBoundingClientRect().top -
-          pane.getBoundingClientRect().top -
+          visiblePaneTop(pane) -
           anchor.offset;
       if (promoted) promoted.scrollTop = pane.scrollTop;
     }
   }
 }
-function changeDrawer(next: DrawerPane | null) {
+function changeDrawer(open: boolean) {
   rememberPaneScroll();
-  if (next)
-    drawerReturnFocus =
-      next === "boards" ? boardsTrigger.value : threadsTrigger.value;
-  drawer.value = next;
+  drawerOpen.value = open;
   void nextTick().then(() => {
     restorePaneScroll();
-    if (next) drawerClose.value?.focus({ preventScroll: true });
-    else {
-      const target = drawerReturnFocus?.isConnected
-        ? drawerReturnFocus
+    const trigger = boardsTrigger.value;
+    const target = open
+      ? drawerClose.value
+      : trigger?.isConnected
+        ? trigger
         : workspaceHost().shadowRoot?.querySelector<HTMLElement>(".brand");
-      target?.focus({ preventScroll: true });
-    }
+    target?.focus({ preventScroll: true });
     appearanceAnchors = [];
     rememberPositions();
   });
@@ -225,9 +292,9 @@ function changeDrawer(next: DrawerPane | null) {
 let focusSettingsOnDrawerOpen = false;
 function settingsOpenChanged(open: boolean) {
   if (!open) return;
-  if (drawer.value === "boards") {
+  if (drawerOpen.value) {
     rememberPaneScroll();
-    drawer.value = null;
+    drawerOpen.value = false;
   }
 }
 function settingsFocusReturn(event: Event) {
@@ -235,7 +302,7 @@ function settingsFocusReturn(event: Event) {
   if (boardsDocked.value) boardsCollapsed.value = false;
   else {
     focusSettingsOnDrawerOpen = true;
-    drawer.value = "boards";
+    drawerOpen.value = true;
   }
   void nextTick().then(() => {
     restorePaneScroll();
@@ -279,10 +346,11 @@ function focusDrawer(event: Event) {
   } else drawerClose.value?.focus({ preventScroll: true });
 }
 function closeDrawer() {
-  const change = () => changeDrawer(null);
+  if (!drawerOpen.value) return;
+  const change = () => changeDrawer(false);
   if (!props.workspace.writing.deferViewChange(change)) change();
 }
-function togglePane(pane: DrawerPane) {
+function togglePane(pane: "boards" | "threads") {
   const change = () => {
     if (pane === "threads" && !threadsDocked.value) {
       if (!resultsVisible.value)
@@ -294,15 +362,15 @@ function togglePane(pane: DrawerPane) {
       narrowBrowsing.value = hasConversation.value
         ? !narrowBrowsing.value
         : true;
-      if (drawer.value) changeDrawer(null);
+      if (drawerOpen.value) changeDrawer(false);
       void nextTick().then(() => {
         restorePaneScroll();
         rememberPositions();
       });
       return;
     }
-    if (!(pane === "boards" ? boardsDocked.value : threadsDocked.value)) {
-      changeDrawer(drawer.value === pane ? null : pane);
+    if (pane === "boards" && !boardsDocked.value) {
+      changeDrawer(!drawerOpen.value);
       return;
     }
     const positions = capturePositions();
@@ -354,11 +422,17 @@ watch(resultsVisible, (visible, previous) => {
 function revealResults() {
   threadsCollapsed.value = false;
   narrowBrowsing.value = true;
-  if (drawer.value) changeDrawer(null);
+  if (drawerOpen.value) changeDrawer(false);
 }
 watch(
   () => state.value.result,
   (result, previous) => {
+    if (
+      result?.kind === "board" &&
+      previous?.kind === "board" &&
+      result.board.url === previous.board.url
+    )
+      return;
     if (
       result &&
       [
@@ -373,7 +447,7 @@ watch(
       if (result.kind === "board" || result.kind === "directory")
         threadsCollapsed.value = false;
       if (
-        (drawer.value === "boards" && result !== previous) ||
+        (drawerOpen.value && result !== previous) ||
         ((!previous ||
           ((result.kind === "board" || result.kind === "directory") &&
             result !== previous)) &&
@@ -393,7 +467,7 @@ watch(
           state.value.result?.kind ?? "",
         )
       ) {
-        if (drawer.value) changeDrawer(null);
+        if (drawerOpen.value) changeDrawer(false);
       } else revealResults();
     }
   },
@@ -409,7 +483,6 @@ watch(
       (result?.kind === "thread" || result?.kind === "private-conversation")
     ) {
       narrowBrowsing.value = false;
-      if (drawer.value === "threads") changeDrawer(null);
     }
   },
 );
@@ -467,15 +540,15 @@ const sectionInfo = computed(() => {
     heading: text.value[`${section}Heading`],
     description: text.value[`${section}Overview`],
     secondary: [text.value.draftsScope],
-    nativeURL:
-      "https://www.tsdm39.com/home.php?mod=space&do=thread&view=me&type=thread&filter=save",
+    nativeURL: `${new URL(state.value.destination).origin}/home.php?mod=space&do=thread&view=me&type=thread&filter=save`,
   };
 });
 function selectSection(section: Section) {
   const change = () => {
     if (section === "boards") {
       if (state.value.result?.kind === "directory") {
-        if (drawer.value) changeDrawer(null);
+        canvasWritingKey.value = null;
+        if (drawerOpen.value) changeDrawer(false);
         return;
       }
       rememberBrowsingReader();
@@ -488,6 +561,40 @@ function selectSection(section: Section) {
     void props.workspace.openSection(section);
   };
   if (!props.workspace.writing.deferViewChange(change)) change();
+}
+function openRetainedThreads() {
+  const change = () => {
+    rememberBrowsingReader();
+    rememberPaneScroll();
+    props.workspace.openRetainedBoardResults();
+    canvasWritingKey.value = null;
+    revealResults();
+    void nextTick().then(restorePaneScroll);
+  };
+  if (!props.workspace.writing.deferViewChange(change)) change();
+}
+function resumeCanvasWriting() {
+  if (browsingCanvas.value && !narrowPublicWriting.value)
+    canvasWritingKey.value = state.value.key;
+  props.workspace.writing.show();
+}
+const returnToWriting = ref<HTMLButtonElement | null>(null);
+const privateDockResume = ref<HTMLButtonElement | null>(null);
+function parkPublicWriting() {
+  if (props.workspace.writing.deferViewChange(parkPublicWriting)) return;
+  props.workspace.writing.hide();
+  void nextTick().then(() =>
+    returnToWriting.value?.focus({ preventScroll: true }),
+  );
+}
+function parkPrivateWriting() {
+  if (props.workspace.writing.deferViewChange(parkPrivateWriting)) return;
+  props.workspace.writing.hide();
+  void nextTick().then(() =>
+    (privateDockResume.value ?? returnToWriting.value)?.focus({
+      preventScroll: true,
+    }),
+  );
 }
 type PanePosition = {
   fallback?: { anchor: HTMLElement; offset: number };
@@ -560,6 +667,7 @@ function capturePositions(retained: RestoredAnchor[] = []): PanePosition[] {
   ].flatMap((pane) => {
     if (!pane.getClientRects().length) return [];
     const bounds = pane.getBoundingClientRect();
+    const top = visiblePaneTop(pane, bounds.top);
     const previous = retained.find(
       (position) =>
         position.pane === pane &&
@@ -567,7 +675,7 @@ function capturePositions(retained: RestoredAnchor[] = []): PanePosition[] {
         position.scrollTop === pane.scrollTop &&
         // Another presentation change may reflow content without scrolling.
         // Only reuse a range whose prior restoration still describes the view.
-        [position.offset, position.offset + bounds.top - position.paneTop].some(
+        [position.offset, position.offset + top - position.paneTop].some(
           (top) =>
             Math.abs(
               (position.range ?? position.anchor).getBoundingClientRect().top -
@@ -576,7 +684,7 @@ function capturePositions(retained: RestoredAnchor[] = []): PanePosition[] {
         ),
     );
     const visible = (node: HTMLElement) =>
-      node.getBoundingClientRect().bottom > bounds.top + 1 &&
+      node.getBoundingClientRect().bottom > top + 1 &&
       node.getBoundingClientRect().top < bounds.bottom;
     const range = previous
       ? previous.range
@@ -600,9 +708,7 @@ function capturePositions(retained: RestoredAnchor[] = []): PanePosition[] {
           (row) => {
             const rect = row.getBoundingClientRect();
             return (
-              rect.height > 0 &&
-              rect.top >= bounds.top &&
-              rect.bottom <= bounds.bottom
+              rect.height > 0 && rect.top >= top && rect.bottom <= bounds.bottom
             );
           },
         )
@@ -620,15 +726,15 @@ function capturePositions(retained: RestoredAnchor[] = []): PanePosition[] {
                     anchor: completeRow,
                     offset:
                       completeRow.getBoundingClientRect().top -
-                      bounds.top +
-                      (previous?.paneTop ?? bounds.top),
+                      top +
+                      (previous?.paneTop ?? top),
                   },
                 }
               : {}),
             range,
             offset:
               previous?.offset ?? (range ?? anchor).getBoundingClientRect().top,
-            paneTop: previous?.paneTop ?? bounds.top,
+            paneTop: previous?.paneTop ?? top,
             scrollTop: pane.scrollTop,
           },
         ]
@@ -673,7 +779,9 @@ function restorePositions(positions: PanePosition[], relativeToPane = false) {
       range?.startContainer.isConnected ? range : anchor
     ).getBoundingClientRect();
     const anchorTop = anchorRect.top;
-    let target = offset + (relativeToPane ? bounds.top - paneTop : 0);
+    let target =
+      offset +
+      (relativeToPane ? visiblePaneTop(pane, bounds.top) - paneTop : 0);
     let bottomLimit: number | undefined;
     if (
       range?.startContainer.isConnected &&
@@ -709,22 +817,42 @@ function closeCheckDetails(event: KeyboardEvent) {
   details.querySelector("summary")?.focus({ preventScroll: true });
 }
 
+let narrowCheckViewport: {
+  pane: HTMLElement;
+  width: number;
+  height: number;
+} | null = null;
+let boardRestoreRevision = 0;
 // Status changes may reflow content above the viewport. Keep a mid-scroll
 // anchor, but leave the top at zero so new status is discoverable there.
 watch(
-  () => [
-    boardChecks.value.checking,
-    boardChecks.value.failure,
-    boardChecks.value.arrivals.length,
-    props.workspace.boardChecks.canCheck(),
-    history.value.checking,
-    history.value.refreshFailure,
-    history.value.arrivals.length,
-    history.value.earlier.status,
-    history.value.later.status,
-  ],
-  () => {
+  () => ({
+    boardChecking: boardChecks.value.checking,
+    boardFailure: boardChecks.value.failure,
+    boardArrivals: boardChecks.value.arrivals.length,
+    canCheckBoard: props.workspace.boardChecks.canCheck(),
+    threadChecking: history.value.checking,
+    threadFailure: history.value.refreshFailure,
+    threadArrivals: history.value.arrivals.length,
+    earlier: history.value.earlier.status,
+    later: history.value.later.status,
+  }),
+  ({ threadChecking }, previous) => {
+    const narrowCheckChanged =
+      !boardsDocked.value && threadChecking !== previous.threadChecking;
+    if (threadChecking !== previous.threadChecking) {
+      const pane =
+        narrowCheckChanged && threadChecking && !readerRetained.value
+          ? workspaceHost().shadowRoot?.querySelector<HTMLElement>(
+              ".reading-pane",
+            )
+          : null;
+      narrowCheckViewport = pane
+        ? { pane, width: pane.clientWidth, height: pane.clientHeight }
+        : null;
+    }
     const revision = readingRestoreRevision;
+    const boardRevision = boardRestoreRevision;
     const context = state.value.key;
     const title = titlePosition;
     const positions = capturePositions().filter(
@@ -738,7 +866,9 @@ watch(
       if (revision !== readingRestoreRevision || context !== state.value.key)
         return;
       const displaced = positions.filter(
-        ({ anchor, range, offset }) =>
+        ({ pane, anchor, range, offset }) =>
+          (!pane.classList.contains("board-thread-list") ||
+            boardRevision === boardRestoreRevision) &&
           anchor.isConnected &&
           Math.abs(
             (range?.startContainer.isConnected
@@ -752,7 +882,7 @@ watch(
           title &&
           title === titlePosition &&
           title.scroll === title.pane.scrollTop;
-        restorePositions(displaced);
+        restorePositions(displaced, narrowCheckChanged);
         // Compaction records the original user scroll intent. A status-only
         // compensation must not reclassify its distance from the newest post.
         if (retainTitle) title.scroll = title.pane.scrollTop;
@@ -815,16 +945,12 @@ function resize() {
       });
   }
   paneWidth.value = window.innerWidth;
-  if (
-    drawer.value &&
-    (drawer.value === "boards" ? boardsDocked.value : threadsDocked.value)
-  )
-    changeDrawer(null);
+  if (drawerOpen.value && boardsDocked.value) changeDrawer(false);
   void nextTick().then(() => {
-    // A later history restoration owns the reader; stale resize work must not
-    // replace its position with the newly mounted reader's pre-restore line.
-    restorePaneScroll();
-    if (revision === readingRestoreRevision)
+    // A later history restoration owns both panes; stale resize work must not
+    // replace their positions with the newly mounted panes' pre-restore offsets.
+    if (revision === readingRestoreRevision) {
+      restorePaneScroll();
       // The browser has already reflowed CSS when resize fires. Its fresh pane
       // measurement cannot recover the old row offset; use the last observed
       // visible board anchor, just as the reader uses its pre-resize position.
@@ -836,6 +962,7 @@ function resize() {
         ),
         true,
       );
+    }
     // A restored scroll event must keep the exact character across successive
     // widths. Recapturing the start of its newly wrapped line drifts on return.
     viewportPositions = positions.map((position) => ({
@@ -943,7 +1070,7 @@ const favoriteLabel = (value: string) =>
 watch(
   () => favorite.value.prepared,
   (prepared) => {
-    if (prepared && drawer.value) changeDrawer(null);
+    if (prepared && drawerOpen.value) changeDrawer(false);
   },
 );
 const download = props.workspace.download;
@@ -1055,12 +1182,41 @@ function resetColumns() {
 }
 const writingWide = computed(
   () =>
-    !["reply", "quick-quote"].includes(writing.value.context?.action ?? "") &&
+    !["reply", "quick-quote", "private-message"].includes(
+      writing.value.context?.action ?? "",
+    ) &&
     writing.value.visible &&
     writingExpanded.value &&
     paneWidth.value >= 1440 &&
     conversationWidth.value >= 600,
 );
+const privateDockLabel = computed(() =>
+  state.value.privateReading
+    ? insert(
+        text.value.privateDock,
+        state.value.privateReading.conversation.peerName,
+      )
+    : undefined,
+);
+const ownsPrivateDock = computed(() => {
+  const current = state.value.privateReading;
+  const context = writing.value.context;
+  return (
+    current?.account.kind === "member" &&
+    context?.action === "private-message" &&
+    context.account.id === current.account.id &&
+    context.recipient.id === current.conversation.peerId &&
+    context.recipient.url === current.conversation.url
+  );
+});
+function writeToSelectedPeer() {
+  const current = state.value.privateReading;
+  if (current)
+    void props.workspace.writing.preparePrivate(
+      current.conversation.url,
+      current.account,
+    );
+}
 // The measured aside threshold can settle after the browser resize event.
 // Preserve the same character when that second layout transition actually occurs.
 watch(
@@ -1114,10 +1270,63 @@ const resumeReply = computed(() => {
   );
 });
 const replyEntry = ref<HTMLButtonElement | null>(null);
+function enterReaderReply() {
+  const thread = reading.value?.thread;
+  if (!thread) return;
+  if (resumeReply.value) {
+    props.workspace.writing.show();
+  } else if (thread.parent) {
+    void props.workspace.writing.prepareReply(boardIdFrom(thread.parent.url), {
+      threadId: thread.id,
+      postId: null,
+      author: "",
+      authorId: null,
+    });
+  }
+}
 function parkReply() {
+  if (props.workspace.writing.deferViewChange(parkReply)) return;
   props.workspace.writing.parkReply();
+  writingExpanded.value = false;
   void nextTick().then(() => replyEntry.value?.focus({ preventScroll: true }));
 }
+const sourceWriter = ref<InstanceType<typeof SourceWriting> | null>(null);
+watch(
+  () => {
+    const target = writing.value.context?.replyTarget;
+    return writing.value.visible &&
+      !writingExpanded.value &&
+      target?.threadId === reading.value?.thread.id
+      ? target?.postId
+      : null;
+  },
+  (id, _, onCleanup) => {
+    const pane =
+      conversationRegion.value?.querySelector<HTMLElement>(".reading-pane");
+    if (!id || !pane) return;
+    let previousHeight = pane.getBoundingClientRect().height;
+    const observer = new ResizeObserver(() => {
+      const reader = pane.getBoundingClientRect();
+      const post = pane
+        .querySelector<HTMLElement>(`#pid${CSS.escape(id)}`)
+        ?.getBoundingClientRect();
+      // Compensate only for a shrinking Reader with a previously visible target.
+      if (
+        post &&
+        reader.height < previousHeight &&
+        post.height > 0 &&
+        post.height <= reader.height &&
+        post.top < reader.top + previousHeight &&
+        post.bottom > reader.bottom
+      ) {
+        pane.scrollTop += Math.ceil(post.bottom - reader.bottom);
+      }
+      previousHeight = reader.height;
+    });
+    observer.observe(pane);
+    onCleanup(() => observer.disconnect());
+  },
+);
 let conversationObserver: ResizeObserver | undefined;
 onMounted(() => {
   conversationObserver = new ResizeObserver(() => {
@@ -1136,7 +1345,7 @@ watch(
     );
     if (context) {
       narrowBrowsing.value = false;
-      if (drawer.value) changeDrawer(null);
+      if (drawerOpen.value) changeDrawer(false);
     }
   },
   { immediate: true },
@@ -1178,6 +1387,62 @@ const boardResultsAvailable = computed(
   () =>
     !!boardContext.value &&
     (state.value.section === "boards" || state.value.result?.kind === "board"),
+);
+const localReplies = computed(() => {
+  const account = props.workspace.accountObservation.value;
+  return props.workspace.writing.localReplyThreads.value.flatMap((threadId) => {
+    const slot = props.workspace.writing.replySlot(threadId);
+    if (!slot) return [];
+    const boardId = slot.board.id;
+    const url = new URL("/forum.php", state.value.destination);
+    url.search = new URLSearchParams({
+      mod: "viewthread",
+      tid: threadId,
+    }).toString();
+    const label =
+      (reading.value?.thread.id === threadId && reading.value.thread.title) ||
+      (boardContext.value?.id === boardId &&
+        boardContext.value.threads.find((row) => row.id === threadId)?.label) ||
+      (account &&
+        props.workspace.threadHistory.find(url.href, account)?.thread.title) ||
+      insert(text.value.writingThread, threadId);
+    return [{ threadId, boardId, label }];
+  });
+});
+const boardLocalReplies = computed(() =>
+  localReplies.value.filter(
+    (reply) => reply.boardId === boardContext.value?.id,
+  ),
+);
+const boardLocalReplyIds = computed(
+  () => new Set(boardLocalReplies.value.map(({ threadId }) => threadId)),
+);
+const failedLocalReply = computed(() =>
+  localReplies.value.find(
+    ({ threadId }) => threadId === props.workspace.failedReplyThread.value,
+  ),
+);
+async function resumeLocalReply(threadId: string) {
+  if (
+    props.workspace.writing.deferViewChange(
+      () => void resumeLocalReply(threadId),
+    )
+  )
+    return;
+  if (!(await props.workspace.resumeLocalReply(threadId))) return;
+  narrowBrowsing.value = false;
+}
+const publicThreadsToggle = computed(
+  () =>
+    !personalCanvas.value &&
+    !browsingCanvas.value &&
+    (boardResultsAvailable.value || threadWithoutResults.value) &&
+    hasConversation.value,
+);
+const publicBoardIndex = computed(
+  () =>
+    state.value.section === "boards" &&
+    (state.value.threadsDestination || state.value.result?.kind === "board"),
 );
 const pinsExpanded = ref(false);
 const boardAboutOpen = ref(false);
@@ -1289,6 +1554,49 @@ const favoriteContext = computed(() =>
         : null,
 );
 const draftList = computed(() => props.workspace.drafts.value.result);
+const nativeHref = computed(() => {
+  const { destination, result, section } = state.value;
+  if (
+    result?.kind === "thread" &&
+    boardResultsAvailable.value &&
+    !conversationVisible.value &&
+    resultsVisible.value &&
+    boardContext.value
+  )
+    return nativeDestination(boardContext.value.url);
+  if (
+    result?.kind === "board" &&
+    !threadsDocked.value &&
+    conversationVisible.value &&
+    reading.value
+  ) {
+    const { url, target } = reading.value.thread;
+    if (!target) return nativeDestination(url);
+    const post = new URL(
+      props.workspace.threadHistory.sourceFor(target) ?? url,
+    );
+    post.hash = `pid${target}`;
+    return nativeDestination(post.href);
+  }
+  // Passive personal destinations share the directory URL in workspace history.
+  if (describeDestination(destination)?.kind !== "directory")
+    return nativeDestination(destination);
+  const home = `${new URL(destination).origin}/home.php?mod=space`;
+  if (section === "messages")
+    return nativeDestination(
+      result?.kind === "messages" ? result.messages.url : `${home}&do=pm`,
+    );
+  if (section === "notices") return nativeDestination(`${home}&do=notice`);
+  if (section === "saved")
+    return nativeDestination(`${home}&do=favorite&type=thread`);
+  if (sectionInfo.value)
+    return nativeDestination(
+      draftList.value?.kind === "drafts"
+        ? draftList.value.drafts.url
+        : sectionInfo.value.nativeURL,
+    );
+  return nativeDestination(destination);
+});
 const pendingList = computed(() =>
   state.value.loading
     ? describeDestination(state.value.destination)?.kind
@@ -1567,6 +1875,62 @@ function suppressAutomaticHistory() {
   });
 }
 const readerHeading = ref<HTMLElement | null>(null);
+const freshReaderCheck = ref(false);
+const announceReaderCheck = ref(false);
+watch(
+  () =>
+    [
+      state.value.key,
+      state.value.restored,
+      history.value.checking,
+      history.value.checkedAt,
+    ] as const,
+  (
+    [key, restored, checking, checkedAt],
+    [previousKey, wasRestored, , previousCheck],
+  ) => {
+    if (key !== previousKey || restored !== wasRestored) {
+      freshReaderCheck.value = false;
+      announceReaderCheck.value = false;
+    } else if (checking) {
+      announceReaderCheck.value = false;
+    } else if (checkedAt !== null && checkedAt !== previousCheck) {
+      freshReaderCheck.value = true;
+      announceReaderCheck.value = true;
+    }
+  },
+);
+const readerLoading = computed(
+  () => ownsReaderActivity.value && state.value.loading,
+);
+const readerRetained = computed(
+  () =>
+    ownsReaderActivity.value &&
+    state.value.restored &&
+    state.value.stale &&
+    !freshReaderCheck.value,
+);
+const readerActivity = computed(() =>
+  history.value.checking
+    ? text.value.refreshChecking
+    : readerLoading.value
+      ? text.value.loading
+      : readerRetained.value
+        ? text.value.readerRestored
+        : "",
+);
+const readerActivityDetail = computed(() => {
+  if (history.value.checking || readerLoading.value)
+    return text.value.readerCheckingDetail;
+  if (readerRetained.value)
+    return props.workspace.accountObservation.value === null
+      ? text.value.restored
+      : text.value.restoredContent;
+  if (history.value.refreshFailure) return text.value.readerFailedDetail;
+  return freshReaderCheck.value
+    ? text.value.readerCheckedDetail
+    : text.value.readerQuietDetail;
+});
 const compactTitle = ref(false);
 const keepBreadcrumb = ref(false);
 function retainBreadcrumb() {
@@ -1804,10 +2168,8 @@ onUnmounted(() => {
 });
 let stopReadingImageRestore: (() => void) | undefined;
 function latestReadingScroll(reader: HTMLElement) {
-  if (
-    reverseReading.value &&
-    !reader.classList.contains("private-reading-pane")
-  ) {
+  const publicReading = !reader.classList.contains("private-reading-pane");
+  if (reverseReading.value && publicReading) {
     const boundary = reader.querySelector<HTMLElement>(".newest-check");
     const post = reader.querySelector<HTMLElement>(
       `#pid${newestReplyId.value}`,
@@ -1825,9 +2187,13 @@ function latestReadingScroll(reader: HTMLElement) {
   const end = reader.scrollHeight - reader.clientHeight;
   const last = reader.querySelector<HTMLElement>("article:last-of-type");
   const content = last?.querySelector<HTMLElement>(".post-content");
-  if (!content || !last?.querySelector(".post-actions")) return end;
-  // Public reply/quote controls follow the content. Follow the content endpoint
-  // while leaving those controls available through ordinary further scrolling.
+  if (
+    !content ||
+    !publicReading ||
+    (!reading.value?.thread.parent && !last?.querySelector(".post-actions"))
+  )
+    return end;
+  // Preserve the content endpoint on qualified Threads even without a Reply footer.
   return Math.max(
     0,
     Math.min(
@@ -1943,6 +2309,7 @@ onMounted(() => {
     return nodes;
   };
   const loadingRebasedPositions = new WeakSet<ViewPosition>();
+  const narrowCheckWidths = new WeakMap<ViewPosition, number>();
   const browsingPositions = new WeakMap<
     ViewPosition,
     {
@@ -1965,13 +2332,10 @@ onMounted(() => {
       titlePosition.anchor?.isConnected
         ? titlePosition.anchor
         : null;
+    const top = container ? visiblePaneTop(container) : 0;
     const anchor =
       retainedTitleAnchor ??
-      [...blocks].find(
-        (node) =>
-          node.getBoundingClientRect().bottom >
-          (container?.getBoundingClientRect().top ?? 0),
-      );
+      [...blocks].find((node) => node.getBoundingClientRect().bottom > top);
     const position = {
       anchor: anchor?.id ?? null,
       offset: anchor?.getBoundingClientRect().top ?? 0,
@@ -2041,6 +2405,11 @@ onMounted(() => {
     if (position.readingRegionScrollTop !== undefined)
       region.scrollTop = position.readingRegionScrollTop;
     if (position.readingPaneTop === undefined) return 0;
+    const narrowCheck =
+      !exactHistory &&
+      !boardsDocked.value &&
+      narrowCheckWidths.get(position) === reader.clientWidth;
+    if (narrowCheck && position.scrollTop === 0) return 0;
     const bounds = region.getBoundingClientRect();
     const visibleTop = Math.max(0, bounds.top);
     const visibleBottom = Math.min(window.innerHeight, bounds.bottom);
@@ -2055,6 +2424,8 @@ onMounted(() => {
       Math.max(visibleTop, visibleBottom - visibleHeight),
     );
     region.scrollTop += reader.getBoundingClientRect().top - targetTop;
+    if (narrowCheck)
+      return reader.getBoundingClientRect().top - position.readingPaneTop;
     // Only reverse a loading-row displacement that actually rebased text.
     // Weak membership stays local to this live view and adds no recovery fields.
     if (
@@ -2075,7 +2446,12 @@ onMounted(() => {
         if (
           character &&
           character.thread === reading.value?.thread.id &&
-          character.width !== current.width
+          (character.width !== current.width ||
+            (exactHistory &&
+              !boardsDocked.value &&
+              readerRetained.value &&
+              new URL(state.value.destination).hash !== `#${position.anchor}` &&
+              current.top > character.paneTop))
         ) {
           const post = root.shadowRoot?.getElementById(character.post);
           const node =
@@ -2162,20 +2538,35 @@ onMounted(() => {
   };
   props.workspace.setViewAdapter({
     dismissForHistory() {
-      if (!drawer.value) return;
+      if (!drawerOpen.value) return;
       rememberPaneScroll();
-      drawer.value = null;
+      drawerOpen.value = false;
       appearanceAnchors = [];
     },
     nearLatest() {
       const reader =
         root.shadowRoot?.querySelector<HTMLElement>(".reading-pane");
       if (!reader) return false;
+      const viewport = narrowCheckViewport;
+      const statusHeight =
+        readerHeading.value
+          ?.querySelector(".reader-activity")
+          ?.getBoundingClientRect().height ?? 0;
+      const temporaryInset =
+        !boardsDocked.value &&
+        !reverseReading.value &&
+        viewport?.pane === reader &&
+        viewport.width === reader.clientWidth
+          ? Math.min(
+              statusHeight,
+              Math.max(0, viewport.height - reader.clientHeight),
+            )
+          : 0;
       const distance =
         titlePosition?.pane === reader &&
         titlePosition.scroll === reader.scrollTop
           ? titlePosition.endDistance
-          : latestReadingScroll(reader) - reader.scrollTop;
+          : latestReadingScroll(reader) - reader.scrollTop - temporaryInset;
       return (
         (reverseReading.value &&
         !reader.classList.contains("private-reading-pane")
@@ -2198,10 +2589,15 @@ onMounted(() => {
       }
     },
     capture: () => {
-      const position = capturePane(pane());
+      const position: ViewPosition = capturePane(pane());
       const navigation = navigationPane();
       const results = resultsPane();
-      const top = results?.getBoundingClientRect().top ?? 0;
+      if (
+        results?.classList.contains("messages-pane") &&
+        !results.getClientRects().length
+      )
+        delete position.resultsScrollTop;
+      const top = results ? visiblePaneTop(results) : 0;
       const row =
         results?.classList.contains("board-thread-list") &&
         results.getClientRects().length
@@ -2227,14 +2623,77 @@ onMounted(() => {
       });
       return position;
     },
-    captureReading: () => {
-      const position = capturePane(
-        root.shadowRoot?.querySelector<HTMLElement>(".reading-pane"),
+    captureBoardRefresh() {
+      const results = resultsPane();
+      if (
+        !results?.classList.contains("board-thread-list") ||
+        !results.getClientRects().length
+      )
+        return;
+      const position = capturePositions().find(({ pane }) => pane === results);
+      const scrollTop = results.scrollTop;
+      // Resolve focus on the live Board immediately before applying the response.
+      const boardHadFocus = results.contains(
+        root.shadowRoot?.activeElement ?? null,
       );
+      return () => {
+        if (!results.isConnected || !results.getClientRects().length) return;
+        boardRestoreRevision++;
+        results.scrollTop = scrollTop;
+        if (scrollTop && position) {
+          if (position.anchor.isConnected) restorePositions([position], true);
+          else if (position.fallback?.anchor.isConnected)
+            restorePositions([{ ...position, ...position.fallback }], true);
+        }
+        if (
+          !boardHadFocus ||
+          root.shadowRoot?.activeElement ||
+          writing.value.composing
+        )
+          return;
+        const selected = results.querySelector<HTMLElement>(
+          '.thread-row .subject[aria-current="true"]',
+        );
+        const candidates = [
+          selected,
+          position?.fallback?.anchor.querySelector<HTMLElement>(".subject"),
+          position?.anchor.querySelector<HTMLElement>(".subject"),
+        ].filter((link) => link?.getClientRects().length);
+        const visible = (link: HTMLElement | null | undefined) => {
+          if (!link) return false;
+          const rect = link.getBoundingClientRect();
+          return (
+            rect.top >= visiblePaneTop(results) &&
+            rect.bottom <= results.getBoundingClientRect().bottom
+          );
+        };
+        const fallback =
+          candidates.find(visible) ??
+          [
+            ...results.querySelectorAll<HTMLElement>(".thread-row .subject"),
+          ].find(visible) ??
+          candidates[0] ??
+          results.querySelector<HTMLElement>(".board-actions-trigger");
+        fallback?.focus({ preventScroll: true });
+        if (fallback && !visible(fallback))
+          fallback.scrollIntoView({ block: "nearest" });
+      };
+    },
+    inheritResultsPosition(from, to) {
+      const browsing = browsingPositions.get(from);
+      if (browsing?.row && from.resultsScrollTop)
+        browsingPositions.set(to, browsing);
+    },
+    captureReading: () => {
+      const reader =
+        root.shadowRoot?.querySelector<HTMLElement>(".reading-pane");
+      const position = capturePane(reader);
       // At the top a check exposes its status. Preserve zero instead of
       // anchoring the first post below a changing status row; history loads
       // still retain their post anchor when prepending earlier content.
       if (history.value.checking) {
+        if (reader && !boardsDocked.value && !readerRetained.value)
+          narrowCheckWidths.set(position, reader.clientWidth);
         if (position.scrollTop === 0) position.anchor = null;
         else {
           // A pinned opener's trailing box may still intersect the viewport
@@ -2355,7 +2814,7 @@ onMounted(() => {
       )
         results.scrollTop +=
           row.getBoundingClientRect().top -
-          results.getBoundingClientRect().top -
+          visiblePaneTop(results) -
           browsing.row.offset;
       if (
         (!position || position.resultsScrollTop === 0) &&
@@ -2373,14 +2832,26 @@ onMounted(() => {
           root.shadowRoot?.getElementById(`favorite-${selection}`) ??
           root.shadowRoot?.getElementById(`notice-${selection}`) ??
           root.shadowRoot
+            ?.getElementById(`peer-${selection}`)
+            ?.querySelector<HTMLElement>("a[aria-current]") ??
+          root.shadowRoot
             ?.getElementById(`row-${selection}`)
             ?.querySelector<HTMLElement>(".subject"))
         : null;
       const focusTarget = container?.classList.contains("board-thread-list")
         ? (selected ?? node?.querySelector<HTMLElement>(".subject"))
-        : (requested ?? node ?? selected);
-      if (!writing.value.visible && !writing.value.composing)
+        : personalCanvas.value && container !== reader
+          ? (selected ?? node)
+          : (requested ?? node ?? selected);
+      if (!writing.value.visible && !writing.value.composing) {
+        if (selected && container?.classList.contains("messages-pane")) {
+          const bounds = selected.getBoundingClientRect();
+          const viewport = container.getBoundingClientRect();
+          if (bounds.top < viewport.top || bounds.bottom > viewport.bottom)
+            selected.scrollIntoView({ block: "nearest" });
+        }
         focusTarget?.focus({ preventScroll: true });
+      }
       if (container && (node || requested))
         followPendingReadingImages(
           container,
@@ -2441,7 +2912,11 @@ function boardIdFrom(url: string) {
 }
 </script>
 <template>
-  <div class="workspace" @click="navigate">
+  <div
+    class="workspace"
+    :data-public-writing-canvas="publicWritingCanvas || undefined"
+    @click="navigate"
+  >
     <DialogRoot :open="filtersOpen" @update:open="filtersOpen = $event">
       <DialogPortal :to="portal">
         <DialogOverlay class="dialog-overlay" />
@@ -2576,7 +3051,7 @@ function boardIdFrom(url: string) {
       </DialogPortal>
     </DialogRoot>
     <DialogRoot
-      :open="drawer !== null"
+      :open="drawerOpen"
       :unmount-on-hide="false"
       @update:open="
         (value) => {
@@ -2605,9 +3080,7 @@ function boardIdFrom(url: string) {
           @pointercancel="outsidePress = false"
         >
           <div class="pane-drawer-heading">
-            <DialogTitle>{{
-              drawer === "boards" ? text.boardsNavigation : text.threadResults
-            }}</DialogTitle>
+            <DialogTitle>{{ text.boardsNavigation }}</DialogTitle>
             <button ref="drawerClose" @click="closeDrawer">
               {{ text.close }}
             </button>
@@ -2616,18 +3089,30 @@ function boardIdFrom(url: string) {
         </DialogContent>
       </DialogPortal>
     </DialogRoot>
-    <header>
+    <header v-show="!publicWritingCanvas">
       <a class="brand" href="https://www.tsdm39.com/" aria-label="TSDM"
         ><WorkspaceBrand />TSDM</a
       >
-      <div class="header-navigation">
+      <nav class="header-navigation" :aria-label="text.navigation">
+        <button
+          v-if="personalCanvas && state.canBack"
+          class="header-action"
+          :aria-label="text.back"
+          :title="text.back"
+          @click="workspace.back()"
+        >
+          <WorkspaceIcon name="back" /><span class="header-action-label">{{
+            text.back
+          }}</span>
+        </button>
         <button
           ref="boardsTrigger"
           class="header-action"
           :title="text.boardsPane"
           :aria-label="text.boardsPane"
-          :aria-expanded="boardsDocked ? !boardsCollapsed : drawer === 'boards'"
+          :aria-expanded="boardsDocked ? !boardsCollapsed : drawerOpen"
           aria-controls="boards-pane"
+          :aria-haspopup="boardsDocked ? undefined : 'dialog'"
           @click="togglePane('boards')"
         >
           <WorkspaceIcon name="boards" /><span class="header-action-label">{{
@@ -2639,12 +3124,17 @@ function boardIdFrom(url: string) {
           class="header-action"
           :title="text.threadsPane"
           :aria-label="text.threadsPane"
-          :aria-expanded="resultsVisible"
-          aria-controls="thread-list-pane"
-          @click="togglePane('threads')"
+          :aria-expanded="publicThreadsToggle ? resultsVisible : undefined"
+          :aria-current="
+            !publicThreadsToggle && publicBoardIndex ? 'page' : undefined
+          "
+          :aria-controls="publicThreadsToggle ? 'thread-list-pane' : undefined"
+          @click="
+            publicThreadsToggle ? togglePane('threads') : openRetainedThreads()
+          "
         >
           <WorkspaceIcon name="threads" /><span class="header-action-label">{{
-            text.threadsPane
+            text.destinationThreads
           }}</span>
         </button>
         <ReplyRecoveryDialog :workspace="workspace" :portal="portal" />
@@ -2652,12 +3142,12 @@ function boardIdFrom(url: string) {
           class="header-action"
           :aria-label="text.native"
           :title="text.native"
-          :href="nativeDestination(sectionInfo?.nativeURL ?? state.destination)"
+          :href="nativeHref"
           ><WorkspaceIcon name="native" /><span class="header-action-label">{{
-            text.native
+            text.nativeForum
           }}</span></a
         >
-      </div>
+      </nav>
     </header>
     <Teleport :to="contextTools ?? portal" :disabled="!contextTools">
       <div
@@ -2672,7 +3162,10 @@ function boardIdFrom(url: string) {
             href="https://www.tsdm39.com/search.php?mod=forum&adv=yes"
             >{{ text.newSearch }}</a
           >
-          <button v-if="state.canBack && !reading" @click="workspace.back()">
+          <button
+            v-if="state.canBack && !reading && !personalCanvas"
+            @click="workspace.back()"
+          >
             {{ text.back }}</button
           ><button
             v-if="
@@ -2686,6 +3179,7 @@ function boardIdFrom(url: string) {
             v-else-if="
               state.result?.kind !== 'directory' &&
               state.result?.kind !== 'board' &&
+              !state.threadsDestination &&
               (state.section === 'boards' || state.section === 'search')
             "
             @click="workspace.refresh()"
@@ -2830,7 +3324,7 @@ function boardIdFrom(url: string) {
           {{ text.continueWithoutRecovery }}
         </button>
       </section>
-      <p v-if="state.stale" role="status">
+      <p v-if="state.stale && !ownsReaderActivity" role="status">
         {{
           state.restored
             ? workspace.accountObservation.value === null
@@ -2842,6 +3336,7 @@ function boardIdFrom(url: string) {
       <p
         v-if="
           state.loading &&
+          !readerLoading &&
           !['favorites', 'messages', 'notices'].includes(pendingList ?? '')
         "
         role="status"
@@ -2911,6 +3406,23 @@ function boardIdFrom(url: string) {
           }}
         </p>
       </section>
+      <section
+        v-if="
+          failedLocalReply &&
+          (!writing.visible ||
+            writing.context?.replyTarget?.threadId !==
+              failedLocalReply.threadId)
+        "
+      >
+        <button
+          :aria-label="
+            insert(text.resumeReplyAfterFailure, failedLocalReply.label)
+          "
+          @click="resumeLocalReply(failedLocalReply.threadId)"
+        >
+          {{ insert(text.resumeReplyIn, failedLocalReply.label) }}
+        </button>
+      </section>
     </div>
     <section
       v-if="favorite.message"
@@ -2967,9 +3479,17 @@ function boardIdFrom(url: string) {
       :style="columnStyle"
       :data-column-resizing="resizingColumns || undefined"
       :data-boards-collapsed="!boardsDocked || boardsCollapsed"
-      :data-threads-collapsed="!threadsDocked || threadsCollapsed"
+      :data-threads-collapsed="
+        !threadsDocked ||
+        threadsCollapsed ||
+        writingOnCanvas ||
+        standaloneTaskReader
+      "
       :data-view="state.result?.kind ?? 'unavailable'"
-      :data-narrow-browsing="!threadsDocked && resultsVisible"
+      :data-narrow-browsing="
+        (!threadsDocked && resultsVisible) ||
+        (!boardsDocked && browsingCanvas && !writingOnCanvas)
+      "
     >
       <ColumnSeparator
         v-if="boardsResizable"
@@ -3006,10 +3526,10 @@ function boardIdFrom(url: string) {
       />
       <Teleport
         :to="drawerContent ?? portal"
-        :disabled="drawer !== 'boards' || !drawerContent"
+        :disabled="!drawerOpen || !drawerContent"
       >
         <div
-          v-show="(boardsDocked && !boardsCollapsed) || drawer === 'boards'"
+          v-show="(boardsDocked && !boardsCollapsed) || drawerOpen"
           id="boards-pane"
           class="boards-region pane"
         >
@@ -3141,13 +3661,24 @@ function boardIdFrom(url: string) {
             <div ref="boardContextTools" class="board-context-tools" />
           </div>
           <footer class="navigation-footer">
-            <p class="navigation-account" :title="accountLabel">
-              <template v-if="accountPresentation.name !== null">
-                <small>{{ accountPresentation.status }}</small>
-                <strong>{{ accountPresentation.name }}</strong>
-              </template>
-              <template v-else>{{ accountLabel }}</template>
-            </p>
+            <details class="navigation-account-details">
+              <summary
+                :aria-label="`${text.destinationAccount} · ${accountLabel}`"
+              >
+                <span class="navigation-account">
+                  <template v-if="accountPresentation.name !== null">
+                    <small>{{ accountPresentation.status }}</small>
+                    <strong>{{ accountPresentation.name }}</strong>
+                  </template>
+                  <template v-else>{{ accountLabel }}</template>
+                </span>
+                <WorkspaceIcon name="disclosure" />
+              </summary>
+              <p>
+                {{ text.destinationAccount }} ·
+                {{ accountPresentation.name ?? accountLabel }}
+              </p>
+            </details>
             <SettingsDialog
               :workspace="workspace"
               :portal="portal"
@@ -3160,12 +3691,18 @@ function boardIdFrom(url: string) {
       </Teleport>
       <section
         v-if="sectionInfo"
-        v-show="resultsVisible"
+        v-show="sectionResultsVisible"
         id="thread-list-pane"
         class="overview pane results-pane drafts-pane"
         data-scroll-pane="results"
       >
         <h1>{{ sectionInfo.title }}</h1>
+        <LocalReplyLinks
+          v-if="state.section === 'drafts'"
+          :replies="localReplies"
+          :language="workspace.preferences.state.value.language"
+          @resume="resumeLocalReply"
+        />
         <h2>{{ sectionInfo.heading }}</h2>
         <p>{{ sectionInfo.description }}</p>
         <template v-if="state.section === 'drafts'">
@@ -3272,7 +3809,7 @@ function boardIdFrom(url: string) {
       </section>
       <SearchView
         v-if="searchContext"
-        v-show="resultsVisible"
+        v-show="sectionResultsVisible"
         id="thread-list-pane"
         :search="searchContext"
         :language="workspace.preferences.state.value.language"
@@ -3285,7 +3822,7 @@ function boardIdFrom(url: string) {
       />
       <FavoritesView
         v-if="state.section === 'saved'"
-        v-show="resultsVisible"
+        v-show="sectionResultsVisible"
         id="thread-list-pane"
         :favorites="favoriteContext"
         :selection="state.selection"
@@ -3309,13 +3846,14 @@ function boardIdFrom(url: string) {
       />
       <MessagesView
         v-if="state.section === 'messages'"
-        v-show="resultsVisible"
+        v-show="sectionResultsVisible"
         id="thread-list-pane"
         :selected="state.privateReading?.conversation.peerId ?? state.selection"
         :messages="
           state.result?.kind === 'messages'
             ? state.result.messages
-            : state.origin?.kind === 'messages'
+            : (state.privateReading || pendingPrivate) &&
+                state.origin?.kind === 'messages'
               ? state.origin.messages
               : null
         "
@@ -3327,7 +3865,7 @@ function boardIdFrom(url: string) {
       />
       <NoticesView
         v-if="state.section === 'notices'"
-        v-show="resultsVisible"
+        v-show="sectionResultsVisible"
         id="thread-list-pane"
         :notices="noticeContext"
         :loading="state.loading"
@@ -3340,8 +3878,8 @@ function boardIdFrom(url: string) {
         @load="workspace.loadNotices()"
       />
       <section
-        v-if="state.section === 'boards' && state.result?.kind === 'directory'"
-        v-show="resultsVisible"
+        v-if="state.result?.kind === 'directory' && directorySelected"
+        v-show="sectionResultsVisible"
         id="thread-list-pane"
         class="overview pane"
         data-scroll-pane="overview"
@@ -3426,122 +3964,145 @@ function boardIdFrom(url: string) {
         data-scroll-pane="results"
         :aria-label="text.threadResults"
       >
-        <div class="board-heading board-identity">
-          <span
-            class="board-symbol"
-            :data-category="listCategory.role"
-            aria-hidden="true"
-          >
-            <WorkspaceIcon name="boards" />
-          </span>
-          <div>
-            <span
-              v-if="listCategory.label"
-              class="category-label"
-              :data-category="listCategory.role"
-              >{{ listCategory.label }}</span
-            >
-            <h1>{{ boardContext.title }}</h1>
-          </div>
-        </div>
-        <BoardWritingActions
-          :workspace="workspace"
-          :portal="portal"
-          :board-id="boardContext.id"
-          :board-result="state.result?.kind === 'board'"
-        />
-        <CollapsibleRoot v-model:open="boardAboutOpen" class="board-about">
-          <CollapsibleTrigger class="board-about-trigger">
-            <WorkspaceIcon name="disclosure" />
-            {{ text.aboutBoard
-            }}<span v-if="boardContext.boards.length">
-              · {{ boardContext.boards.length }}
-              {{ text.subordinateBoards }}</span
-            >
-          </CollapsibleTrigger>
-          <CollapsibleContent class="board-about-content">
-            <p v-if="boardContext.statistics" class="board-statistics">
-              {{ boardContext.statistics }}
-            </p>
-            <p v-if="!boardContext.statistics && !boardContext.boards.length">
-              {{ text.boardInformationUnavailable }}
-            </p>
-            <section v-if="boardContext.boards.length">
-              <h2>{{ text.subordinateBoards }}</h2>
-              <div class="board-grid">
-                <a
-                  v-for="board in boardContext.boards"
-                  :key="board.url"
-                  :href="board.url"
-                  :aria-label="board.label"
-                  class="board-card"
-                  :data-category="categoryFor(board.id).role"
-                  ><strong>{{ board.label }}</strong
-                  ><span v-if="board.description">{{ board.description }}</span
-                  ><small v-if="board.stats">{{ board.stats }}</small></a
+        <header
+          ref="boardHeader"
+          class="board-header"
+          :data-category="listCategory.role"
+        >
+          <CollapsibleRoot v-model:open="boardAboutOpen" class="board-about">
+            <div class="board-heading board-identity">
+              <span
+                class="board-symbol"
+                :data-category="listCategory.role"
+                aria-hidden="true"
+              >
+                <WorkspaceIcon name="boards" />
+              </span>
+              <div>
+                <span
+                  v-if="listCategory.label"
+                  class="category-label"
+                  :data-category="listCategory.role"
+                  >{{ listCategory.label }}</span
                 >
+                <h1>
+                  <CollapsibleTrigger
+                    class="board-about-trigger"
+                    :title="boardContext.title"
+                    :aria-description="text.aboutBoard"
+                  >
+                    <span>{{ boardContext.title }}</span>
+                    <WorkspaceIcon name="disclosure" />
+                  </CollapsibleTrigger>
+                </h1>
               </div>
-            </section>
-          </CollapsibleContent>
-        </CollapsibleRoot>
-        <div class="board-list-controls">
-          <button
-            ref="filterTrigger"
-            class="filter-trigger"
-            :aria-label="`${text.boardFilters} · ${boardContext.criteria.length}`"
-            :title="`${text.boardFilters} · ${boardContext.criteria.length}`"
-            :aria-expanded="filtersOpen"
-            @click="openFilters"
-          >
-            <WorkspaceIcon name="filter" />
-            <span aria-hidden="true"
-              >{{ text.boardFilters
-              }}<template v-if="boardContext.criteria.length">
-                · {{ boardContext.criteria.length }}</template
-              ></span
+            </div>
+            <BoardWritingActions
+              :workspace="workspace"
+              :portal="portal"
+              :board-id="boardContext.id"
+              :board-page="
+                state.result?.kind === 'board' ? 'current' : 'retained'
+              "
+            />
+            <div
+              class="board-list-controls"
+              role="group"
+              :aria-label="text.boardListControls"
             >
-          </button>
-          <button
-            v-if="pinnedRows.length"
-            class="pin-disclosure"
-            :aria-label="`${text.pinnedThreads} · ${pinnedRows.length}`"
-            :title="`${text.pinnedThreads} · ${pinnedRows.length}`"
-            :aria-expanded="pinsExpanded"
-            :aria-controls="
-              pinnedRows.map((row) => `row-${row.rowId}`).join(' ')
-            "
-            @click="pinsExpanded = !pinsExpanded"
-          >
-            <WorkspaceIcon name="pin" />
-            <span aria-hidden="true"
-              >{{ pinnedRows.length }} {{ text.pinned }}</span
-            >
-          </button>
-          <button
-            class="icon-button"
-            :aria-label="text.checkNewThreads"
-            :title="text.checkNewThreads"
-            :disabled="
-              boardChecks.checking ||
-              boardChecks.retryMinutes > 0 ||
-              !workspace.boardChecks.canCheck()
-            "
-            @click="workspace.boardChecks.check()"
-          >
-            <WorkspaceIcon name="refresh" />
-          </button>
-          <span
-            class="board-page-indicator"
-            role="img"
-            :aria-label="`${text.page} ${boardContext.pages.current}`"
-            :title="`${text.page} ${boardContext.pages.current}`"
-          >
-            <WorkspaceIcon name="page" />
-            <span aria-hidden="true"
-              >{{ text.page }} {{ boardContext.pages.current }}</span
-            >
-          </span>
-        </div>
+              <button
+                ref="filterTrigger"
+                class="filter-trigger"
+                :aria-label="`${text.boardFilters} · ${boardContext.criteria.length}`"
+                :title="`${text.boardFilters} · ${boardContext.criteria.length}`"
+                :aria-expanded="filtersOpen"
+                @click="openFilters"
+              >
+                <WorkspaceIcon name="filter" />
+                <span aria-hidden="true"
+                  >{{ text.boardFilters
+                  }}<template v-if="boardContext.criteria.length">
+                    · {{ boardContext.criteria.length }}</template
+                  ></span
+                >
+              </button>
+              <button
+                v-if="pinnedRows.length"
+                class="pin-disclosure"
+                :aria-label="`${text.pinnedThreads} · ${pinnedRows.length}`"
+                :title="`${text.pinnedThreads} · ${pinnedRows.length}`"
+                :aria-expanded="pinsExpanded"
+                :aria-controls="
+                  pinnedRows.map((row) => `row-${row.rowId}`).join(' ')
+                "
+                @click="pinsExpanded = !pinsExpanded"
+              >
+                <WorkspaceIcon name="pin" />
+                <span aria-hidden="true"
+                  >{{ pinnedRows.length }} {{ text.pinned }}</span
+                >
+              </button>
+              <button
+                class="icon-button"
+                :aria-label="text.checkNewThreads"
+                :title="text.checkNewThreads"
+                :aria-disabled="state.loading || undefined"
+                :disabled="
+                  boardChecks.checking ||
+                  boardChecks.retryMinutes > 0 ||
+                  !workspace.boardChecks.canCheck()
+                "
+                @click="workspace.boardChecks.check()"
+              >
+                <WorkspaceIcon name="refresh" />
+              </button>
+              <span
+                class="board-page-indicator"
+                role="img"
+                :aria-label="`${text.page} ${boardContext.pages.current}`"
+                :title="`${text.page} ${boardContext.pages.current}`"
+              >
+                <WorkspaceIcon name="page" />
+                <span aria-hidden="true"
+                  >{{ text.page }} {{ boardContext.pages.current }}</span
+                >
+              </span>
+              <button
+                v-if="state.result?.kind === 'board' && state.failure"
+                :aria-disabled="state.loading || undefined"
+                @click="!state.loading && workspace.refreshBoard()"
+              >
+                {{ text.retryBoardRefresh }}
+              </button>
+            </div>
+            <CollapsibleContent class="board-about-content">
+              <p v-if="boardContext.statistics" class="board-statistics">
+                {{ boardContext.statistics }}
+              </p>
+              <p v-if="!boardContext.statistics && !boardContext.boards.length">
+                {{ text.boardInformationUnavailable }}
+              </p>
+              <section v-if="boardContext.boards.length">
+                <h2>{{ text.subordinateBoards }}</h2>
+                <div class="board-grid">
+                  <a
+                    v-for="board in boardContext.boards"
+                    :key="board.url"
+                    :href="board.url"
+                    :aria-label="board.label"
+                    class="board-card"
+                    :data-category="categoryFor(board.id).role"
+                    ><strong>{{ board.label }}</strong
+                    ><span v-if="board.description">{{
+                      board.description
+                    }}</span
+                    ><small v-if="board.stats">{{ board.stats }}</small></a
+                  >
+                </div>
+              </section>
+            </CollapsibleContent>
+          </CollapsibleRoot>
+        </header>
         <div
           v-if="
             boardChecks.checking ||
@@ -3556,7 +4117,9 @@ function boardIdFrom(url: string) {
             boardChecks.checking
               ? text.boardChecking
               : boardChecks.failure
-                ? text.boardCheckFailed
+                ? boardChecks.failedRefresh
+                  ? text.boardRefreshFailed
+                  : text.boardCheckFailed
                 : !workspace.boardChecks.canCheck()
                   ? text.boardCheckUnavailable
                   : ""
@@ -3567,11 +4130,21 @@ function boardIdFrom(url: string) {
               :disabled="
                 boardChecks.checking ||
                 boardChecks.retryMinutes > 0 ||
-                !workspace.boardChecks.canCheck()
+                (boardChecks.failedRefresh
+                  ? !workspace.boardChecks.canRefresh()
+                  : !workspace.boardChecks.canCheck())
               "
-              @click="workspace.boardChecks.check()"
+              @click="
+                boardChecks.failedRefresh
+                  ? workspace.refreshBoard()
+                  : workspace.boardChecks.check()
+              "
             >
-              {{ text.retryCheck }}
+              {{
+                boardChecks.failedRefresh
+                  ? text.retryBoardRefresh
+                  : text.retryCheck
+              }}
             </button>
             <button
               v-if="boardChecks.arrivals.length"
@@ -3579,11 +4152,9 @@ function boardIdFrom(url: string) {
             >
               {{
                 insert(
-                  boardContext.pages.current !== "1"
-                    ? text.showNewThreadsFirst
-                    : boardChecks.arrivals.length === 1
-                      ? text.showNewThread
-                      : text.showNewThreads,
+                  boardChecks.arrivals.length === 1
+                    ? text.showNewThread
+                    : text.showNewThreads,
                   String(boardChecks.arrivals.length),
                 )
               }}
@@ -3616,6 +4187,13 @@ function boardIdFrom(url: string) {
             </details>
           </div>
         </div>
+        <LocalReplyLinks
+          :key="boardContext.id"
+          :replies="boardLocalReplies"
+          :language="workspace.preferences.state.value.language"
+          on-board
+          @resume="resumeLocalReply"
+        />
         <div v-if="boardContext.criteria.length" class="board-active-criteria">
           <ul :aria-label="text.criteria">
             <li
@@ -3639,10 +4217,13 @@ function boardIdFrom(url: string) {
           class="thread-row"
           :data-thread-id="row.id"
         >
-          <span
-            v-if="workspace.writing.localReplyThreads.value.includes(row.id)"
+          <button
+            v-if="boardLocalReplyIds.has(row.id)"
             class="local-reply-indicator"
-            >{{ text.localReplyDraft }}</span
+            :aria-label="`${text.localReplyDraft} · ${insert(text.resumeReplyIn, row.label)}`"
+            @click="resumeLocalReply(row.id)"
+          >
+            <WorkspaceIcon name="compose" />{{ text.localReplyDraft }}</button
           ><span v-if="row.pinned">{{ text.pinned }}</span
           ><span v-if="row.moved">{{ text.moved }}</span
           ><span v-if="row.category" class="thread-category">{{
@@ -3705,22 +4286,30 @@ function boardIdFrom(url: string) {
         </nav>
       </section>
       <section
-        v-if="threadWithoutResults"
+        v-if="
+          threadWithoutResults || (primaryThreadsList && !boardResultsAvailable)
+        "
         v-show="resultsVisible"
         id="thread-list-pane"
         class="results-placeholder pane"
+        :aria-label="text.threadResults"
       >
         <h2>{{ text.threadResults }}</h2>
         <p>{{ text.chooseThreadContext }}</p>
         <a v-if="reading?.thread.parent" :href="reading.thread.parent.url">{{
           reading.thread.parent.label
         }}</a>
+        <button v-else-if="primaryThreadsList" @click="selectSection('boards')">
+          {{ text.allBoards }}
+        </button>
       </section>
       <div
         v-show="conversationVisible"
         ref="conversationRegion"
         class="conversation-region"
         :class="{
+          'public-writing-canvas': publicWritingCanvas,
+          'private-conversation-region': state.privateReading,
           'writing-wide': writingWide,
           'reply-editing-expanded':
             writing.visible &&
@@ -3733,13 +4322,7 @@ function boardIdFrom(url: string) {
           v-if="!reading && !state.privateReading && !pendingPrivate"
           class="reader-placeholder pane"
         >
-          <p>
-            {{
-              state.section === "boards"
-                ? text.chooseThreadContext
-                : text.chooseThread
-            }}
-          </p>
+          <p v-if="!personalCanvas">{{ text.chooseThreadContext }}</p>
           <ReplySends
             v-if="
               writing.context &&
@@ -3783,19 +4366,12 @@ function boardIdFrom(url: string) {
           :checked-at="privateHistory.checkedAt"
           :refresh-failure="privateHistory.refreshFailure"
           :arrivals="privateHistory.arrivals.length"
-          :has-writing="!!writing.context"
           :language="workspace.preferences.state.value.language"
           @scroll="approachHistory"
           @automatic="workspace.privateHistory.setAutomatic($event)"
           @refresh="workspace.privateHistory.refresh()"
           @arrivals="workspace.privateHistory.revealArrivals()"
           @load="workspace.privateHistory.load($event)"
-          @write="
-            workspace.writing.preparePrivate(
-              state.privateReading.conversation.url,
-              state.privateReading.account,
-            )
-          "
         />
         <div
           v-if="reading"
@@ -3804,45 +4380,58 @@ function boardIdFrom(url: string) {
           :data-compact="compactTitle"
           :data-keep-breadcrumb="keepBreadcrumb"
         >
-          <div class="reader-heading-row">
-            <section class="thread-heading">
-              <div
-                class="context-kind reader-breadcrumb"
-                :data-category="readerCategory.role"
-                @focusin="retainBreadcrumb"
+          <section class="thread-heading">
+            <div
+              class="context-kind reader-breadcrumb"
+              :data-category="readerCategory.role"
+              @focusin="retainBreadcrumb"
+            >
+              <span :class="{ 'sr-only': reading.thread.parent }"
+                >{{ text.thread }} {{ reading.thread.id }}</span
               >
-                <span :class="{ 'sr-only': reading.thread.parent }"
-                  >{{ text.thread }} {{ reading.thread.id }}</span
-                >
-                <span
-                  v-if="readerCategory.label"
-                  class="category-label"
-                  :data-category="readerCategory.role"
-                  >{{ readerCategory.label }}</span
-                >
-                <a
-                  v-if="reading.thread.parent"
-                  :href="reading.thread.parent.url"
-                  class="board-context-link"
-                  :data-category="readerCategory.role"
-                  >{{ reading.thread.parent.label }}</a
-                >
-              </div>
+              <span
+                v-if="readerCategory.label"
+                class="category-label"
+                :data-category="readerCategory.role"
+                >{{ readerCategory.label }}</span
+              >
+              <a
+                v-if="reading.thread.parent"
+                :href="reading.thread.parent.url"
+                class="board-context-link"
+                :data-category="readerCategory.role"
+                >{{ reading.thread.parent.label }}</a
+              >
+            </div>
+            <div class="reader-heading-row">
               <h1 :title="reading.thread.title">{{ reading.thread.title }}</h1>
-            </section>
-            <ThreadTools
-              :workspace="workspace"
-              :portal="portal"
-              :thread="reading.thread"
-              :position="readingPage"
-              :filters="threadFilters"
-              @refresh="
-                state.result?.kind === 'thread'
-                  ? workspace.refresh()
-                  : workspace.threadHistory.refresh()
-              "
-            />
-          </div>
+              <ThreadTools
+                :workspace="workspace"
+                :portal="portal"
+                :thread="reading.thread"
+                :position="readingPage"
+                :filters="threadFilters"
+                :activity-detail="readerActivityDetail"
+                @refresh="
+                  state.result?.kind === 'thread'
+                    ? workspace.refresh()
+                    : workspace.threadHistory.refresh()
+                "
+              />
+            </div>
+          </section>
+          <p
+            class="reader-activity"
+            :class="{ 'reader-activity-quiet': !readerActivity }"
+            role="status"
+            :aria-label="text.readerActivity"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <span :class="{ 'sr-only': !readerActivity }">{{
+              readerActivity || (announceReaderCheck ? text.readerChecked : "")
+            }}</span>
+          </p>
           <p v-if="missingTarget" role="alert">
             {{ insert(text.missingPost, reading.thread.target ?? "") }}
           </p>
@@ -3867,24 +4456,20 @@ function boardIdFrom(url: string) {
             :style="{ height: titleSpace + 'px' }"
           />
           <div
-            v-if="
-              history.checking ||
-              history.refreshFailure ||
-              history.arrivals.length
-            "
+            v-if="history.refreshFailure || history.arrivals.length"
             class="history-controls public-history-controls"
             :aria-label="text.threadHistory"
           >
             <div class="public-check-row">
-              <p class="public-check-state" role="status">
+              <p
+                v-if="history.refreshFailure"
+                class="public-check-state"
+                role="status"
+              >
                 {{
-                  history.checking
-                    ? text.refreshChecking
-                    : history.refreshFailure
-                      ? history.retryMinutes
-                        ? insert(text.checkCooldown, history.retryMinutes)
-                        : text.checkFailed
-                      : ""
+                  history.retryMinutes
+                    ? insert(text.checkCooldown, history.retryMinutes)
+                    : text.checkFailed
                 }}
               </p>
               <div class="public-check-actions">
@@ -4010,6 +4595,7 @@ function boardIdFrom(url: string) {
                       ? boardIdFrom(reading.thread.parent.url)
                       : null
                   "
+                  @focus-reply="sourceWriter?.focusReply()"
                 />
               </header>
               <ContentView
@@ -4019,7 +4605,6 @@ function boardIdFrom(url: string) {
               />
               <footer
                 v-if="
-                  reading.thread.parent ||
                   (reading.account.kind === 'member' &&
                     post.authorId === reading.account.id) ||
                   threadFilters.some(
@@ -4030,22 +4615,6 @@ function boardIdFrom(url: string) {
                 "
                 class="post-actions"
               >
-                <button
-                  v-if="reading.thread.parent"
-                  @click="
-                    workspace.writing.prepareReply(
-                      boardIdFrom(reading.thread.parent.url),
-                      {
-                        threadId: reading.thread.id,
-                        postId: post.id,
-                        author: post.author,
-                        authorId: post.authorId,
-                      },
-                    )
-                  "
-                >
-                  {{ text.quickQuote }}
-                </button>
                 <button
                   v-if="
                     reading.account.kind === 'member' &&
@@ -4300,44 +4869,44 @@ function boardIdFrom(url: string) {
             (reading.thread.parent || resumeReply) &&
             !writing.visible
           "
-          class="composer-entry"
+          class="composer-entry reply-entry"
         >
           <button
-            v-if="resumeReply"
             ref="replyEntry"
-            @click="workspace.writing.show()"
-          >
-            {{ text.returnWriting }}
-          </button>
-          <WritingDestination
-            v-if="resumeReply && writing.context"
-            :writing="writing.context"
-            :current-actor="workspace.writing.currentActor.value"
-            :language="workspace.preferences.state.value.language"
-            :category="writingCategory"
-            compact
-          />
-          <button
-            v-else-if="reading.thread.parent"
-            ref="replyEntry"
-            @click="
-              workspace.writing.prepareReply(
-                boardIdFrom(reading.thread.parent.url),
-                {
-                  threadId: reading.thread.id,
-                  postId: null,
-                  author: '',
-                  authorId: null,
-                },
-              )
+            class="reply-field"
+            :aria-label="resumeReply ? text.returnWriting : text.replyToThread"
+            :aria-describedby="
+              resumeReply && writing.context?.replyTarget?.postId
+                ? 'parked-reply-target'
+                : undefined
             "
+            :disabled="writing.preparing && !resumeReply"
+            :aria-busy="writing.preparing || undefined"
+            @click="enterReaderReply"
           >
-            {{ text.replyToThread }}
+            <WorkspaceIcon name="compose" />
+            <span>{{
+              resumeReply ? text.returnWriting : text.replyToThread
+            }}</span>
+            <span
+              v-if="resumeReply && writing.context?.replyTarget?.postId"
+              id="parked-reply-target"
+              class="reply-entry-target"
+            >
+              <span class="reply-target-author">{{
+                writing.context.replyTarget.author
+              }}</span>
+              <span class="reply-target-number"
+                >· {{ text.post }}
+                {{ writing.context.replyTarget.postId }}</span
+              >
+            </span>
           </button>
         </div>
-        <div
-          v-if="state.privateReading && !writing.context"
-          class="composer-entry"
+        <section
+          v-if="state.privateReading && !(ownsPrivateDock && writing.visible)"
+          class="composer-entry private-dock-entry"
+          :aria-label="privateDockLabel"
         >
           <span class="composer-caption">{{
             privateWritingText(
@@ -4346,12 +4915,16 @@ function boardIdFrom(url: string) {
             ).replace("{value}", state.privateReading.conversation.peerName)
           }}</span>
           <button
-            @click="
-              workspace.writing.preparePrivate(
-                state.privateReading.conversation.url,
-                state.privateReading.account,
-              )
-            "
+            v-if="ownsPrivateDock"
+            ref="privateDockResume"
+            @click="workspace.writing.show()"
+          >
+            {{ text.returnWriting }}
+          </button>
+          <button
+            v-else
+            :disabled="writing.preparing || writing.publishing"
+            @click="writeToSelectedPeer"
           >
             {{
               privateWritingText(
@@ -4360,18 +4933,23 @@ function boardIdFrom(url: string) {
               )
             }}
           </button>
-        </div>
+        </section>
         <SourceWriting
           v-if="writing.context"
           v-show="writing.visible"
+          ref="sourceWriter"
           :key="writing.context.id"
           :workspace="workspace"
           :portal="portal"
           :expanded="writingExpanded"
+          :public-canvas="narrowPublicWriting"
+          :private-dock="ownsPrivateDock ? privateDockLabel : undefined"
           :elsewhere="writingElsewhere"
           :category="writingCategory"
           @resize="resizeWriting"
           @park="parkReply"
+          @park-canvas="parkPublicWriting"
+          @park-private="parkPrivateWriting"
         />
       </div>
     </main>
@@ -4379,13 +4957,15 @@ function boardIdFrom(url: string) {
     <div
       v-if="
         writing.context &&
-        !writing.visible &&
-        !ownsHiddenReply &&
+        ((browsingCanvas && !conversationVisible) ||
+          (!writing.visible &&
+            !ownsHiddenReply &&
+            !(ownsPrivateDock && conversationVisible))) &&
         !workspace.writing.replyParked.value
       "
       class="bottom-resume"
     >
-      <button @click="workspace.writing.show()">
+      <button ref="returnToWriting" @click="resumeCanvasWriting">
         <WorkspaceIcon name="compose" />
         {{ text.returnWriting }}
       </button>

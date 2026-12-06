@@ -595,7 +595,9 @@ for (const width of [390, 767, 768, 959, 960, 1146])
       await page.keyboard.press("Escape");
       await expect(settings).toBeFocused();
       await expect(
-        settings.locator("xpath=ancestor::footer").getByText("Reader Seven"),
+        settings
+          .locator("xpath=ancestor::footer")
+          .getByText("Reader Seven", { exact: true }),
       ).toBeVisible();
       await expect(
         boardTree(page).getByRole("link", {
@@ -726,9 +728,7 @@ test("J2.rich-page-target: full posts, observed parent, returned page and useful
     `${threadURL}&page=3#pid101`,
     () => richThread,
   );
-  await expect(
-    page.getByText("Page 3 / unknown", { exact: true }),
-  ).toBeVisible();
+  await expect(page.locator(".reader-page-trigger")).toHaveText("Page 3");
   await expect(
     page.getByRole("link", { name: "Music discussion", exact: true }).first(),
   ).toBeVisible();
@@ -1379,9 +1379,7 @@ test("J2.canonical-lastpost: final returned page and ascending floors identify e
   page,
 }) => {
   await open(page, `${threadURL}&page=6#lastpost`, () => lastPage);
-  await expect(
-    page.getByText("Page 6 / unknown", { exact: true }),
-  ).toBeVisible();
+  await expect(page.locator(".reader-page-trigger")).toHaveText("Page 6");
   await expect(
     page.getByRole("article", { name: "Post 105", exact: true }),
   ).toHaveAttribute("data-targeted", "true");
@@ -1422,6 +1420,15 @@ test("J2.nonfinal-lastpost: a nonfinal page follows one canonical redirect inste
     {
       origin,
       redirect: `${threadURL}&page=6#lastpost`,
+      documents: [
+        `${threadURL}&page=3`,
+        `${threadURL}&page=6`,
+        `${origin}/forum.php?mod=redirect&goto=lastpost&tid=42`,
+      ],
+      fetches: [
+        `${threadURL}&page=3&tsdmapp=json`,
+        `${threadURL}&page=6&tsdmapp=json`,
+      ],
       document: (url) =>
         url.searchParams.get("page") === "3"
           ? lastPage.replace("<strong>6</strong>", "<strong>3</strong>")
@@ -1432,9 +1439,7 @@ test("J2.nonfinal-lastpost: a nonfinal page follows one canonical redirect inste
       await expect(
         page.getByRole("article", { name: "Post 105", exact: true }),
       ).toHaveAttribute("data-targeted", "true");
-      await expect(
-        page.getByText("Page 6 / unknown", { exact: true }),
-      ).toBeVisible();
+      await expect(page.locator(".reader-page-trigger")).toHaveText("Page 6");
       expect(redirects).toEqual(["document"]);
       expect(requests).toHaveLength(2);
     },
@@ -1623,11 +1628,23 @@ test("J5.appearance-pinned-locales: generated row labels translate while returne
 test("J2.session-redirect: real 302 remount retains canonical PID and populated origin through Back and reload", async ({
   browser,
 }, info) => {
+  const latest = `${origin}/forum.php?mod=redirect&goto=lastpost&tid=42`;
   await withRedirectFixture(
     browser,
     {
       origin,
       redirect: `${threadURL}&page=6#lastpost`,
+      documents: [
+        secondURL,
+        latest,
+        `${threadURL}&page=6`,
+        `${origin}/forum.php`,
+      ],
+      fetches: [
+        `${secondURL}&tsdmapp=json`,
+        `${latest}&tsdmapp=json`,
+        `${threadURL}&page=6&tsdmapp=json`,
+      ],
       document: (url) =>
         url.searchParams.get("mod") === "viewthread" ? lastPage : board(2),
     },
@@ -1894,9 +1911,8 @@ for (const appearance of [
       .getByRole("link", { name: "Music discussion", exact: true })
       .click();
     await page
-      .getByRole("button", {
-        name: /^(About this board|关于此版块|關於此版塊)/,
-      })
+      .locator("#thread-list-pane")
+      .getByRole("button", { name: "Music discussion", exact: true })
       .click();
     const subordinate = page.locator(".results-pane section").filter({
       has: page.getByRole("heading", {
@@ -1925,9 +1941,8 @@ for (const appearance of [
     await page.keyboard.press("Enter");
     await applyBoardFilters(page);
     await page
-      .getByRole("button", {
-        name: /^(About this board|关于此版块|關於此版塊)/,
-      })
+      .locator("#thread-list-pane")
+      .getByRole("button", { name: "Music discussion", exact: true })
       .click();
     await expect(
       page.getByRole("link", {
@@ -1975,26 +1990,28 @@ for (const appearance of [
       contentType: "application/json",
     });
     await page.locator(".results-pane").evaluate((pane) => {
+      const header = pane.querySelector(".board-header")!;
       const row = [
         ...pane.querySelectorAll<HTMLElement>("[data-thread-id]"),
       ].find((row) => row.getClientRects().length)!;
       pane.scrollTop +=
-        row.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+        row.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
     });
     const visibleAnchor = () =>
       page.locator(".results-pane").evaluate((pane) => {
+        const top = pane
+          .querySelector(".board-header")!
+          .getBoundingClientRect().bottom;
         const row = [
           ...pane.querySelectorAll<HTMLElement>("[data-thread-id]"),
         ].find(
           (row) =>
             row.getClientRects().length &&
-            row.getBoundingClientRect().bottom >
-              pane.getBoundingClientRect().top + 1,
+            row.getBoundingClientRect().bottom > top + 1,
         )!;
         return {
           id: row.dataset.threadId,
-          offset:
-            row.getBoundingClientRect().top - pane.getBoundingClientRect().top,
+          offset: row.getBoundingClientRect().top - top,
         };
       });
     // Let the browser deliver the user-visible scroll before resizing.

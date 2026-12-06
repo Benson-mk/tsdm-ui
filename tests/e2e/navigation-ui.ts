@@ -61,8 +61,6 @@ export async function closeSettingsToWorkspace(
   }
 }
 
-// #85 places public-thread secondary actions behind More; board actions retain
-// their own current-result surface. This helper performs only real UI steps.
 export async function openThreadMore(page: Page) {
   const menu = page.getByRole("menu", {
     name: /^(More thread options|Thread options)$/,
@@ -86,6 +84,29 @@ export async function openThreadMore(page: Page) {
   await expect(menu).toBeVisible();
   return menu;
 }
+
+export async function preparePostReply(
+  page: Page,
+  postId?: string,
+  via: "pointer" | "keyboard" = "pointer",
+) {
+  const id = postId ?? "[0-9]+";
+  const label = new RegExp(`^(Post ${id} actions|帖子 ${id} 操作)$`);
+  const trigger = page.getByRole("button", { name: label }).first();
+  const reply = page
+    .getByRole("menu", { name: label })
+    .getByRole("menuitem", { name: /^(Reply|回复|回覆)$/ });
+  if (via === "keyboard") {
+    await trigger.focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(reply).toBeFocused();
+    await page.keyboard.press("Enter");
+  } else {
+    await trigger.click();
+    await reply.click();
+  }
+}
+
 export async function clickThreadTool(
   page: Page,
   name: "Back" | "Refresh thread" | "Save thread",
@@ -98,6 +119,20 @@ export async function clickThreadTool(
         requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
       ),
   );
+  if (name === "Refresh thread") {
+    if (await page.locator(".pane-drawer").isVisible()) {
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".pane-drawer")).toBeHidden();
+    }
+    if (
+      !(await old.isVisible()) &&
+      (await page.locator(".reader-tool-group").count())
+    )
+      await page
+        .getByRole("button", { name: "Threads pane", exact: true })
+        .click();
+    return old.click();
+  }
   if (
     !(await page.locator(".reader-tool-group").count()) &&
     (await old.isVisible())
@@ -150,7 +185,10 @@ export async function clickBoardTool(
   await trigger.click();
   await page
     .getByRole("menu", { name: "Board actions", exact: true })
-    .getByRole("menuitem", { name, exact: true })
+    .getByRole("menuitem", {
+      name: name === "Refresh" ? "Refresh this board page" : name,
+      exact: true,
+    })
     .click();
 }
 

@@ -12,11 +12,19 @@ const props = defineProps<{
   language: Preferences["language"];
   review?: boolean;
   compact?: boolean;
+  boardInHeading?: boolean;
   plainTarget?: boolean;
   category?: CategoryRole;
 }>();
 const text = computed(() => strings(props.language));
 const actor = computed(() => props.currentActor ?? props.writing.account);
+const threadId = computed(() =>
+  props.writing.action === "private-message"
+    ? undefined
+    : ((props.boardInHeading ? props.writing.draft?.threadId : undefined) ??
+      props.writing.replyTarget?.threadId ??
+      props.writing.editTarget?.threadId),
+);
 const addressedURL = computed(() =>
   props.writing.action !== "private-message" && !props.plainTarget
     ? addressedPostURL(props.writing)
@@ -73,24 +81,19 @@ const action = computed(() =>
     </p>
     <template v-else>
       <p>
-        <span
-          v-if="category"
-          class="category-label"
-          :data-category="category"
-          >{{ writing.board.label }}</span
-        >
-        <template v-else>{{ writing.board.label }}</template> ·
-        {{ insert(text.writingBoard, writing.board.id)
-        }}<template v-if="writing.replyTarget || writing.editTarget">
+        <template v-if="!boardInHeading">
+          <span
+            v-if="category"
+            class="category-label"
+            :data-category="category"
+            >{{ writing.board.label }}</span
+          >
+          <template v-else>{{ writing.board.label }}</template>
           ·
-          {{
-            insert(
-              text.writingThread,
-              writing.replyTarget?.threadId ??
-                writing.editTarget?.threadId ??
-                "",
-            )
-          }}</template
+        </template>
+        {{ insert(text.writingBoard, writing.board.id)
+        }}<template v-if="threadId">
+          · {{ insert(text.writingThread, threadId) }}</template
         >
       </p>
       <p v-if="writing.replyTarget?.postId">

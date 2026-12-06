@@ -1,3 +1,10 @@
+import {
+  flatPersonalRow,
+  focusedPhoneAction,
+  openPersonalDestinationByKeyboard,
+  personalPhone,
+  personalScreen,
+} from "./personal-destination-evidence";
 import { clickThreadTool } from "./navigation-ui";
 import {
   openSettings,
@@ -89,6 +96,7 @@ test("J3.search-overview: current controls are distinct from deliberate search a
     "maxlength",
     "40",
   );
+  await openSearchCriteria(page);
   await expect(page.getByLabel("Boards", { exact: true })).toHaveAttribute(
     "multiple",
     "",
@@ -143,6 +151,12 @@ test("J3.search-overview: current controls are distinct from deliberate search a
 });
 
 const resultURL = `${origin}/search.php?mod=forum&searchid=581&orderby=views&ascdesc=desc&searchsubmit=yes&kw=autumn`;
+const searchFormRead = `${origin}/search.php?mod=forum&tsdmapp=json`;
+const advancedSearchRead = `${origin}/search.php?mod=forum&adv=yes&tsdmapp=json`;
+const nativeSearchSubmission = {
+  url: searchFormRead,
+  body: "formhash=private-token&searchsubmit=yes&seltableid=0&srchtxt=autumn&srchuname=&srchfrom=0&orderby=lastpost&ascdesc=desc&srchfid%5B%5D=all",
+};
 function results(page = 1) {
   return `${account}<div class="sttl"><h2><em>找到 “autumn” 相关内容 21 个</em></h2><a href="search.php?mod=forum&adv=yes&searchid=581">Advanced search</a></div><div id="threadlist" class="slst mtw"><ul><li class="pbw"><h3 class="xs3"><a href="forum.php?mod=viewthread&tid=42&highlight=autumn">Autumn ${page} listening</a></h3><p class="xg1">5 replies · 80 views</p><p>Complete result excerpt.</p><p><span>2026-10-18</span><span><a href="home.php?mod=space&uid=9">Composer Nine</a></span><span><a href="forum.php?mod=forumdisplay&fid=5">Music discussion</a></span></p></li></ul></div><div class="pg"><strong>${page}</strong><a href="${resultURL}&page=${page === 1 ? 2 : 1}">${page === 1 ? 2 : 1}</a></div>`;
 }
@@ -159,6 +173,7 @@ test("J3.search-submit: explicit POST binds effective criteria while later edits
   await openSearch(page);
   await page.getByLabel("Keywords", { exact: true }).fill("autumn");
   await page.getByLabel("Author", { exact: true }).fill("Composer Nine");
+  await openSearchCriteria(page);
   await page.getByLabel("Boards", { exact: true }).selectOption("5");
   await page.getByLabel("Order", { exact: true }).selectOption("views");
   await page
@@ -547,6 +562,7 @@ test("J3.search-current-form: changed restrictions and unknown identity prevent 
   );
   await openSearch(page);
   await page.getByLabel("Keywords", { exact: true }).fill("autumn");
+  await openSearchCriteria(page);
   await page.getByLabel("Order", { exact: true }).selectOption("views");
   restricted = true;
   await page
@@ -584,12 +600,27 @@ test("J3.search-redirect: real search POST redirect and exact-post document remo
 }, info) => {
   const searchRequests: { url: string; method: string; body: string }[] = [];
   const exact = `${origin}/forum.php?mod=viewthread&tid=42&page=2#pid202`;
+  const redirect = `${origin}/forum.php?mod=redirect&goto=findpost&ptid=42&pid=202`;
   await withRedirectFixture(
     browser,
     {
       origin,
       redirect: exact,
-      search: { resultURL, requests: searchRequests },
+      documents: [`${origin}/forum.php`, redirect, exact],
+      fetches: [
+        `${origin}/forum.php?tsdmapp=json`,
+        advancedSearchRead,
+        searchFormRead,
+        `${origin}/forum.php?mod=viewthread&tid=42&highlight=autumn&tsdmapp=json`,
+        `${redirect}&tsdmapp=json`,
+        `${exact.split("#")[0]}&tsdmapp=json`,
+        `${resultURL}&page=2&tsdmapp=json`,
+      ],
+      search: {
+        resultURL,
+        submission: nativeSearchSubmission,
+        requests: searchRequests,
+      },
       document: (url) =>
         url.pathname === "/search.php"
           ? url.searchParams.has("searchid")
@@ -1185,6 +1216,7 @@ test("J3.search-new-control: a newly offered default requires form review before
   );
   await openSearch(page);
   await page.getByLabel("Keywords", { exact: true }).fill("autumn");
+  await openSearchCriteria(page);
   await expect(
     page.getByRole("group", { name: "Time relation", exact: true }),
   ).toHaveCount(0);
@@ -1244,7 +1276,18 @@ test("J11.search-native-bootstrap: JSON form UID and real POST redirect to nativ
     {
       origin,
       redirect: `${origin}/forum.php?mod=viewthread&tid=42`,
-      search: { resultURL, requests: searchRequests, formUID: 7 },
+      documents: [`${origin}/forum.php`],
+      fetches: [
+        `${origin}/forum.php?tsdmapp=json`,
+        advancedSearchRead,
+        searchFormRead,
+      ],
+      search: {
+        resultURL,
+        submission: nativeSearchSubmission,
+        requests: searchRequests,
+        formUID: 7,
+      },
       document: (url) =>
         url.pathname !== "/search.php"
           ? directory
@@ -1444,6 +1487,12 @@ for (const width of [1280, 960, 375]) {
     });
   });
 }
+async function openSearchCriteria(page: Page) {
+  await page
+    .getByText(/^(More search criteria|更多搜索条件|更多搜尋條件)/)
+    .click();
+}
+
 async function openSearch(page: Page) {
   await revealNavigation(page);
   if ((page.viewportSize()?.width ?? 1280) < 640)
@@ -1620,6 +1669,7 @@ for (const [
     await expect(search.getByLabel("作者", { exact: true })).toHaveValue(
       "Composer Nine",
     );
+    await openSearchCriteria(page);
     await expect(search.getByLabel(order, { exact: true })).toHaveValue(
       "lastpost",
     );
@@ -1986,6 +2036,7 @@ test("J3.search-integrated-legacy-label: missing provenance preserves stored fie
   await expect(page.getByLabel("Keywords", { exact: true })).toHaveValue(
     "autumn",
   );
+  await openSearchCriteria(page);
   await expect(page.getByLabel("Order", { exact: true })).toHaveValue(
     "lastpost",
   );
@@ -2015,6 +2066,7 @@ test("J3.search-integrated-restriction: a newly disallowed option names the gene
   );
   await openSearch(page);
   await page.getByLabel("Keywords", { exact: true }).fill("autumn");
+  await openSearchCriteria(page);
   await page.getByLabel("Order", { exact: true }).selectOption("views");
   await openSettings(page);
   await page.locator("#interface-language").selectOption("zh-TW");
@@ -2577,5 +2629,233 @@ test("IM65.search-pane-collapse: retained result list follows both global pane t
   await info.attach("search-panes.png", {
     body: await page.screenshot(),
     contentType: "image/png",
+  });
+});
+
+test("#139 phone Search: primary form, changed secondary criteria and one keyboard submission", async ({
+  page,
+  browser,
+}, info) => {
+  info.annotations.push({
+    type: "browser-version",
+    description: browser.version(),
+  });
+  await page.setViewportSize(personalPhone);
+  const requests = await open(page, `${origin}/forum.php`, (url, method) =>
+    url.pathname === "/search.php"
+      ? method === "POST"
+        ? results()
+        : form
+      : directory,
+  );
+  await openPersonalDestinationByKeyboard(page, "Search");
+  const pane = page.getByRole("region", {
+    name: "Search overview",
+    exact: true,
+  });
+  const keywords = pane.getByRole("textbox", { name: "Keywords", exact: true });
+  const author = pane.getByRole("textbox", { name: "Author", exact: true });
+  const submit = pane.getByRole("button", { name: "Search", exact: true });
+  await expect(keywords).toBeInViewport({ ratio: 1 });
+  await expect(author).toBeInViewport({ ratio: 1 });
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  const warning = pane.getByText(
+    "Search may use forum credits and is subject to frequency limits.",
+    { exact: true },
+  );
+  await expect(warning).toBeInViewport({ ratio: 1 });
+  await expect(submit).toHaveAccessibleDescription(await warning.innerText());
+  const criteria = pane.getByText(/^More search criteria/);
+  await expect(criteria).toHaveText("More search criteria");
+  const order = pane.getByRole("combobox", { name: "Order", exact: true });
+  await expect(order).toHaveCount(0);
+  await keywords.fill("autumn");
+  await author.fill("Composer Nine");
+  await page.keyboard.press("Tab");
+  const initialFocus = await focusedPhoneAction(criteria);
+  await personalScreen(page, info, "139-search-primary-keyboard");
+  await page.keyboard.press("Enter");
+  await expect(order).toHaveValue("lastpost");
+  await order.selectOption("views");
+  const timeRange = pane.getByRole("combobox", {
+    name: "Time range",
+    exact: true,
+  });
+  await expect(timeRange).toHaveValue("0");
+  await timeRange.selectOption("604800");
+  await expect(criteria).toContainText("2 changed");
+  await timeRange.selectOption("0");
+  await expect(criteria).toContainText("1 changed");
+  await criteria.press("Enter");
+  await expect(order).toHaveCount(0);
+  await expect(criteria).toContainText("1 changed");
+  expect(
+    requests.filter(({ url }) => new URL(url).pathname === "/search.php"),
+  ).toEqual([{ method: "GET", url: advancedSearchRead, body: null }]);
+  await page.keyboard.press("Tab");
+  const submitFocus = await focusedPhoneAction(submit);
+  await personalScreen(page, info, "139-search-collapsed-changed-keyboard");
+  await page.keyboard.press("Enter");
+  const result = pane.getByRole("link", {
+    name: "Autumn 1 listening",
+    exact: true,
+  });
+  await expect(result).toBeVisible();
+  await flatPersonalRow(result.locator(".."));
+  const searchRequests = requests.filter(
+    ({ url }) => new URL(url).pathname === "/search.php",
+  );
+  expect(searchRequests).toEqual([
+    { method: "GET", url: advancedSearchRead, body: null },
+    { method: "GET", url: advancedSearchRead, body: null },
+    {
+      ...nativeSearchSubmission,
+      method: "POST",
+      body: "formhash=private-token&searchsubmit=yes&seltableid=0&srchtxt=autumn&srchuname=Composer+Nine&srchfrom=0&orderby=views&ascdesc=desc&srchfid%5B%5D=all",
+    },
+  ]);
+  await personalScreen(page, info, "139-search-submitted-results");
+  await info.attach("139-search-focus-and-requests.json", {
+    body: JSON.stringify({
+      viewport: personalPhone,
+      initialFocus,
+      submitFocus,
+      searchRequests,
+    }),
+    contentType: "application/json",
+  });
+});
+
+for (const primary of ["absent", "read-only or disabled"] as const) {
+  test(`#139 phone Search fallback: show all supplied fields when both primary inputs are ${primary}`, async ({
+    page,
+    browser,
+  }, info) => {
+    info.annotations.push({
+      type: "browser-version",
+      description: browser.version(),
+    });
+    await page.setViewportSize(personalPhone);
+    const fallback =
+      primary === "absent"
+        ? form
+            .replace(/<tr><th><label for="keywords"[\s\S]*?<\/tr>/, "")
+            .replace(/<tr><th><label for="author"[\s\S]*?<\/tr>/, "")
+        : form
+            .replace('id="keywords"', 'id="keywords" readonly')
+            .replace('id="author"', 'id="author" disabled');
+    const requests = await open(page, `${origin}/forum.php`, (url) =>
+      url.pathname === "/search.php" ? fallback : directory,
+    );
+    await openPersonalDestinationByKeyboard(page, "Search");
+    const pane = page.getByRole("region", {
+      name: "Search overview",
+      exact: true,
+    });
+    await expect(pane.getByText(/^More search criteria/)).toHaveCount(0);
+    await expect(pane.getByLabel("Time range", { exact: true })).toHaveValue(
+      "0",
+    );
+    await expect(pane.getByLabel("Boards", { exact: true })).toHaveValues([
+      "all",
+    ]);
+    await expect(
+      pane.getByRole("radio", { name: "Descending", exact: true }),
+    ).toBeChecked();
+    const order = pane.getByLabel("Order", { exact: true });
+    await expect(order).toHaveValue("lastpost");
+    await order.focus();
+    const focus = await focusedPhoneAction(order);
+    await order.selectOption("dateline");
+    await expect(order).toHaveValue("dateline");
+    expect(
+      requests.filter(({ url }) => new URL(url).pathname === "/search.php"),
+    ).toEqual([{ method: "GET", url: advancedSearchRead, body: null }]);
+    await personalScreen(page, info, "139-search-fallback-keyboard");
+    await info.attach("139-search-fallback-focus-and-requests.json", {
+      body: JSON.stringify({
+        viewport: personalPhone,
+        primary,
+        focus,
+        requests,
+      }),
+      contentType: "application/json",
+    });
+  });
+}
+
+const compactNativeSearch = `<form method="post" action="search.php?mod=forum"><input type="hidden" name="formhash" value="compact-token"><input name="srchtxt" type="text"><input type="hidden" name="searchsubmit" value="yes"><button type="submit">Search</button></form>`;
+const advancedNativeSearch = form
+  .replace(
+    '<select name="orderby2" disabled><option value="price">Goods only</option></select>',
+    "",
+  )
+  .replace(
+    "</table>",
+    `<tr><th>Search scope</th><td><label><input type="radio" name="srchfilter" value="all" checked>All</label><label><input type="checkbox" name="special[]" value="1">Polls</label><label><input type="radio" name="before" value="0" checked>Since</label></td></tr></table>`,
+  );
+
+test("#139 phone Search: select the advanced native form alongside the compact POST form", async ({
+  page,
+  browser,
+}, info) => {
+  info.annotations.push({
+    type: "browser-version",
+    description: browser.version(),
+  });
+  await page.setViewportSize(personalPhone);
+  let response = compactNativeSearch + advancedNativeSearch;
+  const requests = await open(page, `${origin}/forum.php`, (url, method) =>
+    url.pathname !== "/search.php"
+      ? directory
+      : method === "POST"
+        ? results()
+        : response,
+  );
+  await openPersonalDestinationByKeyboard(page, "Search");
+  const keywords = page.getByRole("textbox", { name: "Keywords", exact: true });
+  const author = page.getByRole("textbox", { name: "Author", exact: true });
+  const submit = page
+    .getByRole("region", { name: "Search overview", exact: true })
+    .getByRole("button", { name: "Search", exact: true });
+  const unavailable = page.getByText(
+    "The current advanced search form is unavailable.",
+    { exact: false },
+  );
+  await expect(author).toBeVisible();
+  await keywords.fill("autumn");
+  await author.fill("Composer Nine");
+  for (const bad of [
+    advancedNativeSearch + advancedNativeSearch,
+    compactNativeSearch +
+      advancedNativeSearch.replace(
+        "</form>",
+        '<input type="hidden" name="ss_opaque" value="script-only"></form>',
+      ),
+  ]) {
+    response = bad;
+    await submit.press("Enter");
+    await expect(unavailable).toBeVisible();
+    await expect(submit).toBeEnabled();
+    await expect(author).toHaveValue("Composer Nine");
+    expect(requests.filter(({ method }) => method === "POST")).toHaveLength(0);
+  }
+  response = advancedNativeSearch + compactNativeSearch;
+  await submit.press("Enter");
+  await expect(
+    page.getByRole("link", { name: "Autumn 1 listening", exact: true }),
+  ).toBeVisible();
+  const post = requests.filter(({ method }) => method === "POST");
+  expect(post).toEqual([
+    {
+      method: "POST",
+      url: nativeSearchSubmission.url,
+      body: "formhash=private-token&searchsubmit=yes&seltableid=0&srchtxt=autumn&srchuname=Composer+Nine&srchfrom=0&orderby=lastpost&ascdesc=desc&srchfid%5B%5D=all&srchfilter=all&before=0",
+    },
+  ]);
+  await personalScreen(page, info, "139-native-two-form-search");
+  await info.attach("139-native-two-form-exchanges.json", {
+    body: JSON.stringify({ viewport: personalPhone, requests }),
+    contentType: "application/json",
   });
 });

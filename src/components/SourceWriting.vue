@@ -30,12 +30,25 @@ import type { CategoryRole } from "../layouts/board-groups";
 const props = defineProps<{
   workspace: Workspace;
   expanded: boolean;
+  publicCanvas?: boolean;
+  privateDock?: string | undefined;
   elsewhere?: boolean;
   category?: CategoryRole;
   portal: HTMLElement;
 }>();
-const emit = defineEmits<{ resize: [expanded: boolean]; park: [] }>();
+const emit = defineEmits<{
+  resize: [expanded: boolean];
+  park: [];
+  parkCanvas: [];
+  parkPrivate: [];
+}>();
+const fullEditor = computed(() => props.expanded || props.publicCanvas);
 const editor = ref<InstanceType<typeof PostEditor> | null>(null);
+const privateContent = ref<InstanceType<typeof PrivateWritingContent> | null>(
+  null,
+);
+const writer = ref<HTMLElement | null>(null);
+const reviewActions = ref<HTMLElement | null>(null);
 const resolutionFeedback = ref<HTMLElement | null>(null);
 watch(
   () => props.workspace.replyResolution.value,
@@ -66,6 +79,25 @@ const attachmentPicker = ref<HTMLInputElement | null>(null);
 const ordinaryReply = computed(() =>
   ["reply", "quick-quote"].includes(ownerState.value.context?.action ?? ""),
 );
+const hasLocalReply = computed(() =>
+  props.workspace.writing.localReplyThreads.value.includes(
+    state.value.context?.replyTarget?.threadId ?? "",
+  ),
+);
+watch(
+  () => ownerState.value.visible,
+  (visible) => {
+    if (visible || !ordinaryReply.value) return;
+    toolsOpen.value = false;
+    optionsOpen.value = false;
+    previewOpen.value = false;
+  },
+);
+defineExpose({
+  focusReply: () => {
+    if (ordinaryReply.value) editor.value?.focus(true);
+  },
+});
 const replyText = (value: string) =>
   editorText(value, props.workspace.preferences.state.value.language);
 function toggleTools() {
@@ -162,7 +194,9 @@ const categoryIssue = computed(() =>
 );
 const optionIssue = (name: string) =>
   state.value.validationIssues.find(
-    (issue) => issue.field === "option" && issue.name === name,
+    (issue) =>
+      (issue.field === "option" || issue.field === "category") &&
+      issue.name === name,
   );
 const optionErrorId = (name: string) =>
   `writing-option-${encodeURIComponent(name)}-error`;
@@ -182,32 +216,63 @@ watch(
     const id = state.value.context?.id;
     await nextTick();
     if (state.value.composing || state.value.context?.id !== id) return;
-    if (state.value.validationIssues[0]?.field === "title")
-      titleInput.value?.focus();
-    else if (state.value.validationIssues[0]?.field === "source")
-      editor.value?.focus(false, true);
-    else if (state.value.validationIssues[0]?.field === "category")
+    const issue = state.value.validationIssues[0];
+    if (issue?.field === "title") titleInput.value?.focus();
+    else if (issue?.field === "source") editor.value?.focus(false, true);
+    else if (issue?.field === "category" && !ordinaryReply.value)
       categoryInput.value?.focus();
-    else if (state.value.validationIssues[0]?.field === "option") {
+    else if (issue?.field === "option" || issue?.field === "category") {
       if (ordinaryReply.value) {
         toolsOpen.value = true;
         optionsOpen.value = true;
         await nextTick();
         await nextTick();
       }
-      const name = state.value.validationIssues[0].name;
+      if (
+        !state.value.visible ||
+        state.value.composing ||
+        state.value.context?.id !== id
+      )
+        return;
       Array.from(
         optionFields.value?.querySelectorAll<HTMLElement>(
           "[data-writing-option]",
         ) ?? [],
       )
-        .find((input) => input.dataset.writingOption === name)
+        .find((input) => input.dataset.writingOption === issue.name)
         ?.focus();
     }
   },
 );
 const text = computed(() =>
   strings(props.workspace.preferences.state.value.language),
+);
+const privateReviewLabel = computed(() =>
+  privateWritingText(
+    "Review private message",
+    props.workspace.preferences.state.value.language,
+  ),
+);
+const writingHeading = computed(() => {
+  const context = state.value.context;
+  if (!context) return "";
+  if (props.publicCanvas && context.draft)
+    return insert(text.value.draftIn, context.board.label);
+  if (context.action === "edit-post")
+    return insert(text.value.editPost, context.editTarget?.postId ?? "");
+  if (context.replyTarget)
+    return insert(text.value.replyIn, context.replyTarget.threadId);
+  return insert(
+    context.draft ? text.value.draftIn : text.value.newThreadIn,
+    context.board.label,
+  );
+});
+const publicationReviewLabel = computed(() =>
+  state.value.context?.draft
+    ? text.value.reviewSavedDraft
+    : state.value.context?.action === "edit-post"
+      ? text.value.reviewEdit
+      : text.value.reviewPublication,
 );
 const replyConflict = computed(() =>
   props.workspace.state.value.replyRecovery?.conflicts.find(
@@ -309,14 +374,17 @@ function uploadLabel(
   return `${attachment(status)} · ${upload.name}`;
 }
 const removeUpload = ref<string | null>(null);
-const currentOptions = computed(
-  () =>
-    state.value.context?.options.filter(
-      (option) =>
-        !state.value.context?.draft ||
-        !["addfeed", "adddynamic", "adddynamic_doing"].includes(option.name),
-    ) ?? [],
-);
+const currentOptions = computed(() => {
+  const context = state.value.context;
+  if (!context) return [];
+  if (ordinaryReply.value && context.category)
+    return [context.category, ...context.options];
+  return context.options.filter(
+    (option) =>
+      !context.draft ||
+      !["addfeed", "adddynamic", "adddynamic_doing"].includes(option.name),
+  );
+});
 
 const resendDraftAttempt = computed(() =>
   state.value.context?.draftAttempts?.find(
@@ -365,6 +433,7 @@ function packetText(value: string) {
   return description(value, props.workspace.preferences.state.value.language);
 }
 function optionCaption(option: WritingOption) {
+  if (option.name === "typeid") return text.value.writingCategory;
   return state.value.context?.redPacket && option.name.startsWith("hb_")
     ? packetText(option.label)
     : option.label;
@@ -372,6 +441,17 @@ function optionCaption(option: WritingOption) {
 function requestSend(event: MouseEvent) {
   if (event.detail > 1) return;
   void props.workspace.writing.sendReply();
+}
+function reviewFocusGuard() {
+  const root = writer.value?.getRootNode();
+  if (!(root instanceof ShadowRoot)) return () => false;
+  const activation = root.activeElement;
+  const document = root.ownerDocument;
+  return () =>
+    document.hasFocus() &&
+    (root.activeElement
+      ? root.activeElement === activation
+      : document.activeElement === document.body);
 }
 function requestReview(refresh = false) {
   if (
@@ -381,8 +461,31 @@ function requestReview(refresh = false) {
     (state.value.publication && !refresh)
   )
     return;
+  if (ownerState.value.context?.action === "private-message") {
+    const canFocus = reviewFocusGuard();
+    void props.workspace.writing.reviewPublication().then(async () => {
+      await nextTick();
+      if (!ownerState.value.visible || !ownerState.value.privateReview) return;
+      if (!canFocus()) return;
+      privateContent.value?.focusReview();
+    });
+    return;
+  }
   if (refresh) props.workspace.writing.cancelPublicationReview();
-  void props.workspace.writing.reviewPublication();
+  if (!props.publicCanvas) {
+    void props.workspace.writing.reviewPublication();
+    return;
+  }
+  const canFocus = reviewFocusGuard();
+  void props.workspace.writing.reviewPublication().then(async () => {
+    await nextTick();
+    if (!props.publicCanvas || !state.value.visible || !state.value.publication)
+      return;
+    if (!canFocus()) return;
+    reviewActions.value
+      ?.querySelector<HTMLElement>(".prepared-review")
+      ?.focus();
+  });
 }
 function reviewShortcut(event: KeyboardEvent) {
   if (ordinaryReply.value) return;
@@ -430,23 +533,50 @@ function updateOption(option: WritingOption, event: Event) {
 <template>
   <section
     v-if="ownerState.context"
+    ref="writer"
     class="source-writing"
     :class="{
-      'writing-expanded': expanded,
+      'writing-expanded': fullEditor,
+      'writing-canvas': publicCanvas,
+      'private-dock': privateDock,
       'reply-composer': ordinaryReply,
       'reply-tools-open': toolsOpen,
     }"
-    :aria-label="text.writingContext"
+    :aria-label="privateDock ?? text.writingContext"
     @keydown.capture="reviewShortcut"
     @keydown="closeTools"
     @compositionstart="workspace.writing.startComposition()"
     @compositionend="workspace.writing.endComposition()"
   >
-    <p v-if="state.compositionDeferred" role="status">
+    <header v-if="publicCanvas && state.context" class="writing-canvas-heading">
+      <div>
+        <h1>{{ writingHeading }}</h1>
+        <WritingDestination
+          :writing="state.context"
+          :language="workspace.preferences.state.value.language"
+          :category="category ?? 'neutral'"
+          :board-in-heading="
+            !!state.context.draft || state.context.action === 'new-thread'
+          "
+          compact
+        />
+      </div>
+      <button @click="emit('parkCanvas')">{{ text.parkWriting }}</button>
+    </header>
+    <p v-if="state.compositionDeferred && !publicCanvas" role="status">
       {{ text.finishComposition }}
     </p>
-    <div v-if="!ordinaryReply" class="writing-presentation-actions">
-      <strong class="composer-caption"
+    <div
+      v-if="!ordinaryReply && !publicCanvas"
+      class="writing-presentation-actions"
+    >
+      <WritingDestination
+        v-if="privateDock"
+        :writing="ownerState.context"
+        :language="workspace.preferences.state.value.language"
+        compact
+      />
+      <strong v-else class="composer-caption"
         >{{
           ownerState.context.action === "private-message"
             ? privateWritingText(
@@ -474,13 +604,17 @@ function updateOption(option: WritingOption, event: Event) {
         class="icon-button"
         :aria-label="text.returnReading"
         :title="text.returnReading"
-        @click="workspace.writing.hide()"
+        @click="
+          ownerState.context.action === 'private-message'
+            ? emit('parkPrivate')
+            : workspace.writing.hide()
+        "
       >
         <WorkspaceIcon name="minimize" />
       </button>
     </div>
     <WritingDestination
-      v-if="state.context"
+      v-if="state.context && !publicCanvas"
       :class="{ 'sr-only': ordinaryReply && !elsewhere }"
       :writing="state.context"
       :current-actor="workspace.writing.currentActor.value"
@@ -497,17 +631,29 @@ function updateOption(option: WritingOption, event: Event) {
       :aria-label="text.replyTarget"
     >
       <div>
-        <strong
-          ><a v-if="replyPostURL" :href="replyPostURL">{{
-            insert(text.addressedTo, state.context.replyTarget.author).replace(
-              "{post}",
-              state.context.replyTarget.postId,
-            )
-          }}</a
-          ><template v-else>{{
-            state.context.replyTarget.author
-          }}</template></strong
-        >
+        <strong>
+          <a
+            v-if="replyPostURL"
+            :href="replyPostURL"
+            :aria-label="
+              insert(
+                text.addressedTo.replace(
+                  '{post}',
+                  state.context.replyTarget.postId,
+                ),
+                state.context.replyTarget.author,
+              )
+            "
+          >
+            <span class="reply-target-author">{{
+              state.context.replyTarget.author
+            }}</span>
+            <span class="reply-target-number"
+              >· {{ text.post }} {{ state.context.replyTarget.postId }}</span
+            >
+          </a>
+          <template v-else>{{ state.context.replyTarget.author }}</template>
+        </strong>
         <p>{{ replyExcerpt || text.replyExcerptUnavailable }}</p>
       </div>
       <button
@@ -529,28 +675,27 @@ function updateOption(option: WritingOption, event: Event) {
         ×
       </button>
     </div>
-    <p v-if="elsewhere" class="writing-mismatch" role="status">
+    <p v-if="elsewhere && !publicCanvas" class="writing-mismatch" role="status">
       {{ text.writingElsewhere }}
     </p>
     <div
       v-if="ownerState.context?.action === 'private-message'"
       class="writing-content"
     >
-      <PrivateWritingContent :workspace="workspace" :expanded="expanded" />
+      <PrivateWritingContent
+        ref="privateContent"
+        :workspace="workspace"
+        :expanded="expanded"
+        :docked="!!privateDock"
+      />
     </div>
     <div v-if="state.context" class="writing-content">
+      <p v-if="publicCanvas && state.compositionDeferred" role="status">
+        {{ text.finishComposition }}
+      </p>
       <PrivateAttemptHistory :workspace="workspace" />
-      <h1 v-if="expanded && !ordinaryReply">
-        {{
-          state.context.action === "edit-post"
-            ? insert(text.editPost, state.context.editTarget?.postId ?? "")
-            : state.context.replyTarget
-              ? insert(text.replyIn, state.context.replyTarget.threadId)
-              : insert(
-                  state.context.draft ? text.draftIn : text.newThreadIn,
-                  state.context.board.label,
-                )
-        }}
+      <h1 v-if="expanded && !ordinaryReply && !publicCanvas">
+        {{ writingHeading }}
       </h1>
       <p v-if="state.context.draft">
         {{ insert(text.draftIdentity, state.context.draft.threadId) }}
@@ -613,7 +758,7 @@ function updateOption(option: WritingOption, event: Event) {
           validationText(titleIssue, workspace.preferences.state.value.language)
         }}
       </p>
-      <label v-if="state.context.category"
+      <label v-if="!ordinaryReply && state.context.category"
         >{{ text.writingCategory
         }}<select
           ref="categoryInput"
@@ -641,7 +786,11 @@ function updateOption(option: WritingOption, event: Event) {
           </option>
         </select></label
       >
-      <p v-if="categoryIssue" id="writing-category-error" role="alert">
+      <p
+        v-if="!ordinaryReply && categoryIssue"
+        id="writing-category-error"
+        role="alert"
+      >
         {{
           validationText(
             categoryIssue,
@@ -701,7 +850,7 @@ function updateOption(option: WritingOption, event: Event) {
         ref="editor"
         :key="state.context.id + workspace.writing.editorGeneration.value"
         :workspace="workspace"
-        :expanded="expanded"
+        :expanded="fullEditor"
         :portal="portal"
         :reply="ordinaryReply"
         :tools-open="toolsOpen"
@@ -783,6 +932,7 @@ function updateOption(option: WritingOption, event: Event) {
             v-if="
               sourceMode ||
               workspace.writing.replyFormCheckNeeded.value ||
+              hasLocalReply ||
               state.context.replyTarget?.postId
             "
             :modal="false"
@@ -836,15 +986,9 @@ function updateOption(option: WritingOption, event: Event) {
                   "
                   >{{ text.ordinaryReply }}</DropdownMenuItem
                 >
-                <DropdownMenuItem
-                  v-if="
-                    workspace.writing.localReplyThreads.value.includes(
-                      state.context.replyTarget?.threadId ?? '',
-                    )
-                  "
-                  @select="emit('park')"
-                  >{{ text.returnReading }}</DropdownMenuItem
-                >
+                <DropdownMenuItem v-if="hasLocalReply" @select="emit('park')">{{
+                  text.returnReading
+                }}</DropdownMenuItem>
               </DropdownMenuContent></DropdownMenuPortal
             >
           </DropdownMenuRoot>
@@ -1011,7 +1155,7 @@ function updateOption(option: WritingOption, event: Event) {
         </button>
       </section>
       <button
-        v-if="state.context.draft"
+        v-if="state.context.draft && !publicCanvas"
         :disabled="
           workspace.writing.replyBlocked.value ||
           workspace.writing.replyPublicationBlocked.value ||
@@ -1440,18 +1584,19 @@ function updateOption(option: WritingOption, event: Event) {
         </section>
       </section>
       <WritingDestination
-        v-if="expanded && !state.publication && !ordinaryReply"
+        v-if="expanded && !state.publication && !ordinaryReply && !publicCanvas"
         :category="category ?? 'neutral'"
         :writing="state.context"
         :language="workspace.preferences.state.value.language"
         review
       />
-      <div class="writing-actions">
+      <div ref="reviewActions" class="writing-actions">
         <PreparedPublication
           v-if="state.publication && !ordinaryReply"
           :publication="state.publication"
           :category="category ?? 'neutral'"
           :language="workspace.preferences.state.value.language"
+          :tabindex="publicCanvas ? -1 : undefined"
         >
           <button
             :disabled="workspace.writing.replyBlocked.value || state.publishing"
@@ -1601,7 +1746,7 @@ function updateOption(option: WritingOption, event: Event) {
         </div>
         <label
           v-if="!ordinaryReply"
-          v-show="expanded || detailsOpen || toolsOpen"
+          v-show="fullEditor || detailsOpen || toolsOpen"
           >{{ attachment("Select attachments")
           }}<input
             type="file"
@@ -1793,7 +1938,7 @@ function updateOption(option: WritingOption, event: Event) {
           v-show="
             ordinaryReply
               ? optionsOpen
-              : expanded ||
+              : fullEditor ||
                 toolsOpen ||
                 detailsOpen ||
                 state.validationIssues.some((issue) => issue.field === 'option')
@@ -1860,13 +2005,19 @@ function updateOption(option: WritingOption, event: Event) {
         </fieldset>
       </Teleport>
     </div>
-    <div v-if="!ordinaryReply" class="composer-submit-row">
-      <span v-if="expanded" class="composer-help">{{
-        text.writingShortcut
-      }}</span>
+    <div
+      v-if="!ordinaryReply && (!privateDock || !ownerState.privateReview)"
+      class="composer-submit-row"
+    >
+      <span
+        v-if="expanded && !publicCanvas && !privateDock"
+        class="composer-help"
+        >{{ text.writingShortcut }}</span
+      >
       <button
-        v-if="state.context && !state.context.draft"
+        v-if="state.context && (!state.context.draft || publicCanvas)"
         class="primary-action"
+        :aria-label="publicCanvas ? publicationReviewLabel : undefined"
         :disabled="
           workspace.writing.replyBlocked.value ||
           workspace.writing.replyPublicationBlocked.value ||
@@ -1875,26 +2026,18 @@ function updateOption(option: WritingOption, event: Event) {
         "
         @click="requestReview(true)"
       >
-        {{
-          state.context.action === "edit-post"
-            ? text.reviewEdit
-            : text.reviewPublication
-        }}
+        {{ publicCanvas ? text.reviewWriting : publicationReviewLabel }}
       </button>
       <button
         v-if="ownerState.context.action === 'private-message'"
         class="primary-action"
+        :aria-label="privateReviewLabel"
         :disabled="
           ownerState.preparing || ownerState.publishing || ownerState.composing
         "
-        @click="workspace.writing.reviewPublication()"
+        @click="requestReview()"
       >
-        {{
-          privateWritingText(
-            "Review private message",
-            workspace.preferences.state.value.language,
-          )
-        }}
+        {{ privateDock ? text.reviewWriting : privateReviewLabel }}
       </button>
     </div>
   </section>

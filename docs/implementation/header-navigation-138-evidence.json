@@ -1,0 +1,1384 @@
+{
+  "ticket": 138,
+  "mode": "application-synthetic",
+  "base": "ba67af47ad3506647d7fed1c1830ef7ebd1cf875",
+  "candidateSha256": "6aeaa944c77b6fae278bbcbd0677a5597937e1dd4024db9c1ec87b3e9cb7b0b4",
+  "toolchain": {
+    "node": "24.22.0",
+    "npm": "11.21.1",
+    "playwright": "1.64.1"
+  },
+  "verifiedSources": {
+    "src/components/SettingsDialog.vue": {
+      "bytes": 6738,
+      "sha256": "f4f720547e195e4cd8e04d8b0cf3c1deb7e447dfa6b23d9893939169dc099a6f"
+    },
+    "src/components/WorkspaceIcon.vue": {
+      "bytes": 2588,
+      "sha256": "cb969c528155aa3392142c6b4f834e2beacb80f90daefcb128a403ccef2a6d14"
+    },
+    "src/layouts/WorkspaceLayout.vue": {
+      "bytes": 168010,
+      "sha256": "a859180e429334f4195bef62915a276876df56ac124b9396c46f4ac8ce23955b"
+    },
+    "src/layouts/strings.ts": {
+      "bytes": 188275,
+      "sha256": "13d8ddb2888b07f14dcf297183cd3762b38567e2b428c40d146117c0f14f0519"
+    },
+    "src/styles.css": {
+      "bytes": 92563,
+      "sha256": "a6e9a7c191ccd6d5e9235afa7fd13e27ae983021d45a97536422a272d3c448f2"
+    },
+    "src/workspace/index.ts": {
+      "bytes": 72150,
+      "sha256": "ac128d91f02f270dcd8ff37cbadf81b0c9d67b715658cde52e71fbd19eb204a8"
+    },
+    "tests/e2e/browser-edges.spec.ts": {
+      "bytes": 37806,
+      "sha256": "ec6dd717353912a2d10f8a92bd1d0580eb4ce000fd412cde615c53cf7527515c"
+    },
+    "tests/e2e/navigation.spec.ts": {
+      "bytes": 89482,
+      "sha256": "1db6e4c38de9ee729e9f602c47761cff9168b5fb1846bba20dbefaef2325d894"
+    },
+    "tests/e2e/notices.spec.ts": {
+      "bytes": 53080,
+      "sha256": "7221c0ee2cc88f6d6c68d8ecbc6a2d27c83c16d32ea635157cce59f4119893ef"
+    },
+    "tests/e2e/persistent-destinations.spec.ts": {
+      "bytes": 18468,
+      "sha256": "4987923309134b54b7146f1e76b126567a88a4e0aa9f9e8a754d80266fb3845e"
+    },
+    "tests/e2e/progressive-drawers.spec.ts": {
+      "bytes": 21226,
+      "sha256": "c48207886501edd03974ed88fd38c1c0243e7f017c5b4fe59a572d1c28609287"
+    },
+    "tests/e2e/public-writing-canvas.spec.ts": {
+      "bytes": 22985,
+      "sha256": "3c583c711ae8ca71d4cac281e26d662256f4070c1358ead4d62ca9bff11c6811"
+    },
+    "tests/e2e/refined-navigation.spec.ts": {
+      "bytes": 20908,
+      "sha256": "edbea78e23a806ec470cc181c7783cb79c5c28732d1715c01191422a3b0390a6"
+    },
+    "tests/e2e/safe-area-edges.spec.ts": {
+      "bytes": 26380,
+      "sha256": "e91c9f45ea41aeb70768ac05cadf4f48068ecde8de2917cc42356663d8d566b9"
+    },
+    "tests/e2e/task-canvas.spec.ts": {
+      "bytes": 41853,
+      "sha256": "45194524cee95aac6bb7b3a05526ad32440978523706bf985a54ca71bce3e14d"
+    }
+  },
+  "regressionReplay": {
+    "specs": [
+      "task-canvas",
+      "persistent-destinations",
+      "safe-area-edges",
+      "browser-edges",
+      "public-writing-canvas",
+      "refined-navigation",
+      "navigation-settings",
+      "progressive-drawers",
+      "stable-board-browsing",
+      "palette-boundaries",
+      "navigation",
+      "navigation-history",
+      "search",
+      "messages",
+      "notices",
+      "favorites"
+    ],
+    "titlePattern": "J138\\.|CANVAS128\\.|REVIEW126\\.|NAV127\\.|IM73\\.|J124\\.(combined|recovery-notice-insets)|UI92\\.|UI93\\.short|CANVAS132\\.|UI82\\.(header|browse-first|same-|native-body-anchor)|UI83\\.(footer|dialog|account-|dismissal)|IM66\\.(progressive|drawer|gestures|touch-dismiss)|F79\\.removed-opener|B1\\.|UI91\\.dark-forced|J120\\.|J3\\.search-(section-layout|integrated-section)|J75\\.messages-(passive-entry|native-peers|returned-paging)|J10\\.notices-(deliberate-complete|responsive-categories)|J9\\.favorite-responsive",
+    "timeoutMs": 15000
+  },
+  "runs": [
+    {
+      "purpose": "Failure-first acceptance replay before production edits",
+      "runId": "2026-12-06T09-30-40.125Z-msedge-Lp4OMY",
+      "status": "failed",
+      "channel": "msedge",
+      "observedVersions": ["158.0.4370.61"],
+      "candidate": {
+        "sourceRevision": "ba67af47ad3506647d7fed1c1830ef7ebd1cf875",
+        "sourceDirty": true,
+        "userscriptSha256": "bda9321e3b778078fa7d2f5f9c1932ea9cea42b1342e8a2a1d197ee649a612d4",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 78288,
+        "sha256": "08af513072be2cf848226061b494f1652c02241ac89861e9f3b645716aab73fb"
+      },
+      "artifactManifest": {
+        "bytes": 16157,
+        "sha256": "816824f26ab57d859f858d35610ed5bda41070c0754db433bcc2fed72ccfcdbb"
+      },
+      "passed": 0,
+      "total": 3,
+      "failedCases": ["J138.destinations", "J138.mobile", "J138.desktop"],
+      "acceptanceCases": [
+        {
+          "name": "J138.destinations: Boards reaches every destination and Native forum preserves the exact route",
+          "status": "failed",
+          "attachments": {
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-0.json": {
+              "bytes": 642,
+              "sha256": "cce1fb8d6e6fdd6ce8483bf54d181347e9b865f020ef11c365a1581becb19111"
+            },
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-1.json": {
+              "bytes": 278,
+              "sha256": "a3c10e85a6272fa6f51f4210705a26667eec095a43857d2da94d318db1a2392a"
+            },
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-2.txt": {
+              "bytes": 15220,
+              "sha256": "17c9d1cdb29fa7f509a6eee12ef86f08b3e583a2c86cf379ffde392877456247"
+            },
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-3.png": {
+              "bytes": 30624,
+              "sha256": "989585706da5c9556b986571e1e565b599e75019d0bac7d1427694f353de04e1"
+            }
+          },
+          "failedAssertions": [
+            "Error: expect(locator).toBeVisible() failed\n\nLocator: getByRole('dialog', { name: 'Boards navigation', exact: true }).getByLabel('Account · Reader Seven · signed in', { exact: true })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found"
+          ]
+        },
+        {
+          "name": "J138.mobile: the header localizes and reading and writing own the safe bottom edge",
+          "status": "failed",
+          "attachments": {
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-0.json": {
+              "bytes": 642,
+              "sha256": "cce1fb8d6e6fdd6ce8483bf54d181347e9b865f020ef11c365a1581becb19111"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-1.json": {
+              "bytes": 454,
+              "sha256": "663b32f57d23d873fd95230828317ab21f40d0e9ddd66c9199ff5f58c83f3c9b"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-2.txt": {
+              "bytes": 15220,
+              "sha256": "17c9d1cdb29fa7f509a6eee12ef86f08b3e583a2c86cf379ffde392877456247"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-3.png": {
+              "bytes": 54022,
+              "sha256": "85990ac57fa04194adf2211cdc96ba654b701119fd33a87b1e293194a971dd3e"
+            }
+          },
+          "failedAssertions": [
+            "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 0\nReceived: 1"
+          ]
+        },
+        {
+          "name": "J138.desktop: text labels and the docked Thread toggle preserve current destinations",
+          "status": "failed",
+          "attachments": {
+            "synthetic/6590fd8e47edeae8a99b-67fa3be15b28823255e4-0.json": {
+              "bytes": 642,
+              "sha256": "cce1fb8d6e6fdd6ce8483bf54d181347e9b865f020ef11c365a1581becb19111"
+            },
+            "synthetic/6590fd8e47edeae8a99b-67fa3be15b28823255e4-1.json": {
+              "bytes": 536,
+              "sha256": "adcb2eddd2b107fe49928484cef613bee11e2dfd44028b31228375febaf2d437"
+            },
+            "synthetic/6590fd8e47edeae8a99b-67fa3be15b28823255e4-2.txt": {
+              "bytes": 12046,
+              "sha256": "7ea11bf4c7983fc0258e9a823aaec26701be8c1f4511ff082f358e2c4922a77b"
+            },
+            "synthetic/6590fd8e47edeae8a99b-67fa3be15b28823255e4-3.png": {
+              "bytes": 167332,
+              "sha256": "aa4a729f88e153596f800e73139bfbda2459c8249076568af57acf7a7de6d601"
+            }
+          },
+          "failedAssertions": [
+            "Error: expect(locator).toHaveText(expected) failed\n\nLocator:  locator('.workspace > header').getByRole('button', { name: 'Threads pane', exact: true }).locator('.header-action-label')\nExpected: \"Threads\"\nReceived: \"Threads pane\"\nTimeout:  5000ms"
+          ]
+        }
+      ]
+    },
+    {
+      "purpose": "Acceptance and affected regression replay",
+      "runId": "2026-12-06T09-40-17.004Z-msedge-YR6qOq",
+      "status": "passed",
+      "channel": "msedge",
+      "observedVersions": ["158.0.4370.61"],
+      "candidate": {
+        "sourceRevision": "ba67af47ad3506647d7fed1c1830ef7ebd1cf875",
+        "sourceDirty": true,
+        "userscriptSha256": "6aeaa944c77b6fae278bbcbd0677a5597937e1dd4024db9c1ec87b3e9cb7b0b4",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 174532,
+        "sha256": "4c0f03a3413e061f18ab61ce6858c23bf3e1f99371e23e2a5ceb81af6e004854"
+      },
+      "artifactManifest": {
+        "bytes": 98323,
+        "sha256": "94279a895a56f206810a0bb2274ff4aeb60f41c56dbd3e7759b765b038be4439"
+      },
+      "passed": 107,
+      "total": 107,
+      "failedCases": [],
+      "acceptanceCases": [
+        {
+          "name": "J138.destinations: Boards reaches every destination and Native forum preserves the exact route",
+          "status": "passed",
+          "attachments": {
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-0.json": {
+              "bytes": 240,
+              "sha256": "80bd5d3acf814e891ee6135ce6423432a735999710c5c913a79efe92467ece78"
+            },
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-1.txt": {
+              "bytes": 627,
+              "sha256": "a6ea24a813e1dbd6323e93dd644a23fd87f736c498152fc0c9d890c1a8eba8a2"
+            },
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-2.png": {
+              "bytes": 32604,
+              "sha256": "91b5b6f17bb65aae56821542753a62b205ea9ceaa0a291044400e319c0ff8489"
+            },
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-3.json": {
+              "bytes": 873,
+              "sha256": "9d8bd09e945e579ebcf070b19d0cd97dcfaa024fb651182ac82ed49d3f73be3f"
+            },
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-4.json": {
+              "bytes": 1446,
+              "sha256": "0269c7e2bf3e0df7b30554a3ab95b899e962112b3a3c4564a13a82c8aaa9d54d"
+            },
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-5.json": {
+              "bytes": 304,
+              "sha256": "397ea7911ca9e0a39a5088c403a43d924f4b611ea16a3ad8b868c2bbb6d916c0"
+            },
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-6.txt": {
+              "bytes": 11485,
+              "sha256": "fbc0242bbd3016cf666aa14ea1f30a66571848576d54e721f0ecc9073ce8ce87"
+            },
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-7.png": {
+              "bytes": 43143,
+              "sha256": "06695964ae1755ca6679da1d948a17f232727fcfbf31b50b11fe63d040e8b446"
+            }
+          },
+          "nativeRoutes": {
+            "Post": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=42&page=1&tsdm-native=1#pid102",
+            "Retained Board": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdm-native=1",
+            "All boards": "https://www.tsdm39.com/forum.php?tsdm-native=1",
+            "Messages": "https://www.tsdm39.com/home.php?mod=space&do=pm&tsdm-native=1",
+            "Search": "https://www.tsdm39.com/search.php?mod=forum&adv=yes&tsdm-native=1",
+            "Saved": "https://www.tsdm39.com/home.php?mod=space&do=favorite&type=thread&tsdm-native=1",
+            "Notices": "https://www.tsdm39.com/home.php?mod=space&do=notice&tsdm-native=1",
+            "Drafts": "https://www.tsdm39.com/home.php?mod=space&do=thread&view=me&type=thread&filter=save&tsdm-native=1",
+            "Peer 9": "https://www.tsdm39.com/home.php?mod=space&do=pm&subop=view&touid=9&tsdm-native=1#last",
+            "Retained Board from Messages": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdm-native=1"
+          },
+          "fixtureRequests": {
+            "actual": [
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5",
+                "body": null,
+                "navigation": true,
+                "disposition": "document"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=42&page=1&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/search.php?mod=forum&adv=yes&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/home.php?mod=space&do=pm&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/home.php?mod=space&do=pm&subop=view&touid=9&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              }
+            ],
+            "unused": []
+          }
+        },
+        {
+          "name": "J138.mobile: the header localizes and reading and writing own the safe bottom edge",
+          "status": "passed",
+          "attachments": {
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-0.json": {
+              "bytes": 213,
+              "sha256": "6453b906dda8525a0cd18f724e8862af36a9417fbd34433b21a7adad89c268ee"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-1.txt": {
+              "bytes": 282,
+              "sha256": "ff6604d5203ba90752d876eceee29591f90db758a070508ec0a2e84c72ae84f9"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-2.png": {
+              "bytes": 61215,
+              "sha256": "e6a07ba765aa79e58af35e2c1b68b58202110f6b4bfc3de1ea24b72dd415c9f8"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-3.json": {
+              "bytes": 196,
+              "sha256": "3eac1d7718121939752b9f8b6cda38b383efd4bb6da5c8fef0d89d9310dc8b0b"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-4.txt": {
+              "bytes": 282,
+              "sha256": "ff6604d5203ba90752d876eceee29591f90db758a070508ec0a2e84c72ae84f9"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-5.png": {
+              "bytes": 62447,
+              "sha256": "aaba2d544b1259564bb9859c479b0a12bbe2256b9854c4dd51cb055032145277"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-6.json": {
+              "bytes": 271,
+              "sha256": "ca896e91d10f43c2b6dbee27a0b8a60cf346788b55b17fecccf05a4f02d51fca"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-7.txt": {
+              "bytes": 15360,
+              "sha256": "28f421f34214403f616ceab1596586c97cd13dc3937537f0e12b11c752a6ffb4"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-8.png": {
+              "bytes": 51101,
+              "sha256": "50f86f0dd479bf5e34c9b6ad2761043a9a1aa3ce22c39920dbbe4ca3bbeb5842"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-9.json": {
+              "bytes": 2967,
+              "sha256": "237e6084ed657afa712a562a3f5cd9aa8fba6d1a5776c91f37d8ee5e13d23deb"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-10.json": {
+              "bytes": 873,
+              "sha256": "36c5d15d17e57831bbfb0bcb01cd385646004790d97fe02499b9a36f5ec2bd40"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-11.json": {
+              "bytes": 271,
+              "sha256": "ca896e91d10f43c2b6dbee27a0b8a60cf346788b55b17fecccf05a4f02d51fca"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-12.txt": {
+              "bytes": 15220,
+              "sha256": "17c9d1cdb29fa7f509a6eee12ef86f08b3e583a2c86cf379ffde392877456247"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-13.png": {
+              "bytes": 51101,
+              "sha256": "50f86f0dd479bf5e34c9b6ad2761043a9a1aa3ce22c39920dbbe4ca3bbeb5842"
+            }
+          },
+          "mobileGeometry": {
+            "readingSurface": {
+              "x": 0,
+              "y": 84,
+              "width": 390,
+              "height": 760,
+              "top": 84,
+              "right": 390,
+              "bottom": 844,
+              "left": 0
+            },
+            "replyEntry": {
+              "rect": {
+                "x": 0,
+                "y": 746,
+                "width": 390,
+                "height": 98,
+                "top": 746,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              },
+              "paddingBottom": 46,
+              "boundary": 0,
+              "background": "rgba(0, 0, 0, 0)",
+              "outline": 3,
+              "focusVisible": false
+            },
+            "writingSurface": {
+              "x": 0,
+              "y": 455.765625,
+              "width": 390,
+              "height": 388.234375,
+              "top": 455.765625,
+              "right": 390,
+              "bottom": 844,
+              "left": 0
+            },
+            "writingBottomPadding": 42,
+            "sendBottom": 802.421875,
+            "dark": {
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 85,
+                "top": 0,
+                "right": 390,
+                "bottom": 85,
+                "left": 0
+              },
+              "paddingBottom": 8,
+              "boundary": 1,
+              "background": "rgb(0, 0, 0)",
+              "outline": 3,
+              "focusVisible": false
+            },
+            "forcedColors": {
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 85,
+                "top": 0,
+                "right": 390,
+                "bottom": 85,
+                "left": 0
+              },
+              "paddingBottom": 8,
+              "boundary": 1,
+              "background": "rgb(255, 255, 255)",
+              "outline": 3,
+              "focusVisible": false
+            },
+            "localizedKeyboardFocus": {
+              "en": [
+                {
+                  "rect": {
+                    "x": 217,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 261,
+                    "bottom": 76,
+                    "left": 217
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                },
+                {
+                  "rect": {
+                    "x": 269,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 313,
+                    "bottom": 76,
+                    "left": 269
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                },
+                {
+                  "rect": {
+                    "x": 321,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 365,
+                    "bottom": 76,
+                    "left": 321
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                }
+              ],
+              "zh-CN": [
+                {
+                  "rect": {
+                    "x": 217,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 261,
+                    "bottom": 76,
+                    "left": 217
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                },
+                {
+                  "rect": {
+                    "x": 269,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 313,
+                    "bottom": 76,
+                    "left": 269
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                },
+                {
+                  "rect": {
+                    "x": 321,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 365,
+                    "bottom": 76,
+                    "left": 321
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                }
+              ],
+              "zh-TW": [
+                {
+                  "rect": {
+                    "x": 217,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 261,
+                    "bottom": 76,
+                    "left": 217
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                },
+                {
+                  "rect": {
+                    "x": 269,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 313,
+                    "bottom": 76,
+                    "left": 269
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                },
+                {
+                  "rect": {
+                    "x": 321,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 365,
+                    "bottom": 76,
+                    "left": 321
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                }
+              ]
+            }
+          },
+          "fixtureRequests": {
+            "actual": [
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5",
+                "body": null,
+                "navigation": true,
+                "disposition": "document"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=42&page=1&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=post&action=reply&fid=5&tid=42&tsdmapp=json&reppost=102",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              }
+            ],
+            "unused": []
+          }
+        },
+        {
+          "name": "J138.desktop: text labels and the docked Thread toggle preserve current destinations",
+          "status": "passed",
+          "attachments": {
+            "synthetic/6590fd8e47edeae8a99b-67fa3be15b28823255e4-0.json": {
+              "bytes": 194,
+              "sha256": "0aebeb18ff8ee8e2009853ff7f390940577a41764d7b23158e82f96e53c71df8"
+            },
+            "synthetic/6590fd8e47edeae8a99b-67fa3be15b28823255e4-1.txt": {
+              "bytes": 269,
+              "sha256": "4e77647f4e2857a244b1b754147937bd17acce57b136bba5d19697765784c761"
+            },
+            "synthetic/6590fd8e47edeae8a99b-67fa3be15b28823255e4-2.png": {
+              "bytes": 43696,
+              "sha256": "90a043dc2f3afdf900edd7ccfa0075d674f4121b3e19f4f44cd83478b41a9c23"
+            },
+            "synthetic/6590fd8e47edeae8a99b-67fa3be15b28823255e4-3.json": {
+              "bytes": 842,
+              "sha256": "95c298fca2c939f41aa97035ae4bc1932f37c3ab5f97d5b552a556ad94c6ddce"
+            }
+          },
+          "fixtureRequests": {
+            "actual": [
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5",
+                "body": null,
+                "navigation": true,
+                "disposition": "document"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=42&page=1&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdm-native=1",
+                "body": null,
+                "navigation": true,
+                "disposition": "document"
+              }
+            ],
+            "unused": []
+          }
+        }
+      ]
+    },
+    {
+      "purpose": "Acceptance and affected regression replay",
+      "runId": "2026-12-06T09-40-13.775Z-chrome-TPkLRc",
+      "status": "passed",
+      "channel": "chrome",
+      "observedVersions": ["158.0.8127.108"],
+      "candidate": {
+        "sourceRevision": "ba67af47ad3506647d7fed1c1830ef7ebd1cf875",
+        "sourceDirty": true,
+        "userscriptSha256": "6aeaa944c77b6fae278bbcbd0677a5597937e1dd4024db9c1ec87b3e9cb7b0b4",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 174567,
+        "sha256": "5d427b049a6f9f9bcc639c24992958fbb8041c1b7a7fbb7b26a45d33e3c995fc"
+      },
+      "artifactManifest": {
+        "bytes": 98323,
+        "sha256": "aa644bf6b790013a4b968be45333d2762bae53c7852cfed8fe6962e83591139e"
+      },
+      "passed": 107,
+      "total": 107,
+      "failedCases": [],
+      "acceptanceCases": [
+        {
+          "name": "J138.destinations: Boards reaches every destination and Native forum preserves the exact route",
+          "status": "passed",
+          "attachments": {
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-0.json": {
+              "bytes": 240,
+              "sha256": "80bd5d3acf814e891ee6135ce6423432a735999710c5c913a79efe92467ece78"
+            },
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-1.txt": {
+              "bytes": 627,
+              "sha256": "a6ea24a813e1dbd6323e93dd644a23fd87f736c498152fc0c9d890c1a8eba8a2"
+            },
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-2.png": {
+              "bytes": 32604,
+              "sha256": "91b5b6f17bb65aae56821542753a62b205ea9ceaa0a291044400e319c0ff8489"
+            },
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-3.json": {
+              "bytes": 873,
+              "sha256": "9d8bd09e945e579ebcf070b19d0cd97dcfaa024fb651182ac82ed49d3f73be3f"
+            },
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-4.json": {
+              "bytes": 1446,
+              "sha256": "0269c7e2bf3e0df7b30554a3ab95b899e962112b3a3c4564a13a82c8aaa9d54d"
+            },
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-5.json": {
+              "bytes": 304,
+              "sha256": "397ea7911ca9e0a39a5088c403a43d924f4b611ea16a3ad8b868c2bbb6d916c0"
+            },
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-6.txt": {
+              "bytes": 11485,
+              "sha256": "fbc0242bbd3016cf666aa14ea1f30a66571848576d54e721f0ecc9073ce8ce87"
+            },
+            "synthetic/6590fd8e47edeae8a99b-3bfbbcc08e00395d2445-7.png": {
+              "bytes": 43143,
+              "sha256": "06695964ae1755ca6679da1d948a17f232727fcfbf31b50b11fe63d040e8b446"
+            }
+          },
+          "nativeRoutes": {
+            "Post": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=42&page=1&tsdm-native=1#pid102",
+            "Retained Board": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdm-native=1",
+            "All boards": "https://www.tsdm39.com/forum.php?tsdm-native=1",
+            "Messages": "https://www.tsdm39.com/home.php?mod=space&do=pm&tsdm-native=1",
+            "Search": "https://www.tsdm39.com/search.php?mod=forum&adv=yes&tsdm-native=1",
+            "Saved": "https://www.tsdm39.com/home.php?mod=space&do=favorite&type=thread&tsdm-native=1",
+            "Notices": "https://www.tsdm39.com/home.php?mod=space&do=notice&tsdm-native=1",
+            "Drafts": "https://www.tsdm39.com/home.php?mod=space&do=thread&view=me&type=thread&filter=save&tsdm-native=1",
+            "Peer 9": "https://www.tsdm39.com/home.php?mod=space&do=pm&subop=view&touid=9&tsdm-native=1#last",
+            "Retained Board from Messages": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdm-native=1"
+          },
+          "fixtureRequests": {
+            "actual": [
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5",
+                "body": null,
+                "navigation": true,
+                "disposition": "document"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=42&page=1&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/search.php?mod=forum&adv=yes&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/home.php?mod=space&do=pm&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/home.php?mod=space&do=pm&subop=view&touid=9&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              }
+            ],
+            "unused": []
+          }
+        },
+        {
+          "name": "J138.mobile: the header localizes and reading and writing own the safe bottom edge",
+          "status": "passed",
+          "attachments": {
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-0.json": {
+              "bytes": 213,
+              "sha256": "6453b906dda8525a0cd18f724e8862af36a9417fbd34433b21a7adad89c268ee"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-1.txt": {
+              "bytes": 282,
+              "sha256": "ff6604d5203ba90752d876eceee29591f90db758a070508ec0a2e84c72ae84f9"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-2.png": {
+              "bytes": 61215,
+              "sha256": "e6a07ba765aa79e58af35e2c1b68b58202110f6b4bfc3de1ea24b72dd415c9f8"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-3.json": {
+              "bytes": 196,
+              "sha256": "3eac1d7718121939752b9f8b6cda38b383efd4bb6da5c8fef0d89d9310dc8b0b"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-4.txt": {
+              "bytes": 282,
+              "sha256": "ff6604d5203ba90752d876eceee29591f90db758a070508ec0a2e84c72ae84f9"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-5.png": {
+              "bytes": 62447,
+              "sha256": "aaba2d544b1259564bb9859c479b0a12bbe2256b9854c4dd51cb055032145277"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-6.json": {
+              "bytes": 271,
+              "sha256": "ca896e91d10f43c2b6dbee27a0b8a60cf346788b55b17fecccf05a4f02d51fca"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-7.txt": {
+              "bytes": 15360,
+              "sha256": "28f421f34214403f616ceab1596586c97cd13dc3937537f0e12b11c752a6ffb4"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-8.png": {
+              "bytes": 51101,
+              "sha256": "50f86f0dd479bf5e34c9b6ad2761043a9a1aa3ce22c39920dbbe4ca3bbeb5842"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-9.json": {
+              "bytes": 2967,
+              "sha256": "237e6084ed657afa712a562a3f5cd9aa8fba6d1a5776c91f37d8ee5e13d23deb"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-10.json": {
+              "bytes": 873,
+              "sha256": "36c5d15d17e57831bbfb0bcb01cd385646004790d97fe02499b9a36f5ec2bd40"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-11.json": {
+              "bytes": 271,
+              "sha256": "ca896e91d10f43c2b6dbee27a0b8a60cf346788b55b17fecccf05a4f02d51fca"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-12.txt": {
+              "bytes": 15220,
+              "sha256": "17c9d1cdb29fa7f509a6eee12ef86f08b3e583a2c86cf379ffde392877456247"
+            },
+            "synthetic/6590fd8e47edeae8a99b-e41ff88d165bec0154e4-13.png": {
+              "bytes": 51101,
+              "sha256": "50f86f0dd479bf5e34c9b6ad2761043a9a1aa3ce22c39920dbbe4ca3bbeb5842"
+            }
+          },
+          "mobileGeometry": {
+            "readingSurface": {
+              "x": 0,
+              "y": 84,
+              "width": 390,
+              "height": 760,
+              "top": 84,
+              "right": 390,
+              "bottom": 844,
+              "left": 0
+            },
+            "replyEntry": {
+              "rect": {
+                "x": 0,
+                "y": 746,
+                "width": 390,
+                "height": 98,
+                "top": 746,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              },
+              "paddingBottom": 46,
+              "boundary": 0,
+              "background": "rgba(0, 0, 0, 0)",
+              "outline": 3,
+              "focusVisible": false
+            },
+            "writingSurface": {
+              "x": 0,
+              "y": 455.765625,
+              "width": 390,
+              "height": 388.234375,
+              "top": 455.765625,
+              "right": 390,
+              "bottom": 844,
+              "left": 0
+            },
+            "writingBottomPadding": 42,
+            "sendBottom": 802.421875,
+            "dark": {
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 85,
+                "top": 0,
+                "right": 390,
+                "bottom": 85,
+                "left": 0
+              },
+              "paddingBottom": 8,
+              "boundary": 1,
+              "background": "rgb(0, 0, 0)",
+              "outline": 3,
+              "focusVisible": false
+            },
+            "forcedColors": {
+              "rect": {
+                "x": 0,
+                "y": 0,
+                "width": 390,
+                "height": 85,
+                "top": 0,
+                "right": 390,
+                "bottom": 85,
+                "left": 0
+              },
+              "paddingBottom": 8,
+              "boundary": 1,
+              "background": "rgb(255, 255, 255)",
+              "outline": 3,
+              "focusVisible": false
+            },
+            "localizedKeyboardFocus": {
+              "en": [
+                {
+                  "rect": {
+                    "x": 217,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 261,
+                    "bottom": 76,
+                    "left": 217
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                },
+                {
+                  "rect": {
+                    "x": 269,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 313,
+                    "bottom": 76,
+                    "left": 269
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                },
+                {
+                  "rect": {
+                    "x": 321,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 365,
+                    "bottom": 76,
+                    "left": 321
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                }
+              ],
+              "zh-CN": [
+                {
+                  "rect": {
+                    "x": 217,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 261,
+                    "bottom": 76,
+                    "left": 217
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                },
+                {
+                  "rect": {
+                    "x": 269,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 313,
+                    "bottom": 76,
+                    "left": 269
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                },
+                {
+                  "rect": {
+                    "x": 321,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 365,
+                    "bottom": 76,
+                    "left": 321
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                }
+              ],
+              "zh-TW": [
+                {
+                  "rect": {
+                    "x": 217,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 261,
+                    "bottom": 76,
+                    "left": 217
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                },
+                {
+                  "rect": {
+                    "x": 269,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 313,
+                    "bottom": 76,
+                    "left": 269
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                },
+                {
+                  "rect": {
+                    "x": 321,
+                    "y": 32,
+                    "width": 44,
+                    "height": 44,
+                    "top": 32,
+                    "right": 365,
+                    "bottom": 76,
+                    "left": 321
+                  },
+                  "focusVisible": true,
+                  "outline": 3
+                }
+              ]
+            }
+          },
+          "fixtureRequests": {
+            "actual": [
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5",
+                "body": null,
+                "navigation": true,
+                "disposition": "document"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=42&page=1&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=post&action=reply&fid=5&tid=42&tsdmapp=json&reppost=102",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              }
+            ],
+            "unused": []
+          }
+        },
+        {
+          "name": "J138.desktop: text labels and the docked Thread toggle preserve current destinations",
+          "status": "passed",
+          "attachments": {
+            "synthetic/6590fd8e47edeae8a99b-67fa3be15b28823255e4-0.json": {
+              "bytes": 194,
+              "sha256": "0aebeb18ff8ee8e2009853ff7f390940577a41764d7b23158e82f96e53c71df8"
+            },
+            "synthetic/6590fd8e47edeae8a99b-67fa3be15b28823255e4-1.txt": {
+              "bytes": 269,
+              "sha256": "4e77647f4e2857a244b1b754147937bd17acce57b136bba5d19697765784c761"
+            },
+            "synthetic/6590fd8e47edeae8a99b-67fa3be15b28823255e4-2.png": {
+              "bytes": 43696,
+              "sha256": "90a043dc2f3afdf900edd7ccfa0075d674f4121b3e19f4f44cd83478b41a9c23"
+            },
+            "synthetic/6590fd8e47edeae8a99b-67fa3be15b28823255e4-3.json": {
+              "bytes": 842,
+              "sha256": "95c298fca2c939f41aa97035ae4bc1932f37c3ab5f97d5b552a556ad94c6ddce"
+            }
+          },
+          "fixtureRequests": {
+            "actual": [
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5",
+                "body": null,
+                "navigation": true,
+                "disposition": "document"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=42&page=1&tsdmapp=json",
+                "body": null,
+                "navigation": false,
+                "disposition": "synthetic forum"
+              },
+              {
+                "method": "GET",
+                "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdm-native=1",
+                "body": null,
+                "navigation": true,
+                "disposition": "document"
+              }
+            ],
+            "unused": []
+          }
+        }
+      ]
+    },
+    {
+      "purpose": "Wider initial candidate replay",
+      "runId": "2026-12-06T09-33-12.779Z-msedge-6fctL7",
+      "status": "failed",
+      "channel": "msedge",
+      "observedVersions": ["158.0.4370.61"],
+      "candidate": {
+        "sourceRevision": "ba67af47ad3506647d7fed1c1830ef7ebd1cf875",
+        "sourceDirty": true,
+        "userscriptSha256": "540230672df01463ec67d6fc495cea1d9c427f3857bcc4d3ea2e0c39231ff023",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 168632,
+        "sha256": "7d111b528c5a86cd1937e634e838bd802529949475a38aa6efbf576ec085af6b"
+      },
+      "artifactManifest": {
+        "bytes": 89955,
+        "sha256": "296517e90918d423645a47e34035da2cb5e24508392b1ec4441892df119b0e7a"
+      },
+      "passed": 78,
+      "total": 95,
+      "failedCases": [
+        "UI83.retention",
+        "UI91.quote-review",
+        "UI91.category-retention",
+        "UI91.controls",
+        "UI91.boundaries",
+        "UI91.selected-thread",
+        "NAV127.edges",
+        "IM66.drawer",
+        "IM66.browse-900",
+        "IM66.browse-390",
+        "IM66.editor-continuity",
+        "UI82.browse-first",
+        "UI82.fresh-writing",
+        "UI82.same-retained-thread",
+        "UI82.native-body-anchor",
+        "IM73.edges",
+        "REVIEW126.threads"
+      ]
+    },
+    {
+      "purpose": "Initial personal-destination regression replay",
+      "runId": "2026-12-06T09-34-22.320Z-chrome-mtBRTr",
+      "status": "failed",
+      "channel": "chrome",
+      "observedVersions": ["158.0.8127.108"],
+      "candidate": {
+        "sourceRevision": "ba67af47ad3506647d7fed1c1830ef7ebd1cf875",
+        "sourceDirty": true,
+        "userscriptSha256": "540230672df01463ec67d6fc495cea1d9c427f3857bcc4d3ea2e0c39231ff023",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 97263,
+        "sha256": "72a425489df84587fb6a4ac01f208fa7b0255e0990ff9b7b98c2179611a38d25"
+      },
+      "artifactManifest": {
+        "bytes": 22132,
+        "sha256": "0ea4e33161bbf983ba0e1375a5f414572e7b446ac418dcb3d30d55f9730a4440"
+      },
+      "passed": 15,
+      "total": 22,
+      "failedCases": [
+        "J120.edges-390",
+        "J120.edges-767",
+        "J120.edges-768",
+        "J120.edges-959",
+        "J120.edges-960",
+        "J120.edges-1146",
+        "J10.notices-responsive-categories"
+      ]
+    },
+    {
+      "purpose": "Same-candidate Edge replay with the earlier drawer fixture",
+      "runId": "2026-12-06T09-38-06.653Z-msedge-RUiruN",
+      "status": "passed",
+      "channel": "msedge",
+      "observedVersions": ["158.0.4370.61"],
+      "candidate": {
+        "sourceRevision": "ba67af47ad3506647d7fed1c1830ef7ebd1cf875",
+        "sourceDirty": true,
+        "userscriptSha256": "6aeaa944c77b6fae278bbcbd0677a5597937e1dd4024db9c1ec87b3e9cb7b0b4",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 174529,
+        "sha256": "9a284aea43b6e13d432fedffad41f290fc459a515c85975e007145dd55729e05"
+      },
+      "artifactManifest": {
+        "bytes": 98323,
+        "sha256": "4ae47cbfd728a232d708b3a7dc6481c01e2e470649224e1a8a90b01a5b8e9320"
+      },
+      "passed": 107,
+      "total": 107,
+      "failedCases": []
+    },
+    {
+      "purpose": "Same-candidate Chrome replay with the earlier drawer fixture",
+      "runId": "2026-12-06T09-38-08.739Z-chrome-L7xM91",
+      "status": "failed",
+      "channel": "chrome",
+      "observedVersions": ["158.0.8127.108"],
+      "candidate": {
+        "sourceRevision": "ba67af47ad3506647d7fed1c1830ef7ebd1cf875",
+        "sourceDirty": true,
+        "userscriptSha256": "6aeaa944c77b6fae278bbcbd0677a5597937e1dd4024db9c1ec87b3e9cb7b0b4",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 174749,
+        "sha256": "fadf52c5a54be0097cb1281456350ddaae3d435b9b3dba04695fb7c322d98b9c"
+      },
+      "artifactManifest": {
+        "bytes": 98323,
+        "sha256": "ea29b7864a942ba3a6200d673d9859a685bab4ad38ec4243d4e0fe1c1f94fa11"
+      },
+      "passed": 106,
+      "total": 107,
+      "failedCases": ["IM66.drawer"]
+    },
+    {
+      "purpose": "Original integration build comparison",
+      "runId": "2026-12-06T09-34-40.399Z-msedge-YiqIkt",
+      "status": "failed",
+      "channel": "msedge",
+      "observedVersions": [],
+      "candidate": {
+        "sourceRevision": "ba67af47ad3506647d7fed1c1830ef7ebd1cf875",
+        "sourceDirty": false,
+        "userscriptSha256": "bda9321e3b778078fa7d2f5f9c1932ea9cea42b1342e8a2a1d197ee649a612d4",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 77596,
+        "sha256": "2c3929babcb7b5092381d4856135e1f37821804b88142de189e69a243034e16d"
+      },
+      "artifactManifest": {
+        "bytes": 16154,
+        "sha256": "a95be53bd31e119f0464b677fbaf14456bf1b5c966712c21c9f371acc6ddf18c"
+      },
+      "passed": 1,
+      "total": 4,
+      "failedCases": [
+        "UI83.retention",
+        "UI91.quote-review",
+        "UI82.fresh-writing"
+      ]
+    },
+    {
+      "purpose": "Original integration build comparison",
+      "runId": "2026-12-06T09-35-43.115Z-msedge-nCFxZa",
+      "status": "failed",
+      "channel": "msedge",
+      "observedVersions": [],
+      "candidate": {
+        "sourceRevision": "ba67af47ad3506647d7fed1c1830ef7ebd1cf875",
+        "sourceDirty": false,
+        "userscriptSha256": "bda9321e3b778078fa7d2f5f9c1932ea9cea42b1342e8a2a1d197ee649a612d4",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 84281,
+        "sha256": "264820c7807135bf1a7c8f42416891cd95dc0b9c66cec7b6ddb66348ec8addb3"
+      },
+      "artifactManifest": {
+        "bytes": 17518,
+        "sha256": "8e192004da5a7ed668cc07eb30a1f8234449535f5789934df3da9f7937040fba"
+      },
+      "passed": 0,
+      "total": 9,
+      "failedCases": [
+        "J10.notices-responsive-categories",
+        "UI91.category-retention",
+        "UI91.controls",
+        "UI91.boundaries",
+        "UI91.selected-thread",
+        "IM66.drawer",
+        "IM66.browse-900",
+        "IM66.browse-390",
+        "IM65.browse"
+      ]
+    },
+    {
+      "purpose": "Original integration build comparison",
+      "runId": "2026-12-06T09-38-09.441Z-msedge-8eMHJB",
+      "status": "failed",
+      "channel": "msedge",
+      "observedVersions": [],
+      "candidate": {
+        "sourceRevision": "ba67af47ad3506647d7fed1c1830ef7ebd1cf875",
+        "sourceDirty": false,
+        "userscriptSha256": "bda9321e3b778078fa7d2f5f9c1932ea9cea42b1342e8a2a1d197ee649a612d4",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 74853,
+        "sha256": "1ba0fd08f05615ec116db3ad9f4e510605ff76f565d57f5c36fe81a07269fd2e"
+      },
+      "artifactManifest": {
+        "bytes": 14621,
+        "sha256": "94903581908fae4eab80118006f90b89393b051f32dcf32d56819d1a4a3d9089"
+      },
+      "passed": 0,
+      "total": 1,
+      "failedCases": ["IM66.editor-continuity"]
+    }
+  ]
+}

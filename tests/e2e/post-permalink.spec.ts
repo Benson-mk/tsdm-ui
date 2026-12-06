@@ -233,7 +233,16 @@ for (const [id, expected, target] of [
   }, info) => {
     await withRedirectFixture(
       browser,
-      { origin, redirect: target, document: () => document() },
+      {
+        origin,
+        redirect: target,
+        documents: [threadURL, expected, target],
+        fetches: [
+          `${threadURL}&tsdmapp=json`,
+          `${target.split("#")[0]}&tsdmapp=json`,
+        ],
+        document: () => document(),
+      },
       async (page, reads, redirects) => {
         await clipboard(page);
         await page.goto(threadURL);
@@ -349,10 +358,7 @@ test("UX104.legacy: actual earlier app recovery requires refresh before copying 
   await page.keyboard.press("Enter");
   expect(await writes(page)).toEqual([]);
   await page
-    .getByRole("button", { name: "More thread options", exact: true })
-    .click();
-  await page
-    .getByRole("menuitem", { name: "Refresh thread", exact: true })
+    .getByRole("button", { name: "Refresh thread", exact: true })
     .click();
   await expect(control(page)).toHaveAttribute("aria-disabled", "false");
   await control(page).click();

@@ -209,7 +209,10 @@ test("NAV121.board-writing: the current Board owns primary entry, grouped action
     menu.getByRole("menuitem", { name: "Save board", exact: true }),
   ).toBeVisible();
   await expect(
-    menu.getByRole("menuitem", { name: "Refresh", exact: true }),
+    menu.getByRole("menuitem", {
+      name: "Refresh this board page",
+      exact: true,
+    }),
   ).toBeVisible();
   await info.attach("board-actions.png", {
     body: await page.screenshot(),
@@ -217,6 +220,9 @@ test("NAV121.board-writing: the current Board owns primary entry, grouped action
   });
   await page.keyboard.press("Escape");
   await expect(trigger).toBeFocused();
+  await expect(
+    pane.getByRole("button", { name: "Check for new threads", exact: true }),
+  ).toBeInViewport();
   expect(state.requests).toEqual(initial);
 
   state.formChange = () => `${actor()}<div id="messagetext">权限不足</div>`;

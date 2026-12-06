@@ -569,6 +569,8 @@ test("J8.download-current-cache: access verification bypasses a cached old-accou
     {
       origin,
       redirect: threadURL,
+      documents: [threadURL],
+      fetches: [`${threadURL}&tsdmapp=json`],
       readHeaders: { "cache-control": "max-age=3600" },
       document: () => {
         count++;

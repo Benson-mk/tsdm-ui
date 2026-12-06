@@ -1,0 +1,656 @@
+{
+  "issue": 140,
+  "mode": "synthetic-network-edge",
+  "archive": {
+    "name": "tsdm-forum-im-140-evidence.tar.gz",
+    "bytes": 30112155,
+    "sha256": "c04bdce601d3dbca57bdf673ff1c37e64acf54ab7a705a350389d9d30dc53aca"
+  },
+  "runs": [
+    {
+      "phase": "baseline",
+      "label": "Failure-first Edge replay",
+      "command": "npm run test:e2e -- --grep '#140'",
+      "runId": "2026-12-06T09-56-41.242Z-msedge-rPAKsD",
+      "browser": "msedge",
+      "browserVersions": ["158.0.4370.61"],
+      "candidate": {
+        "sourceRevision": "427ab36c52bffa9048780e7eb7aa70e30fa4d0f1",
+        "sourceDirty": true,
+        "userscriptSha256": "d83135554d438835790d668bb2e1ceb4b6ddc1d69ce913e135031cefca055e84",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 79179,
+        "sha256": "ea5cada531b41617a26d1aee8c0bb42dd4b2625fa936ce2af2b8d59119f25566"
+      },
+      "manifest": {
+        "bytes": 15803,
+        "sha256": "aefa35873563051be6335064b0374cc15a84adc96842df93ecc9da59ae895321"
+      },
+      "passed": 0,
+      "total": 3,
+      "failed": [
+        "#140 sticky Board title opens a bounded keyboard-scrollable About at 783 × 872",
+        "#140 current-page refresh preserves newly focused controls and falls back when a Thread disappears",
+        "#140 filtered page 2 checks stage arrivals until reveal and Retry still checks page 1"
+      ]
+    },
+    {
+      "phase": "baseline",
+      "label": "Refined-fixture Edge baseline",
+      "command": "npm run test:e2e -- --grep '#140'",
+      "runId": "2026-12-06T10-01-37.026Z-msedge-YxbB2I",
+      "browser": "msedge",
+      "browserVersions": ["158.0.4370.61"],
+      "candidate": {
+        "sourceRevision": "427ab36c52bffa9048780e7eb7aa70e30fa4d0f1",
+        "sourceDirty": true,
+        "userscriptSha256": "d83135554d438835790d668bb2e1ceb4b6ddc1d69ce913e135031cefca055e84",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 78856,
+        "sha256": "d12608fc09ea2ae8e31838cc2b8fb798774a73660e1d2347744d3d456b59e389"
+      },
+      "manifest": {
+        "bytes": 15803,
+        "sha256": "5e247724ab054dad2a5ff4c6c6dfe78d880367adbfd8ba574135a6fe982baaf8"
+      },
+      "passed": 0,
+      "total": 3,
+      "failed": [
+        "#140 sticky Board title opens a bounded keyboard-scrollable About at 783 × 872",
+        "#140 current-page refresh preserves newly focused controls and falls back when a Thread disappears",
+        "#140 filtered page 2 checks stage arrivals until reveal and Retry still checks page 1"
+      ]
+    },
+    {
+      "phase": "regression-baseline",
+      "label": "Matched Edge writing regression baseline",
+      "command": "npm run test:e2e -- writing.spec.ts attachment-authoring.spec.ts prepared-review.spec.ts --grep 'J11.account-copy|J11.stale-preparation|J8.repair-account|UX59.invalidate-account'",
+      "runId": "2026-12-06T10-04-40.528Z-msedge-B80NLH",
+      "browser": "msedge",
+      "browserVersions": [],
+      "candidate": {
+        "sourceRevision": "427ab36c52bffa9048780e7eb7aa70e30fa4d0f1",
+        "sourceDirty": true,
+        "userscriptSha256": "d83135554d438835790d668bb2e1ceb4b6ddc1d69ce913e135031cefca055e84",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 82403,
+        "sha256": "fd006ab1f79ff90660e5b5d58bc2079a1facbb5334c07019049a8f1f7e3f537d"
+      },
+      "manifest": {
+        "bytes": 16319,
+        "sha256": "abf0647e515fb175794701b5a0e159144f8a9de99a4b46df1f397bc5ab4a5b2f"
+      },
+      "passed": 8,
+      "total": 10,
+      "failed": [
+        "J8.repair-account-edit-prepare: account observation during attachment validation prevents stale readiness and writes",
+        "J8.repair-account-edit-send: account observation during attachment validation prevents stale readiness and writes"
+      ]
+    },
+    {
+      "phase": "regression-baseline",
+      "label": "Matched Chrome writing regression baseline",
+      "command": "npm run test:e2e -- writing.spec.ts attachment-authoring.spec.ts prepared-review.spec.ts --grep 'J11.account-copy|J11.stale-preparation|J8.repair-account|UX59.invalidate-account'",
+      "runId": "2026-12-06T10-05-16.179Z-chrome-logbLj",
+      "browser": "chrome",
+      "browserVersions": [],
+      "candidate": {
+        "sourceRevision": "427ab36c52bffa9048780e7eb7aa70e30fa4d0f1",
+        "sourceDirty": true,
+        "userscriptSha256": "d83135554d438835790d668bb2e1ceb4b6ddc1d69ce913e135031cefca055e84",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 84132,
+        "sha256": "5a8aa20d2ad43164122d0c00c2f5ddac357ef5ced8038df6ee54dcf7a6de4ad9"
+      },
+      "manifest": {
+        "bytes": 16319,
+        "sha256": "9564f62174deacbdadd48d805fa1cae642a32b0c53848d849c4dbbccd2ce20c7"
+      },
+      "passed": 8,
+      "total": 10,
+      "failed": [
+        "J8.repair-account-edit-prepare: account observation during attachment validation prevents stale readiness and writes",
+        "J8.repair-account-edit-send: account observation during attachment validation prevents stale readiness and writes"
+      ]
+    },
+    {
+      "phase": "regression-baseline",
+      "label": "Chrome baseline attachment assertion replay",
+      "command": "npm run test:e2e -- attachment-authoring.spec.ts --grep J8.repair-account-edit-send",
+      "runId": "2026-12-06T10-06-48.775Z-chrome-DsmgHw",
+      "browser": "chrome",
+      "browserVersions": [],
+      "candidate": {
+        "sourceRevision": "427ab36c52bffa9048780e7eb7aa70e30fa4d0f1",
+        "sourceDirty": true,
+        "userscriptSha256": "d83135554d438835790d668bb2e1ceb4b6ddc1d69ce913e135031cefca055e84",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 75853,
+        "sha256": "73082185e7d6b3b293a1262a2aebe147a7cb2bd31fcfe95cb577389b166d5ed6"
+      },
+      "manifest": {
+        "bytes": 14266,
+        "sha256": "8db4a6d62baa3f15050ab128e7e906ef9115e4f6040a09875b34ca516161bd70"
+      },
+      "passed": 0,
+      "total": 1,
+      "failed": [
+        "J8.repair-account-edit-send: account observation during attachment validation prevents stale readiness and writes"
+      ]
+    },
+    {
+      "phase": "candidate",
+      "label": "Final Edge replay",
+      "command": "npm run test:e2e -- board-checks.spec.ts board-reader-controls.spec.ts compact-board-controls.spec.ts stable-board-browsing.spec.ts board-groups.spec.ts d-browsing-journey.spec.ts navigation.spec.ts new-thread.spec.ts writing.spec.ts attachment-authoring.spec.ts prepared-review.spec.ts --grep '#140|UI90\\.|UX99\\.|REVIEW.account|REVIEW126.board-refresh|CONTROLS129\\.|D[1-9][.-]|B[1-4]\\.|Pane.icons|UI84\\.|NAV121.board-writing|UX54.discovery|J2.refresh-stale|J11.account-copy|J11.stale-preparation|J8.repair-account|UX59.invalidate-account' --grep-invert real-timer",
+      "runId": "2026-12-06T10-04-16.102Z-msedge-2qk5TO",
+      "browser": "msedge",
+      "browserVersions": ["158.0.4370.61"],
+      "candidate": {
+        "sourceRevision": "427ab36c52bffa9048780e7eb7aa70e30fa4d0f1",
+        "sourceDirty": true,
+        "userscriptSha256": "3f1c6d79185f08ad1b881fb6a370310fd1bd8f59c9d8aaadb1b58c1e8b0290b8",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 160376,
+        "sha256": "019105388a92eb4d703e74a3df431fdb9adec8324d410e7294d4bce32e6a26d8"
+      },
+      "manifest": {
+        "bytes": 71925,
+        "sha256": "1a63d16da902ceef23478f6e29b36536897605e6729f88056cb2d4601768a4de"
+      },
+      "passed": 95,
+      "total": 98,
+      "failed": [
+        "J8.repair-account-edit-prepare: account observation during attachment validation prevents stale readiness and writes",
+        "J8.repair-account-edit-send: account observation during attachment validation prevents stale readiness and writes",
+        "UI84.stale-account-error: a superseded delayed unknown challenge cannot clear newer accepted directory context"
+      ],
+      "acceptanceCases": [
+        {
+          "case": "#140 sticky Board title opens a bounded keyboard-scrollable About at 783 × 872",
+          "status": "passed",
+          "attachments": [
+            {
+              "path": "synthetic/7843e255afb17e1de45d-c3e93c2090fa50ae4f04-0.png",
+              "bytes": 74576,
+              "sha256": "c7a765f19b9a5c5f0c232e43b6711063aeee41b99614463dc5400e0c7a2d3236"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-c3e93c2090fa50ae4f04-1.png",
+              "bytes": 73175,
+              "sha256": "0bea4a9e2da4c154801b8c9ff7f5d7ca2204217aec036e7c8270825a4de2ddb0"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-c3e93c2090fa50ae4f04-2.json",
+              "bytes": 630,
+              "sha256": "5f34afd9825d3606c6e8da5513f77eee633e77a5ff3f7525d538a11a0aa149d1"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-c3e93c2090fa50ae4f04-3.json",
+              "bytes": 146,
+              "sha256": "b7788ee5b47e45b9875f405148d5fda102506e8ef1042828c847a8a6bb5fd101"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-c3e93c2090fa50ae4f04-4.json",
+              "bytes": 1009,
+              "sha256": "3be73af8f657cee0190c9a394834c3e77408412de08b9dc1c134f006404eed09"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-c3e93c2090fa50ae4f04-5.png",
+              "bytes": 86074,
+              "sha256": "5b1d527cc43a37a6d8191d3fc65eb3ced80bbf2f9357a55f77475cd8a4a046ad"
+            }
+          ],
+          "observations": {
+            "viewport": {
+              "width": 783,
+              "height": 872
+            },
+            "tallViewport": {
+              "width": 783,
+              "height": 1024
+            },
+            "tall": {
+              "height": 256,
+              "max": 256,
+              "scrollTop": 1066,
+              "scrollHeight": 1322,
+              "overflow": "auto"
+            },
+            "shape": {
+              "radii": ["0px", "0px", "12px", "12px"],
+              "color": "rgb(238, 238, 238)",
+              "category": "rgb(238, 238, 238)",
+              "sticky": "sticky",
+              "top": 60,
+              "paneTop": 60
+            },
+            "expanded": {
+              "height": 244.15625,
+              "max": 244.16000000000003,
+              "scrollTop": 0,
+              "scrollHeight": 1322,
+              "overflow": "auto"
+            },
+            "scrolled": {
+              "height": 244.15625,
+              "max": 244.16000000000003,
+              "scrollTop": 1078,
+              "scrollHeight": 1322,
+              "overflow": "auto"
+            },
+            "outline": {
+              "top": 186.171875,
+              "bottom": 13.984375,
+              "left": 6,
+              "right": 6,
+              "reach": 5,
+              "style": "solid"
+            }
+          }
+        },
+        {
+          "case": "#140 current-page refresh preserves newly focused controls and falls back when a Thread disappears",
+          "status": "passed",
+          "attachments": [
+            {
+              "path": "synthetic/7843e255afb17e1de45d-de0cd820b1159e9d0628-0.png",
+              "bytes": 84658,
+              "sha256": "1449a67137977413c10d47fa52d02643cadcd6269e6256a2330b1ed59ec50022"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-de0cd820b1159e9d0628-1.png",
+              "bytes": 80563,
+              "sha256": "046854c779ab02064e29d3ed38278cae3737b13d5c23da16c856f9c01c985121"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-de0cd820b1159e9d0628-2.json",
+              "bytes": 558,
+              "sha256": "7938ae64f14263cffbf34ccb4d9aaf9548771de90de8f9602cf55563c6699719"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-de0cd820b1159e9d0628-3.json",
+              "bytes": 726,
+              "sha256": "5729b5fc7c5792467eddd0b3533e674ee1501b26a459ec66f7761d87a00480f4"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-de0cd820b1159e9d0628-4.json",
+              "bytes": 1028,
+              "sha256": "4225234b912e692b45bd4a72972908bc10a84868ea10362f65a7c4c7c3f0cad8"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-de0cd820b1159e9d0628-5.png",
+              "bytes": 79886,
+              "sha256": "765b363bc48f1b6ceca56bf3146eeaf125b98bd3f598c89db688396189f8c878"
+            }
+          ],
+          "observations": {
+            "viewport": {
+              "width": 783,
+              "height": 872
+            },
+            "menuBounds": {
+              "x": 527,
+              "y": 116,
+              "width": 231.53125,
+              "height": 148
+            },
+            "itemBounds": {
+              "x": 535,
+              "y": 124,
+              "width": 215.53125,
+              "height": 44
+            },
+            "menuFocus": {
+              "style": "solid",
+              "reach": 0
+            },
+            "focusedAfterRefresh": "Board filters · 2",
+            "focusedAfterRemoval": "Thread 63",
+            "during": {
+              "id": "70",
+              "offset": 2
+            },
+            "after": {
+              "id": "70",
+              "offset": 2
+            },
+            "anchor": {
+              "id": "63",
+              "offset": 28
+            },
+            "requests": [
+              ["5", "2", "typeid", "3", "dateline"],
+              ["5", "2", "typeid", "3", "dateline"],
+              ["5", "2", "typeid", "3", "dateline"],
+              ["5", "2", "typeid", "3", "dateline"],
+              ["5", "2", "typeid", "3", "dateline"]
+            ]
+          }
+        },
+        {
+          "case": "#140 filtered page 2 checks stage arrivals until reveal and Retry still checks page 1",
+          "status": "passed",
+          "attachments": [
+            {
+              "path": "synthetic/7843e255afb17e1de45d-06a5ff151e857b052331-0.json",
+              "bytes": 286,
+              "sha256": "38e2ecbdd21d9016aae9aa8c64f73692c922b1b684d24f855689a454aa3d9d9d"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-06a5ff151e857b052331-1.json",
+              "bytes": 823,
+              "sha256": "8f7277deed964d5adac8b0e4ae70eb4346cb26e07fee1925321a65c4f1697a9c"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-06a5ff151e857b052331-2.json",
+              "bytes": 186,
+              "sha256": "a1d0804b61d4227a4f10d4e70cb52d96f91a9722eff9fec86221707d0b58df7d"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-06a5ff151e857b052331-3.png",
+              "bytes": 111524,
+              "sha256": "41d7b9835b54e80a1cd2dcc98281c7c2d4923eb79d1d6049b59f3ad9461aba2f"
+            }
+          ],
+          "observations": {
+            "viewport": {
+              "width": 783,
+              "height": 872
+            },
+            "before": {
+              "id": "63",
+              "offset": 8
+            },
+            "staged": {
+              "id": "63",
+              "offset": 8
+            },
+            "requests": [
+              ["5", "2", "typeid", "3", "dateline"],
+              ["5", "1", "typeid", "3", "dateline"],
+              ["5", "1", "typeid", "3", "dateline"],
+              ["5", "1", "typeid", "3", "dateline"],
+              ["5", "1", "typeid", "3", "dateline"]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "phase": "candidate",
+      "label": "Final Chrome replay",
+      "command": "npm run test:e2e -- board-checks.spec.ts board-reader-controls.spec.ts compact-board-controls.spec.ts stable-board-browsing.spec.ts board-groups.spec.ts d-browsing-journey.spec.ts navigation.spec.ts new-thread.spec.ts writing.spec.ts attachment-authoring.spec.ts prepared-review.spec.ts --grep '#140|UI90\\.|UX99\\.|REVIEW.account|REVIEW126.board-refresh|CONTROLS129\\.|D[1-9][.-]|B[1-4]\\.|Pane.icons|UI84\\.|NAV121.board-writing|UX54.discovery|J2.refresh-stale|J11.account-copy|J11.stale-preparation|J8.repair-account|UX59.invalidate-account' --grep-invert real-timer",
+      "runId": "2026-12-06T10-04-17.929Z-chrome-kSUEcb",
+      "browser": "chrome",
+      "browserVersions": ["158.0.8127.108"],
+      "candidate": {
+        "sourceRevision": "427ab36c52bffa9048780e7eb7aa70e30fa4d0f1",
+        "sourceDirty": true,
+        "userscriptSha256": "3f1c6d79185f08ad1b881fb6a370310fd1bd8f59c9d8aaadb1b58c1e8b0290b8",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 160314,
+        "sha256": "65f7bfbf8012a059b9f23cd52e85989e522c6ac151aac1c94db32176bf598fe6"
+      },
+      "manifest": {
+        "bytes": 72095,
+        "sha256": "790cc76f87aadf4511f425245d4db585d83709e6f59ab4ce332614a31bbef8e1"
+      },
+      "passed": 96,
+      "total": 98,
+      "failed": [
+        "J8.repair-account-edit-prepare: account observation during attachment validation prevents stale readiness and writes",
+        "J8.repair-account-edit-send: account observation during attachment validation prevents stale readiness and writes"
+      ],
+      "acceptanceCases": [
+        {
+          "case": "#140 sticky Board title opens a bounded keyboard-scrollable About at 783 × 872",
+          "status": "passed",
+          "attachments": [
+            {
+              "path": "synthetic/7843e255afb17e1de45d-c3e93c2090fa50ae4f04-0.png",
+              "bytes": 74576,
+              "sha256": "c7a765f19b9a5c5f0c232e43b6711063aeee41b99614463dc5400e0c7a2d3236"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-c3e93c2090fa50ae4f04-1.png",
+              "bytes": 73175,
+              "sha256": "0bea4a9e2da4c154801b8c9ff7f5d7ca2204217aec036e7c8270825a4de2ddb0"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-c3e93c2090fa50ae4f04-2.json",
+              "bytes": 630,
+              "sha256": "5f34afd9825d3606c6e8da5513f77eee633e77a5ff3f7525d538a11a0aa149d1"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-c3e93c2090fa50ae4f04-3.json",
+              "bytes": 146,
+              "sha256": "882920715c14de309b96a933593c208c70c02fc461e0261d798c1d9cd9bce2e3"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-c3e93c2090fa50ae4f04-4.json",
+              "bytes": 1009,
+              "sha256": "d99f2695dccf01dfe03a963d766e0af7c48dab31c626eaed8d088a1263e359f1"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-c3e93c2090fa50ae4f04-5.png",
+              "bytes": 86015,
+              "sha256": "8248beb5bae82fa4dff466ebce353c356ece918b53f93bc8a0a04b68334716de"
+            }
+          ],
+          "observations": {
+            "viewport": {
+              "width": 783,
+              "height": 872
+            },
+            "tallViewport": {
+              "width": 783,
+              "height": 1024
+            },
+            "tall": {
+              "height": 256,
+              "max": 256,
+              "scrollTop": 1066,
+              "scrollHeight": 1322,
+              "overflow": "auto"
+            },
+            "shape": {
+              "radii": ["0px", "0px", "12px", "12px"],
+              "color": "rgb(238, 238, 238)",
+              "category": "rgb(238, 238, 238)",
+              "sticky": "sticky",
+              "top": 60,
+              "paneTop": 60
+            },
+            "expanded": {
+              "height": 244.15625,
+              "max": 244.16000000000003,
+              "scrollTop": 0,
+              "scrollHeight": 1322,
+              "overflow": "auto"
+            },
+            "scrolled": {
+              "height": 244.15625,
+              "max": 244.16000000000003,
+              "scrollTop": 1078,
+              "scrollHeight": 1322,
+              "overflow": "auto"
+            },
+            "outline": {
+              "top": 186.171875,
+              "bottom": 13.984375,
+              "left": 6,
+              "right": 6,
+              "reach": 5,
+              "style": "solid"
+            }
+          }
+        },
+        {
+          "case": "#140 current-page refresh preserves newly focused controls and falls back when a Thread disappears",
+          "status": "passed",
+          "attachments": [
+            {
+              "path": "synthetic/7843e255afb17e1de45d-de0cd820b1159e9d0628-0.png",
+              "bytes": 84658,
+              "sha256": "1449a67137977413c10d47fa52d02643cadcd6269e6256a2330b1ed59ec50022"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-de0cd820b1159e9d0628-1.png",
+              "bytes": 80563,
+              "sha256": "046854c779ab02064e29d3ed38278cae3737b13d5c23da16c856f9c01c985121"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-de0cd820b1159e9d0628-2.json",
+              "bytes": 558,
+              "sha256": "7938ae64f14263cffbf34ccb4d9aaf9548771de90de8f9602cf55563c6699719"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-de0cd820b1159e9d0628-3.json",
+              "bytes": 726,
+              "sha256": "ed3ef3dc82a92ff1304865d3b8d0f60cf603f6fe1db024119a854d0761957d2c"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-de0cd820b1159e9d0628-4.json",
+              "bytes": 1028,
+              "sha256": "0eeec1bee0e90f00f1d9dfcfde0538e39ffeb0affa6988e29e1b6277f571daf0"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-de0cd820b1159e9d0628-5.png",
+              "bytes": 79886,
+              "sha256": "765b363bc48f1b6ceca56bf3146eeaf125b98bd3f598c89db688396189f8c878"
+            }
+          ],
+          "observations": {
+            "viewport": {
+              "width": 783,
+              "height": 872
+            },
+            "menuBounds": {
+              "x": 527,
+              "y": 116,
+              "width": 231.53125,
+              "height": 148
+            },
+            "itemBounds": {
+              "x": 535,
+              "y": 124,
+              "width": 215.53125,
+              "height": 44
+            },
+            "menuFocus": {
+              "style": "solid",
+              "reach": 0
+            },
+            "focusedAfterRefresh": "Board filters · 2",
+            "focusedAfterRemoval": "Thread 63",
+            "during": {
+              "id": "70",
+              "offset": 2
+            },
+            "after": {
+              "id": "70",
+              "offset": 2
+            },
+            "anchor": {
+              "id": "63",
+              "offset": 28
+            },
+            "requests": [
+              ["5", "2", "typeid", "3", "dateline"],
+              ["5", "2", "typeid", "3", "dateline"],
+              ["5", "2", "typeid", "3", "dateline"],
+              ["5", "2", "typeid", "3", "dateline"],
+              ["5", "2", "typeid", "3", "dateline"]
+            ]
+          }
+        },
+        {
+          "case": "#140 filtered page 2 checks stage arrivals until reveal and Retry still checks page 1",
+          "status": "passed",
+          "attachments": [
+            {
+              "path": "synthetic/7843e255afb17e1de45d-06a5ff151e857b052331-0.json",
+              "bytes": 286,
+              "sha256": "38e2ecbdd21d9016aae9aa8c64f73692c922b1b684d24f855689a454aa3d9d9d"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-06a5ff151e857b052331-1.json",
+              "bytes": 823,
+              "sha256": "62d1d169884c374f514be81269a18e904ad31d0e68f37316124732daeec0b765"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-06a5ff151e857b052331-2.json",
+              "bytes": 186,
+              "sha256": "6b3214177bb44a6adb78a469729bb29f7c69e5483f0aaa317b59ab7bad89f6c0"
+            },
+            {
+              "path": "synthetic/7843e255afb17e1de45d-06a5ff151e857b052331-3.png",
+              "bytes": 111524,
+              "sha256": "41d7b9835b54e80a1cd2dcc98281c7c2d4923eb79d1d6049b59f3ad9461aba2f"
+            }
+          ],
+          "observations": {
+            "viewport": {
+              "width": 783,
+              "height": 872
+            },
+            "before": {
+              "id": "63",
+              "offset": 8
+            },
+            "staged": {
+              "id": "63",
+              "offset": 8
+            },
+            "requests": [
+              ["5", "2", "typeid", "3", "dateline"],
+              ["5", "1", "typeid", "3", "dateline"],
+              ["5", "1", "typeid", "3", "dateline"],
+              ["5", "1", "typeid", "3", "dateline"],
+              ["5", "1", "typeid", "3", "dateline"]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "phase": "candidate-retry",
+      "label": "Edge directory timing replay",
+      "command": "npm run test:e2e -- board-groups.spec.ts --repeat-each=3 --grep UI84.stale-account-error",
+      "runId": "2026-12-06T10-05-48.958Z-msedge-Iu4KKT",
+      "browser": "msedge",
+      "browserVersions": [],
+      "candidate": {
+        "sourceRevision": "427ab36c52bffa9048780e7eb7aa70e30fa4d0f1",
+        "sourceDirty": true,
+        "userscriptSha256": "3f1c6d79185f08ad1b881fb6a370310fd1bd8f59c9d8aaadb1b58c1e8b0290b8",
+        "installedSha256": null
+      },
+      "receipt": {
+        "bytes": 77036,
+        "sha256": "e7bf3f9afcf5432ce5941a54106e4955d814afe3456dd8fefdc95fdfe7ff30c0"
+      },
+      "manifest": {
+        "bytes": 14776,
+        "sha256": "f0dd911e37e8ceb5f186a414c82c0993b4d1e8c60f5eaf29aca1bba9c2ab87c9"
+      },
+      "passed": 3,
+      "total": 3,
+      "failed": []
+    }
+  ]
+}

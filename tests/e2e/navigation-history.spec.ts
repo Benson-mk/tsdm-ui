@@ -11,7 +11,7 @@ import {
   clickThreadTool,
   loadThreadRange,
   openThreadMore,
-  openThreadPages,
+  preparePostReply,
 } from "./navigation-ui";
 import {
   revealWritingOptions,
@@ -351,9 +351,7 @@ test("J124.combined: choose a Board, keep independent positions, switch destinat
   const first = post(page, 4202);
   const second = post(page, 4302);
   await expect(first).toBeFocused();
-  await post(page, 4201)
-    .getByRole("button", { name: "Reply to this post", exact: true })
-    .click();
+  await preparePostReply(page, "4201");
   const source = await selectSourceEditor(page);
   const retained = "[b]完整保留 this addressed reply[/b]";
   await source.fill(retained);
@@ -767,6 +765,12 @@ test.describe("Cached document history", () => {
         {
           origin,
           redirect: resolved,
+          documents: [board(5), permalink, resolved],
+          fetches: [
+            `${board(5)}&tsdmapp=json`,
+            `${thread(42)}&page=1&tsdmapp=json`,
+            `${thread(43)}&page=1&tsdmapp=json`,
+          ],
           document: (url) =>
             url.searchParams.get("mod") === "forumdisplay"
               ? boardPage(5)
@@ -911,6 +915,21 @@ for (const moveBeforeMedia of [false, true]) {
       browser,
       {
         origin,
+        documents: [
+          board(5),
+          forum,
+          latest(42),
+          latest(43),
+          `${thread(42)}&page=2`,
+          `${thread(43)}&page=2`,
+        ],
+        fetches: [
+          `${board(5)}&tsdmapp=json`,
+          `${latest(42)}&tsdmapp=json`,
+          `${latest(43)}&tsdmapp=json`,
+          `${thread(42)}&page=2&tsdmapp=json`,
+          `${thread(43)}&page=2&tsdmapp=json`,
+        ],
         redirect: (url) =>
           `${thread(Number(url.searchParams.get("tid")))}&page=2#lastpost`,
         document: (url) =>
@@ -929,18 +948,25 @@ for (const moveBeforeMedia of [false, true]) {
           releaseImages = resolve;
         });
         let delayImages = false;
-        await page.route(`${origin}/cold-*.png`, async (route) => {
-          const image = images.find(({ name }) =>
-            route.request().url().endsWith(`cold-${name}.png`),
+        for (const image of images) {
+          await page.route(
+            `${origin}/cold-${image.name}.png`,
+            async (route) => {
+              const request = route.request();
+              if (
+                request.method() !== "GET" ||
+                request.resourceType() !== "image"
+              )
+                return route.fallback();
+              imageRequests.push(image.name);
+              if (delayImages) await imageGate;
+              await route.fulfill({
+                contentType: "image/svg+xml",
+                body: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="${image.height}"><rect width="16" height="${image.height}" fill="green"/></svg>`,
+              });
+            },
           );
-          if (!image) return route.abort();
-          imageRequests.push(image.name);
-          if (delayImages) await imageGate;
-          await route.fulfill({
-            contentType: "image/svg+xml",
-            body: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="${image.height}"><rect width="16" height="${image.height}" fill="green"/></svg>`,
-          });
-        });
+        }
         const awaitImages = async () => {
           for (const image of images) {
             await expect
@@ -1108,9 +1134,9 @@ test("J122.refresh: delayed reads leave the Boards drawer, position and newer se
   await row(page, 42).locator(".latest-reply").click();
   await expect(heading(page, 42)).toBeVisible();
   const target = post(page, 4202);
-  const pending = reader(page).getByText("Checking for new replies…", {
-    exact: true,
-  });
+  const pending = page
+    .locator(".conversation-heading")
+    .getByText("Checking for new replies…", { exact: true });
   const failed = reader(page).getByText("Check failed · wait 2 min", {
     exact: true,
   });
@@ -1201,8 +1227,7 @@ test("J122.latest: loaded qualified exact Post uses the current reading scope wi
   expect(requests).toHaveLength(2);
   await exactPost(post(page, 4202), 170);
   const pre = await page.evaluate(() => history.length);
-  const pages = await openThreadPages(page);
-  const latest = pages.getByRole("link", {
+  const latest = page.getByRole("link", {
     name: "Jump to latest",
     exact: true,
   });
@@ -1212,7 +1237,6 @@ test("J122.latest: loaded qualified exact Post uses the current reading scope wi
       timeout: 1500,
     });
   await latest.click();
-  await expect(pages).toBeHidden();
   await stable(page);
   const native = await page
     .getByRole("link", { name: "Continue in native forum", exact: true })
@@ -1245,9 +1269,9 @@ test("J122.refresh-unpaged: refreshing an exact Post without paging metadata pre
   const release = delay();
   await clickThreadTool(page, "Refresh thread");
   await expect.poll(() => requests.length).toBe(2);
-  const pending = reader(page).getByText("Checking for new replies…", {
-    exact: true,
-  });
+  const pending = page
+    .locator(".conversation-heading")
+    .getByText("Checking for new replies…", { exact: true });
   await expect.soft(pending).toBeAttached({ timeout: 1000 });
   await boards(page).click();
   const close = drawer(page).getByRole("button", {
@@ -1271,9 +1295,8 @@ test("J122.latest-unknown: an unanchored Last page link does not escape its auth
   const scoped = thread(44, "&authorid=9");
   const { requests } = await open(page, `${scoped}&page=1#pid4402`);
   await expect(post(page, 4402)).toBeFocused();
-  const pages = await openThreadPages(page);
   await expect(
-    pages.getByRole("link", { name: "Jump to latest", exact: true }),
+    page.getByRole("link", { name: "Jump to latest", exact: true }),
   ).toHaveCount(0, { timeout: 1500 });
   expect(requests).toEqual([`${scoped}&page=1&tsdmapp=json`]);
 });
@@ -1292,10 +1315,7 @@ test("J122.latest-loaded-end: a qualified terminal range does not reread the unf
   await exactPost(post(page, 4402), 180);
   const before = await page.evaluate(() => history.length);
   expect(requests).toHaveLength(2);
-  const pages = await openThreadPages(page);
-  await pages
-    .getByRole("link", { name: "Jump to latest", exact: true })
-    .click();
+  await page.getByRole("link", { name: "Jump to latest", exact: true }).click();
   await expect(target).toBeFocused();
   samples.latest = await postOffset(target);
   expect(requests).toHaveLength(2);
@@ -1333,10 +1353,7 @@ test("J122.latest-retained: an already loaded Latest updates the Reader without 
   const count = requests.length;
   const before = await page.evaluate(() => history.length);
   const currentBoard = page.url();
-  const pages = await openThreadPages(page);
-  await pages
-    .getByRole("link", { name: "Jump to latest", exact: true })
-    .click();
+  await page.getByRole("link", { name: "Jump to latest", exact: true }).click();
   await expect(latest).toBeFocused();
   await expect(boardHeading(page, 5)).toBeVisible();
   samples.retainedLatest = await postOffset(latest);

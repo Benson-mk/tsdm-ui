@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { withRedirectFixture } from "../http-redirect-fixture";
+import { preparePostReply } from "./navigation-ui";
 
 const origin = "https://www.tsdm39.com";
 const boardURL = `${origin}/forum.php?mod=forumdisplay&fid=5`;
@@ -21,12 +22,21 @@ for (const [name, query, target, guarded] of [
     browser,
   }, info) => {
     const link = `${origin}/forum.php?mod=redirect&${query}`;
+    const resolved = `${origin}/forum.php?mod=viewthread&tid=${target}&page=2`;
     const board = `${account}<div id="ct"><h1><a href="${boardURL}">Music discussion</a></h1></div><table id="threadlisttableid"><tbody id="normalthread_${target}"><tr><th><a class="xst" href="forum.php?mod=viewthread&tid=${target}">Target thread</a></th><td class="by"><cite>Composer Nine</cite></td><td class="num"><a>1</a><em>20</em></td><td class="by"><cite>Composer Nine</cite><em><a href="${link}">Last reply</a></em></td></tr></tbody></table>`;
     await withRedirectFixture(
       browser,
       {
         origin,
-        redirect: `${origin}/forum.php?mod=viewthread&tid=${target}&page=2#pid100`,
+        redirect: `${resolved}#pid100`,
+        documents: [threadURL, link, resolved],
+        fetches: [
+          `${threadURL}&tsdmapp=json`,
+          `${boardURL}&tsdmapp=json`,
+          `${origin}/forum.php?mod=post&action=reply&fid=5&tid=42&tsdmapp=json&reppost=100`,
+          `${link}&tsdmapp=json`,
+          `${resolved}&tsdmapp=json`,
+        ],
         document(url) {
           const mod = url.searchParams.get("mod");
           return mod === "post"
@@ -38,9 +48,7 @@ for (const [name, query, target, guarded] of [
       },
       async (page, reads, redirects) => {
         await page.goto(threadURL);
-        await page
-          .getByRole("button", { name: "Reply to this post", exact: true })
-          .click();
+        await preparePostReply(page, "100");
         const source = "[unknown=x]Original addressed source 中文[/unknown]";
         await page.getByLabel("Complete source", { exact: true }).fill(source);
         const original = await page.evaluate(

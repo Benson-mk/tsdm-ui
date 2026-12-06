@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { preparePostReply } from "./navigation-ui";
 
 const origin = "https://www.tsdm39.com";
 const boardURL = `${origin}/forum.php?mod=forumdisplay&fid=5`;
@@ -144,26 +145,47 @@ test("IM66.drawer: Boards stays modal while narrow Threads preserves list scroll
     .getByRole("link", { name: "Complete listening title 0 音樂", exact: true })
     .click();
   const results = page.locator(".results-pane");
-  await results.evaluate((node) => (node.scrollTop = 350));
+  async function positionRow(index: number) {
+    await results.evaluate((pane, index) => {
+      const row = pane.querySelectorAll("[data-thread-id]")[index]!;
+      const header = pane.querySelector(".board-header")!;
+      pane.scrollTop +=
+        row.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+    }, index);
+    await page.evaluate(
+      () =>
+        new Promise<void>((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done())),
+        ),
+    );
+  }
+  await positionRow(5);
   const anchor = () =>
     results.evaluate((pane) => {
+      const top = Math.max(
+        pane.getBoundingClientRect().top,
+        pane.querySelector(".board-header")?.getBoundingClientRect().bottom ??
+          0,
+      );
       const row = [
         ...pane.querySelectorAll<HTMLElement>("[data-thread-id]"),
-      ].find(
-        (row) =>
-          row.getBoundingClientRect().bottom >
-          pane.getBoundingClientRect().top + 1,
-      )!;
+      ].find((row) => row.getBoundingClientRect().bottom > top + 1)!;
       return {
         id: row.dataset.threadId,
-        offset:
-          row.getBoundingClientRect().top - pane.getBoundingClientRect().top,
+        offset: row.getBoundingClientRect().top - top,
       };
     });
-  const expectAnchor = async (saved: Awaited<ReturnType<typeof anchor>>) => {
-    await expect.poll(async () => (await anchor()).id).toBe(saved.id);
+  const expectAnchor = async (
+    saved: Awaited<ReturnType<typeof anchor>>,
+    phase: string,
+  ) => {
     await expect
-      .poll(async () => Math.abs((await anchor()).offset - saved.offset))
+      .poll(async () => (await anchor()).id, { message: phase })
+      .toBe(saved.id);
+    await expect
+      .poll(async () => Math.abs((await anchor()).offset - saved.offset), {
+        message: phase,
+      })
       .toBeLessThanOrEqual(1);
   };
   const offset = await anchor();
@@ -211,18 +233,18 @@ test("IM66.drawer: Boards stays modal while narrow Threads preserves list scroll
   await threads.click();
   await expect(drawer).toBeHidden();
   await expect(results).toBeVisible();
-  await expectAnchor(offset);
-  await results.evaluate((node) => (node.scrollTop = 430));
+  await expectAnchor(offset, "after closing Boards and opening Threads");
+  await positionRow(8);
   const saved = await anchor();
   await threads.click();
   await expect(results).toBeHidden();
   await expect(threads).toBeFocused();
   await threads.click();
-  await expectAnchor(saved);
+  await expectAnchor(saved, "after reopening Threads");
   await page.setViewportSize({ width: 768, height: 900 });
   await expect(drawer).toBeHidden();
   await expect(results).toBeVisible();
-  await expectAnchor(saved);
+  await expectAnchor(saved, "after docking Threads at 768px");
   expect(await original!.evaluate((node) => node.isConnected)).toBe(true);
   await boards.click();
   await page.setViewportSize({ width: 959, height: 900 });
@@ -301,10 +323,7 @@ for (const width of [900, 390])
     await page.setViewportSize({ width, height: 900 });
     const ledger = await open(page, threadURL);
     const reader = page.locator(".reading-pane");
-    await page
-      .getByRole("button", { name: "Reply to this post", exact: true })
-      .first()
-      .click();
+    await preparePostReply(page);
     const editor = page.getByLabel("Complete source", { exact: true });
     await editor.fill("[unknown=x]Keep exact addressed writing 中文[/unknown]");
     const original = await editor.elementHandle();
@@ -430,10 +449,7 @@ test("IM66.editor-continuity: pane movement retains the editor selection, undo a
 }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   const ledger = await open(page, threadURL);
-  await page
-    .getByRole("button", { name: "Reply to this post", exact: true })
-    .first()
-    .click();
+  await preparePostReply(page);
   const editor = page.getByLabel("Complete source", { exact: true });
   await editor.fill("Original addressed source 中文");
   await editor.press("End");

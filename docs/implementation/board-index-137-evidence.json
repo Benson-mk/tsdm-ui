@@ -1,0 +1,2291 @@
+{
+  "issue": 137,
+  "mode": "synthetic-network-edge",
+  "runs": [
+    {
+      "purpose": "Failure-first Board width, anchor and safe-area assertions",
+      "evidencePackage": "evidence/runs/2026-12-06T09-17-31.065Z-msedge-xFELe1",
+      "testFilter": {
+        "mode": "include",
+        "pattern": "B1\\.|D3\\.|UI92.browsing-edges"
+      },
+      "runtime": {
+        "channel": "msedge",
+        "browserVersions": ["158.0.4370.61"],
+        "node": "v24.22.0",
+        "playwright": "1.64.1"
+      },
+      "candidate": {
+        "sourceRevision": "a5939f5afd6b36850f30d808516cc82a15d0865e",
+        "sourceDirty": true,
+        "userscriptSha256": "97ce6d3152c30a4d7cda2645cc4b6df9b815dcbe93759ce1ab1608db66d06f60",
+        "installedSha256": null
+      },
+      "status": "failed",
+      "counts": {
+        "failed": 4,
+        "passed": 4
+      },
+      "cases": [
+        {
+          "name": "UI92.browsing-edges: unselected results own the outside right edge and compact reply owns the bottom reserve once",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 48",
+              "Received: 24"
+            ]
+          ]
+        },
+        {
+          "name": "B1.desktop: Board index uses the available width for flat rows and docks at 300px after selection",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 1064",
+              "Received: 300"
+            ]
+          ]
+        },
+        {
+          "name": "B1.desktop-pointer: visible row survives opening, switching and Back without refetch",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBeLessThan(expected)",
+              "Expected: < 300",
+              "Received:   300"
+            ]
+          ]
+        },
+        {
+          "name": "B1.desktop-keyboard: visible row survives opening, switching and Back without refetch",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBeLessThan(expected)",
+              "Expected: < 300",
+              "Received:   300"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "purpose": "Failure-first breakpoint, width and empty Reader assertions",
+      "evidencePackage": "evidence/runs/2026-12-06T09-18-17.845Z-msedge-QTbfX2",
+      "testFilter": {
+        "mode": "include",
+        "pattern": "UI82.browse-first|D2-D5.details|B1.desktop:"
+      },
+      "runtime": {
+        "channel": "msedge",
+        "browserVersions": ["158.0.4370.61"],
+        "node": "v24.22.0",
+        "playwright": "1.64.1"
+      },
+      "candidate": {
+        "sourceRevision": "a5939f5afd6b36850f30d808516cc82a15d0865e",
+        "sourceDirty": true,
+        "userscriptSha256": "97ce6d3152c30a4d7cda2645cc4b6df9b815dcbe93759ce1ab1608db66d06f60",
+        "installedSha256": null
+      },
+      "status": "failed",
+      "counts": {
+        "failed": 3
+      },
+      "cases": [
+        {
+          "name": "D2-D5.details: count disclosure keeps focus and row-relative bounds without navigation",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(locator).toBeHidden() failed",
+              "Expected: hidden",
+              "Received: visible"
+            ]
+          ]
+        },
+        {
+          "name": "UI82.browse-first: fresh results use the available Board width and narrow Threads retains reader and cross-board context",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 768",
+              "Received: 300"
+            ]
+          ]
+        },
+        {
+          "name": "B1.desktop: Board index uses the available width for flat rows and docks at 300px after selection",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 1064",
+              "Received: 300"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "purpose": "Unmodified bottom inset assertion",
+      "evidencePackage": "evidence/runs/2026-12-06T09-20-06.313Z-msedge-eeCSXw",
+      "testFilter": {
+        "mode": "include",
+        "pattern": "UI92.browsing-edges"
+      },
+      "runtime": {
+        "channel": "msedge",
+        "browserVersions": [],
+        "node": "v24.22.0",
+        "playwright": "1.64.1"
+      },
+      "candidate": {
+        "sourceRevision": "a5939f5afd6b36850f30d808516cc82a15d0865e",
+        "sourceDirty": true,
+        "userscriptSha256": "97ce6d3152c30a4d7cda2645cc4b6df9b815dcbe93759ce1ab1608db66d06f60",
+        "installedSha256": null
+      },
+      "status": "failed",
+      "counts": {
+        "failed": 1
+      },
+      "cases": [
+        {
+          "name": "UI92.browsing-edges: unselected results own the outside right edge and compact reply owns the bottom reserve once",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 40",
+              "Received: 0"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "purpose": "Unmodified safe-edge matrix in Chrome",
+      "evidencePackage": "evidence/runs/2026-12-06T09-22-19.947Z-chrome-Lbsisw",
+      "testFilter": {
+        "mode": "include",
+        "pattern": "UI92.matrix-"
+      },
+      "runtime": {
+        "channel": "chrome",
+        "browserVersions": [],
+        "node": "v24.22.0",
+        "playwright": "1.64.1"
+      },
+      "candidate": {
+        "sourceRevision": "a5939f5afd6b36850f30d808516cc82a15d0865e",
+        "sourceDirty": true,
+        "userscriptSha256": "97ce6d3152c30a4d7cda2645cc4b6df9b815dcbe93759ce1ab1608db66d06f60",
+        "installedSha256": null
+      },
+      "status": "failed",
+      "counts": {
+        "failed": 10,
+        "passed": 4
+      },
+      "cases": [
+        {
+          "name": "UI92.matrix-375: portrait safe edges retain a visible reading character, writing selection and direct resizing at 560px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 44",
+              "Received: 8"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-504: lateral safe edges retain a visible reading character, writing selection and direct resizing at 420px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 48",
+              "Received: 8"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-589: current safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 40",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-714: lateral safe edges retain a visible reading character, writing selection and direct resizing at 420px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 52",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-717: portrait safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 48",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-734: current safe edges retain a visible reading character, writing selection and direct resizing at 420px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 40",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-767: lateral safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 52",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-768: portrait safe edges retain a visible reading character, writing selection and direct resizing at 420px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 48",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-779: current safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 40",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-959: lateral safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 52",
+              "Received: 12"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "purpose": "Unmodified safe-edge matrix and full-canvas writing in Edge",
+      "evidencePackage": "evidence/runs/2026-12-06T09-23-22.578Z-msedge-BPIkKk",
+      "testFilter": {
+        "mode": "include",
+        "pattern": "UI92.matrix-|UI82.fresh-writing"
+      },
+      "runtime": {
+        "channel": "msedge",
+        "browserVersions": [],
+        "node": "v24.22.0",
+        "playwright": "1.64.1"
+      },
+      "candidate": {
+        "sourceRevision": "a5939f5afd6b36850f30d808516cc82a15d0865e",
+        "sourceDirty": true,
+        "userscriptSha256": "97ce6d3152c30a4d7cda2645cc4b6df9b815dcbe93759ce1ab1608db66d06f60",
+        "installedSha256": null
+      },
+      "status": "failed",
+      "counts": {
+        "failed": 10,
+        "passed": 4,
+        "timedOut": 1
+      },
+      "cases": [
+        {
+          "name": "UI92.matrix-375: portrait safe edges retain a visible reading character, writing selection and direct resizing at 560px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 44",
+              "Received: 8"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-504: lateral safe edges retain a visible reading character, writing selection and direct resizing at 420px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 48",
+              "Received: 8"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-589: current safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 40",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-714: lateral safe edges retain a visible reading character, writing selection and direct resizing at 420px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 52",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-717: portrait safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 48",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-734: current safe edges retain a visible reading character, writing selection and direct resizing at 420px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 40",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-767: lateral safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 52",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-768: portrait safe edges retain a visible reading character, writing selection and direct resizing at 420px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 48",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-779: current safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 40",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-959: lateral safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 52",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI82.fresh-writing: a new writing context stays reachable from browse-first navigation without a selected thread",
+          "status": "timedOut",
+          "failures": [
+            ["Test timeout of 10000ms exceeded."],
+            ["Error: locator.click: Test timeout of 10000ms exceeded."]
+          ]
+        }
+      ]
+    },
+    {
+      "purpose": "Unmodified cross-Board Reader and full-canvas writing",
+      "evidencePackage": "evidence/runs/2026-12-06T09-24-16.487Z-chrome-wnDyoO",
+      "testFilter": {
+        "mode": "include",
+        "pattern": "IM65.browse|UI82.fresh-writing"
+      },
+      "runtime": {
+        "channel": "chrome",
+        "browserVersions": [],
+        "node": "v24.22.0",
+        "playwright": "1.64.1"
+      },
+      "candidate": {
+        "sourceRevision": "a5939f5afd6b36850f30d808516cc82a15d0865e",
+        "sourceDirty": true,
+        "userscriptSha256": "97ce6d3152c30a4d7cda2645cc4b6df9b815dcbe93759ce1ab1608db66d06f60",
+        "installedSha256": null
+      },
+      "status": "failed",
+      "counts": {
+        "timedOut": 1,
+        "failed": 1
+      },
+      "cases": [
+        {
+          "name": "UI82.fresh-writing: a new writing context stays reachable from browse-first navigation without a selected thread",
+          "status": "timedOut",
+          "failures": [
+            ["Test timeout of 10000ms exceeded."],
+            ["Error: locator.click: Test timeout of 10000ms exceeded."]
+          ]
+        },
+        {
+          "name": "IM65.browse: another board and filter retain reading while history restores both contexts",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBeLessThanOrEqual(expected)",
+              "Expected: <= 1",
+              "Received:    700"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "purpose": "Initial wider Edge regression",
+      "evidencePackage": "evidence/runs/2026-12-06T09-20-59.613Z-msedge-VsD6OC",
+      "testFilter": {
+        "mode": "exclude",
+        "pattern": "real-timer"
+      },
+      "runtime": {
+        "channel": "msedge",
+        "browserVersions": ["158.0.4370.61"],
+        "node": "v24.22.0",
+        "playwright": "1.64.1"
+      },
+      "candidate": {
+        "sourceRevision": "a5939f5afd6b36850f30d808516cc82a15d0865e",
+        "sourceDirty": true,
+        "userscriptSha256": "bda9321e3b778078fa7d2f5f9c1932ea9cea42b1342e8a2a1d197ee649a612d4",
+        "installedSha256": null
+      },
+      "status": "failed",
+      "counts": {
+        "timedOut": 2,
+        "passed": 116,
+        "failed": 13
+      },
+      "cases": [
+        {
+          "name": "UI90.stage-reveal: checks stage stable new identities without moving rows or retained reading; explicit reveal merges once",
+          "status": "timedOut",
+          "failures": [
+            ["Test timeout of 30000ms exceeded while setting up \"context\"."],
+            ["TypeError: Cannot read properties of null (reading 'newPage')"],
+            ["Error: browser.newContext: Test ended."]
+          ]
+        },
+        {
+          "name": "UI92.matrix-375: portrait safe edges retain a visible reading character, writing selection and direct resizing at 560px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 44",
+              "Received: 8"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-504: lateral safe edges retain a visible reading character, writing selection and direct resizing at 420px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 48",
+              "Received: 8"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-589: current safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 40",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-714: lateral safe edges retain a visible reading character, writing selection and direct resizing at 420px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 52",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-717: portrait safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 48",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-734: current safe edges retain a visible reading character, writing selection and direct resizing at 420px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 40",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-767: lateral safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 52",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-768: portrait safe edges retain a visible reading character, writing selection and direct resizing at 420px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 48",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-779: current safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 40",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-959: lateral safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 52",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "Pane.icons-desktop: soft thread rows and compact icon counts retain selection and keyboard boundaries",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(locator).toHaveCSS(expected) failed",
+              "Expected: \"rgba(0, 0, 0, 0.06) 0px 4px 16px 0px\"",
+              "Received: \"none\""
+            ]
+          ]
+        },
+        {
+          "name": "Pane.icons-dark: soft thread rows and compact icon counts retain selection and keyboard boundaries",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(locator).toHaveCSS(expected) failed",
+              "Expected: \"rgba(0, 0, 0, 0.06) 0px 4px 16px 0px\"",
+              "Received: \"none\""
+            ]
+          ]
+        },
+        {
+          "name": "UI82.fresh-writing: a new writing context stays reachable from browse-first navigation without a selected thread",
+          "status": "timedOut",
+          "failures": [
+            ["Test timeout of 30000ms exceeded."],
+            ["Error: locator.click: Test timeout of 30000ms exceeded."]
+          ]
+        },
+        {
+          "name": "IM65.browse: another board and filter retain reading while history restores both contexts",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBeGreaterThan(expected)",
+              "Expected: > 0",
+              "Received:   0"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "purpose": "Initial wider Chrome regression",
+      "evidencePackage": "evidence/runs/2026-12-06T09-20-59.613Z-chrome-qhRb5u",
+      "testFilter": {
+        "mode": "exclude",
+        "pattern": "real-timer"
+      },
+      "runtime": {
+        "channel": "chrome",
+        "browserVersions": ["158.0.8127.108"],
+        "node": "v24.22.0",
+        "playwright": "1.64.1"
+      },
+      "candidate": {
+        "sourceRevision": "a5939f5afd6b36850f30d808516cc82a15d0865e",
+        "sourceDirty": true,
+        "userscriptSha256": "bda9321e3b778078fa7d2f5f9c1932ea9cea42b1342e8a2a1d197ee649a612d4",
+        "installedSha256": null
+      },
+      "status": "failed",
+      "counts": {
+        "passed": 117,
+        "failed": 13,
+        "timedOut": 1
+      },
+      "cases": [
+        {
+          "name": "UI92.matrix-375: portrait safe edges retain a visible reading character, writing selection and direct resizing at 560px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 44",
+              "Received: 8"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-504: lateral safe edges retain a visible reading character, writing selection and direct resizing at 420px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 48",
+              "Received: 8"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-589: current safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 40",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-714: lateral safe edges retain a visible reading character, writing selection and direct resizing at 420px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 52",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-717: portrait safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 48",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-734: current safe edges retain a visible reading character, writing selection and direct resizing at 420px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 40",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-767: lateral safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 52",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-768: portrait safe edges retain a visible reading character, writing selection and direct resizing at 420px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 48",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-779: current safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 40",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "UI92.matrix-959: lateral safe edges retain a visible reading character, writing selection and direct resizing at 520px height",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBe(expected) // Object.is equality",
+              "Expected: 52",
+              "Received: 12"
+            ]
+          ]
+        },
+        {
+          "name": "Pane.icons-desktop: soft thread rows and compact icon counts retain selection and keyboard boundaries",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(locator).toHaveCSS(expected) failed",
+              "Expected: \"rgba(0, 0, 0, 0.06) 0px 4px 16px 0px\"",
+              "Received: \"none\""
+            ]
+          ]
+        },
+        {
+          "name": "Pane.icons-dark: soft thread rows and compact icon counts retain selection and keyboard boundaries",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(locator).toHaveCSS(expected) failed",
+              "Expected: \"rgba(0, 0, 0, 0.06) 0px 4px 16px 0px\"",
+              "Received: \"none\""
+            ]
+          ]
+        },
+        {
+          "name": "UI82.fresh-writing: a new writing context stays reachable from browse-first navigation without a selected thread",
+          "status": "timedOut",
+          "failures": [
+            ["Test timeout of 30000ms exceeded."],
+            ["Error: locator.click: Test timeout of 30000ms exceeded."]
+          ]
+        },
+        {
+          "name": "IM65.browse: another board and filter retain reading while history restores both contexts",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBeGreaterThan(expected)",
+              "Expected: > 0",
+              "Received:   0"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "purpose": "Isolated candidate cross-Board Reader shift in Edge",
+      "evidencePackage": "evidence/runs/2026-12-06T09-24-36.730Z-msedge-L2OZA4",
+      "testFilter": {
+        "mode": "include",
+        "pattern": "B1\\.|D2-D5.details|UI82.browse-first|UI92.browsing-edges|Pane\\.icons|IM65.browse|UI90.stage-reveal"
+      },
+      "runtime": {
+        "channel": "msedge",
+        "browserVersions": ["158.0.4370.61"],
+        "node": "v24.22.0",
+        "playwright": "1.64.1"
+      },
+      "candidate": {
+        "sourceRevision": "a5939f5afd6b36850f30d808516cc82a15d0865e",
+        "sourceDirty": true,
+        "userscriptSha256": "bda9321e3b778078fa7d2f5f9c1932ea9cea42b1342e8a2a1d197ee649a612d4",
+        "installedSha256": null
+      },
+      "status": "failed",
+      "counts": {
+        "passed": 14,
+        "failed": 1
+      },
+      "cases": [
+        {
+          "name": "IM65.browse: another board and filter retain reading while history restores both contexts",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBeLessThanOrEqual(expected)",
+              "Expected: <= 1",
+              "Received:    700"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "purpose": "Isolated candidate cross-Board Reader shift in Chrome",
+      "evidencePackage": "evidence/runs/2026-12-06T09-24-45.320Z-chrome-UXilZ1",
+      "testFilter": {
+        "mode": "include",
+        "pattern": "B1\\.|D2-D5.details|UI82.browse-first|UI92.browsing-edges|Pane\\.icons|IM65.browse|UI90.stage-reveal"
+      },
+      "runtime": {
+        "channel": "chrome",
+        "browserVersions": ["158.0.8127.108"],
+        "node": "v24.22.0",
+        "playwright": "1.64.1"
+      },
+      "candidate": {
+        "sourceRevision": "a5939f5afd6b36850f30d808516cc82a15d0865e",
+        "sourceDirty": true,
+        "userscriptSha256": "bda9321e3b778078fa7d2f5f9c1932ea9cea42b1342e8a2a1d197ee649a612d4",
+        "installedSha256": null
+      },
+      "status": "failed",
+      "counts": {
+        "passed": 14,
+        "failed": 1
+      },
+      "cases": [
+        {
+          "name": "IM65.browse: another board and filter retain reading while history restores both contexts",
+          "status": "failed",
+          "failures": [
+            [
+              "Error: expect(received).toBeLessThanOrEqual(expected)",
+              "Expected: <= 1",
+              "Received:    700"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "purpose": "Final Edge acceptance and regression",
+      "evidencePackage": "evidence/runs/2026-12-06T09-25-14.308Z-msedge-x3bh9l",
+      "testFilter": {
+        "mode": "exclude",
+        "pattern": "real-timer|UI82\\.fresh-writing|IM65\\.browse|UI92\\.matrix-(375|504|589|714|717|734|767|768|779|959):"
+      },
+      "runtime": {
+        "channel": "msedge",
+        "browserVersions": ["158.0.4370.61"],
+        "node": "v24.22.0",
+        "playwright": "1.64.1"
+      },
+      "candidate": {
+        "sourceRevision": "a5939f5afd6b36850f30d808516cc82a15d0865e",
+        "sourceDirty": true,
+        "userscriptSha256": "bda9321e3b778078fa7d2f5f9c1932ea9cea42b1342e8a2a1d197ee649a612d4",
+        "installedSha256": null
+      },
+      "status": "passed",
+      "counts": {
+        "passed": 119
+      },
+      "cases": [
+        {
+          "name": "UI90.stage-reveal: checks stage stable new identities without moving rows or retained reading; explicit reveal merges once",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/7843e255afb17e1de45d-2d16c4763a6a45595df9-0.json",
+              "bytes": 251,
+              "sha256": "4d00c470e4cc14a44c2017ba53abc86f5b72e6dcaaf16628b6fd3df50cdf6c28"
+            },
+            {
+              "file": "synthetic/7843e255afb17e1de45d-2d16c4763a6a45595df9-1.json",
+              "bytes": 490,
+              "sha256": "c2a9b1baa9304e8ca1b334274efe78247d413ed414e9b3206ef352617ac8567d"
+            },
+            {
+              "file": "synthetic/7843e255afb17e1de45d-2d16c4763a6a45595df9-2.json",
+              "bytes": 214,
+              "sha256": "03ae0ba0d02009872efcb956f5eefaf1890d89e1f5cf5f56aa945f3726920c9f"
+            },
+            {
+              "file": "synthetic/7843e255afb17e1de45d-2d16c4763a6a45595df9-3.png",
+              "bytes": 144242,
+              "sha256": "35afbf2c4cd1eacef56916c514283f0dbb8146057f81b79efa50c4f6a29a145a"
+            }
+          ]
+        },
+        {
+          "name": "UI92.browsing-edges: unselected results own the outside right edge and compact reply owns the bottom reserve once",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/527f2fb5b2a781a751ca-eef8272efdf494ba947d-0.json",
+              "bytes": 524,
+              "sha256": "cfc29b9791dd385551cecb5e2921d8504524aa7a068b1956c005b904959844b3"
+            },
+            {
+              "file": "synthetic/527f2fb5b2a781a751ca-eef8272efdf494ba947d-1.json",
+              "bytes": 249,
+              "sha256": "264d8d8aad553e57d882758077ba4f67c7c507efee4343e2aa439c31c23a0c69"
+            },
+            {
+              "file": "synthetic/527f2fb5b2a781a751ca-eef8272efdf494ba947d-2.json",
+              "bytes": 779,
+              "sha256": "06e19d650cd32190eded051509523554b4e1bd0d94e2f6a4610970d5e4482c60"
+            },
+            {
+              "file": "synthetic/527f2fb5b2a781a751ca-eef8272efdf494ba947d-3.png",
+              "bytes": 28852,
+              "sha256": "622ebdbf044faf0c206e980f29def91ac8f0eadcf16c0735402be776c7175ab5"
+            }
+          ]
+        },
+        {
+          "name": "Pane.icons-desktop: Board index and compact row surfaces retain selection and keyboard boundaries",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/71275c6af43b362e8d02-b054de598eb7227f69cc-0.png",
+              "bytes": 49255,
+              "sha256": "f06859101c459a812893cd32e32625101393717f8a59b5b1c5e03522e6b4aa70"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-b054de598eb7227f69cc-1.json",
+              "bytes": 269,
+              "sha256": "70353eba27270181dc306554f1fcacc393cf5837460921eaaba4bc0fc1b42d92"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-b054de598eb7227f69cc-2.png",
+              "bytes": 71871,
+              "sha256": "2d1b44fb150f4f3047021287697d05b7118fc6c30033b8f62d65e6dc145161ec"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-b054de598eb7227f69cc-3.json",
+              "bytes": 188,
+              "sha256": "129250ad1b595359a73a5447b1c7e0eb146fbec6c64fb8a6098ac00f25e63f2f"
+            }
+          ]
+        },
+        {
+          "name": "Pane.icons-narrow: Board index and compact row surfaces retain selection and keyboard boundaries",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/71275c6af43b362e8d02-2f5bf1f483313b70c708-0.png",
+              "bytes": 31790,
+              "sha256": "eda99916829ff5aa6b03def2c9dc6f31c32c61dccc0e7b68085d986856ee4ddd"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-2f5bf1f483313b70c708-1.json",
+              "bytes": 269,
+              "sha256": "70353eba27270181dc306554f1fcacc393cf5837460921eaaba4bc0fc1b42d92"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-2f5bf1f483313b70c708-2.png",
+              "bytes": 32049,
+              "sha256": "39121ae2e0adb6d99bb6e9f978577c59eefb782b9c70e84e5da7dcb7d68434d4"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-2f5bf1f483313b70c708-3.json",
+              "bytes": 188,
+              "sha256": "129250ad1b595359a73a5447b1c7e0eb146fbec6c64fb8a6098ac00f25e63f2f"
+            }
+          ]
+        },
+        {
+          "name": "Pane.icons-dark: Board index and compact row surfaces retain selection and keyboard boundaries",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/71275c6af43b362e8d02-450fd50163bcc685347c-0.png",
+              "bytes": 50642,
+              "sha256": "1c465dfc3d89c46aa90d7431a25323cf474b90866f86910ace817807b4ce9002"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-450fd50163bcc685347c-1.json",
+              "bytes": 269,
+              "sha256": "70353eba27270181dc306554f1fcacc393cf5837460921eaaba4bc0fc1b42d92"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-450fd50163bcc685347c-2.png",
+              "bytes": 69734,
+              "sha256": "b955bd4b3f3a1f1f5d1f3ce5d93bb2db7aaa4719cd128d238f9b47154096c4d0"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-450fd50163bcc685347c-3.json",
+              "bytes": 188,
+              "sha256": "129250ad1b595359a73a5447b1c7e0eb146fbec6c64fb8a6098ac00f25e63f2f"
+            }
+          ]
+        },
+        {
+          "name": "Pane.icons-forced: Board index and compact row surfaces retain selection and keyboard boundaries",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/71275c6af43b362e8d02-1c4d0a92db9a3845d122-0.png",
+              "bytes": 51236,
+              "sha256": "b0256b3979deac1f40cdd8eb97f6dc8f349390e7ef0dc6835e684322ae29100d"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-1c4d0a92db9a3845d122-1.json",
+              "bytes": 269,
+              "sha256": "b961465ca8631d0960c9583fdda3d54b0f68024b8c6eb362a31cf622e9cfa6be"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-1c4d0a92db9a3845d122-2.png",
+              "bytes": 70337,
+              "sha256": "32ea98b8d4684edc182e4859e5c587daced76cd3fb0026d747b6ca380811dc12"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-1c4d0a92db9a3845d122-3.json",
+              "bytes": 188,
+              "sha256": "129250ad1b595359a73a5447b1c7e0eb146fbec6c64fb8a6098ac00f25e63f2f"
+            }
+          ]
+        },
+        {
+          "name": "D2-D5.details: count disclosure keeps focus and row-relative bounds without navigation",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/a292a8bc308b12a71818-1fb57568f045d8d29582-0.json",
+              "bytes": 504,
+              "sha256": "1d7ee0706dc273e963ab4cc5e5f889579217df0960cba95c2b05dc6e6613a977"
+            },
+            {
+              "file": "synthetic/a292a8bc308b12a71818-1fb57568f045d8d29582-1.png",
+              "bytes": 51202,
+              "sha256": "9eac7a579a85d2dd92215010535f0aa684c85ce6361c2f3a3b342384d18b8d5f"
+            }
+          ]
+        },
+        {
+          "name": "UI82.browse-first: fresh results use the available Board width and narrow Threads retains reader and cross-board context",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/c47a15d2593b012a0a3d-fe4e91aa12b94af947e4-0.json",
+              "bytes": 323,
+              "sha256": "84e0fa6abbb2d518c96f48e4c23d73f07513674df10eed913476ce980731a344"
+            },
+            {
+              "file": "synthetic/c47a15d2593b012a0a3d-fe4e91aa12b94af947e4-1.json",
+              "bytes": 329,
+              "sha256": "2dc5cb971e7dae92493b73aecca3cfd7c96cd7f3b71c221a78a52dcbf286ba06"
+            },
+            {
+              "file": "synthetic/c47a15d2593b012a0a3d-fe4e91aa12b94af947e4-2.json",
+              "bytes": 761,
+              "sha256": "c0ec0de28ac5fe9a2af076dac84bf418fb326671fc0546de24cfe47c38cb9f81"
+            },
+            {
+              "file": "synthetic/c47a15d2593b012a0a3d-fe4e91aa12b94af947e4-3.png",
+              "bytes": 21112,
+              "sha256": "6099d5625da1ffe005bd03186953e52225735e0aceb126e192ff965bf4592071"
+            }
+          ]
+        },
+        {
+          "name": "B1.desktop: Board index uses the available width for flat rows and docks at 300px after selection",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-3ee9e7278537ba9683f3-0.png",
+              "bytes": 164778,
+              "sha256": "3dc9c817d8575c301c99df0e1555f8411d3e540b6081370710593facfa8dfd78"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-3ee9e7278537ba9683f3-1.json",
+              "bytes": 585,
+              "sha256": "beedf37a3276796c614b439a35239fd29ad62e31eb50a57bc53b653be830866a",
+              "data": {
+                "before": {
+                  "viewport": {
+                    "width": 1280,
+                    "height": 900
+                  },
+                  "availableWidth": 1064,
+                  "width": 1064,
+                  "left": 216,
+                  "rowWidth": 1016,
+                  "latestLeft": 855.1875,
+                  "titleRight": 835.1875,
+                  "shadow": "none",
+                  "background": "rgba(0, 0, 0, 0)",
+                  "accent": "#ebf5e8",
+                  "color": "rgb(0, 0, 0)",
+                  "focusStyle": "none",
+                  "focusWidth": 3
+                },
+                "after": {
+                  "viewport": {
+                    "width": 1280,
+                    "height": 900
+                  },
+                  "availableWidth": 1064,
+                  "width": 300,
+                  "left": 216,
+                  "rowWidth": 252,
+                  "latestLeft": 254,
+                  "titleRight": 478,
+                  "shadow": "rgba(0, 0, 0, 0.06) 0px 4px 16px 0px",
+                  "background": "rgb(235, 245, 232)",
+                  "accent": "#ebf5e8",
+                  "color": "rgb(0, 0, 0)",
+                  "focusStyle": "solid",
+                  "focusWidth": 3
+                }
+              }
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-3ee9e7278537ba9683f3-2.json",
+              "bytes": 271,
+              "sha256": "b1306ee6b0273491e455e39ea9ff0dcb14e6ea312ea1e31d1b56760831f3fe9e",
+              "data": {
+                "viewport": {
+                  "width": 1280,
+                  "height": 900
+                },
+                "availableWidth": 1064,
+                "width": 1064,
+                "left": 216,
+                "rowWidth": 1016,
+                "latestLeft": 855.1875,
+                "titleRight": 835.1875,
+                "shadow": "none",
+                "background": "rgba(0, 0, 0, 0)",
+                "accent": "#ebf5e8",
+                "color": "rgb(0, 0, 0)",
+                "focusStyle": "none",
+                "focusWidth": 3
+              }
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-3ee9e7278537ba9683f3-3.png",
+              "bytes": 118266,
+              "sha256": "fb5c05108d0d0548940ddc0b8526eb6069415f02108c936825726bf566d7bc0a"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-3ee9e7278537ba9683f3-4.json",
+              "bytes": 188,
+              "sha256": "129250ad1b595359a73a5447b1c7e0eb146fbec6c64fb8a6098ac00f25e63f2f",
+              "data": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=42&tsdmapp=json",
+                  "method": "GET"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "B1.desktop-pointer: visible row survives opening, switching and Back without refetch",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-fab871dd7045c30f83bd-0.png",
+              "bytes": 129359,
+              "sha256": "ad24d661998ac12af873a506bd3ffe242b51dac515be05d6f5bf1096015c7467"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-fab871dd7045c30f83bd-1.json",
+              "bytes": 358,
+              "sha256": "491d067551472e90acd1b7bd95f94f73e0f58dca8fe75ba3d3d3b6db0d6069f0",
+              "data": [
+                {
+                  "phase": "index",
+                  "id": "54",
+                  "offset": -46,
+                  "scrollTop": 850,
+                  "viewport": {
+                    "width": 1280,
+                    "height": 900
+                  },
+                  "width": 1064,
+                  "x": 216
+                },
+                {
+                  "phase": "docked",
+                  "id": "54",
+                  "offset": -46.5,
+                  "scrollTop": 1752,
+                  "viewport": {
+                    "width": 1280,
+                    "height": 900
+                  },
+                  "width": 300,
+                  "x": 216
+                },
+                {
+                  "phase": "returned",
+                  "id": "54",
+                  "offset": -46,
+                  "scrollTop": 850,
+                  "viewport": {
+                    "width": 1280,
+                    "height": 900
+                  },
+                  "width": 1064,
+                  "x": 216
+                }
+              ]
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-fab871dd7045c30f83bd-2.png",
+              "bytes": 183859,
+              "sha256": "6d599dee581c789e80bb2fc72bce60291e76d410de62ca5d01c2979a146bbf2c"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-fab871dd7045c30f83bd-3.json",
+              "bytes": 281,
+              "sha256": "c1eeb8517d85f78f207b908d02ebd22e70488bfeb42f099dac1c4961b36863b6",
+              "data": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=56&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=57&tsdmapp=json",
+                  "method": "GET"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "B1.desktop-keyboard: visible row survives opening, switching and Back without refetch",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-55d505bcb72cfab0c3dc-0.png",
+              "bytes": 129432,
+              "sha256": "743459c910229681459dcbde430f3ac19f5191298e5a2718c63eda2c5ac4e69b"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-55d505bcb72cfab0c3dc-1.json",
+              "bytes": 358,
+              "sha256": "491d067551472e90acd1b7bd95f94f73e0f58dca8fe75ba3d3d3b6db0d6069f0",
+              "data": [
+                {
+                  "phase": "index",
+                  "id": "54",
+                  "offset": -46,
+                  "scrollTop": 850,
+                  "viewport": {
+                    "width": 1280,
+                    "height": 900
+                  },
+                  "width": 1064,
+                  "x": 216
+                },
+                {
+                  "phase": "docked",
+                  "id": "54",
+                  "offset": -46.5,
+                  "scrollTop": 1752,
+                  "viewport": {
+                    "width": 1280,
+                    "height": 900
+                  },
+                  "width": 300,
+                  "x": 216
+                },
+                {
+                  "phase": "returned",
+                  "id": "54",
+                  "offset": -46,
+                  "scrollTop": 850,
+                  "viewport": {
+                    "width": 1280,
+                    "height": 900
+                  },
+                  "width": 1064,
+                  "x": 216
+                }
+              ]
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-55d505bcb72cfab0c3dc-2.png",
+              "bytes": 183859,
+              "sha256": "6d599dee581c789e80bb2fc72bce60291e76d410de62ca5d01c2979a146bbf2c"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-55d505bcb72cfab0c3dc-3.json",
+              "bytes": 281,
+              "sha256": "c1eeb8517d85f78f207b908d02ebd22e70488bfeb42f099dac1c4961b36863b6",
+              "data": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=56&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=57&tsdmapp=json",
+                  "method": "GET"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "B1.narrow-Threads: hidden list restores the same row after 130% text reflow",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-00fccbb0473586c5ce35-0.json",
+              "bytes": 203,
+              "sha256": "dc559b6e87484c2d6d2a8908851da54ed22a85b341c285075d12c64068be38a8",
+              "data": [
+                {
+                  "id": "47",
+                  "offset": -76.375,
+                  "scrollTop": 850,
+                  "viewport": {
+                    "width": 390,
+                    "height": 844
+                  },
+                  "width": 390,
+                  "x": 0
+                },
+                {
+                  "id": "47",
+                  "offset": -76.875,
+                  "scrollTop": 918,
+                  "viewport": {
+                    "width": 390,
+                    "height": 844
+                  },
+                  "width": 390,
+                  "x": 0
+                }
+              ]
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-00fccbb0473586c5ce35-1.png",
+              "bytes": 80719,
+              "sha256": "012487e704a6d3cd9ec6bada4d40d8d0950197eb180e1d0e67c402d4ef21db90"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-00fccbb0473586c5ce35-2.json",
+              "bytes": 188,
+              "sha256": "5ed50168b523ae7001b3b26c228b78601638e25ee9374843c95b760eff8944ee",
+              "data": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=48&tsdmapp=json",
+                  "method": "GET"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "B1.narrow-Back: hidden list restores the same row after 130% text reflow",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-5ff6bb42b401133471ff-0.json",
+              "bytes": 203,
+              "sha256": "dc559b6e87484c2d6d2a8908851da54ed22a85b341c285075d12c64068be38a8",
+              "data": [
+                {
+                  "id": "47",
+                  "offset": -76.375,
+                  "scrollTop": 850,
+                  "viewport": {
+                    "width": 390,
+                    "height": 844
+                  },
+                  "width": 390,
+                  "x": 0
+                },
+                {
+                  "id": "47",
+                  "offset": -76.875,
+                  "scrollTop": 918,
+                  "viewport": {
+                    "width": 390,
+                    "height": 844
+                  },
+                  "width": 390,
+                  "x": 0
+                }
+              ]
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-5ff6bb42b401133471ff-1.png",
+              "bytes": 80719,
+              "sha256": "012487e704a6d3cd9ec6bada4d40d8d0950197eb180e1d0e67c402d4ef21db90"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-5ff6bb42b401133471ff-2.json",
+              "bytes": 188,
+              "sha256": "5ed50168b523ae7001b3b26c228b78601638e25ee9374843c95b760eff8944ee",
+              "data": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=48&tsdmapp=json",
+                  "method": "GET"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "B1.clipped-resize: shrinking a heavily clipped row retains the next complete row through a narrow round trip",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-edaa1174d1880910544c-0.png",
+              "bytes": 101225,
+              "sha256": "8e81f4067ed7afe9c7f0fd1aaea4a6d125a8f876af8e717894707326d7d1ce1c"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-edaa1174d1880910544c-1.json",
+              "bytes": 394,
+              "sha256": "f54b16983b6fa02dae61159ec4e5b294cc0a3b345a79dab4de96d18832c501fc",
+              "data": [
+                {
+                  "width": 300,
+                  "scrollTop": 750,
+                  "rows": [
+                    {
+                      "id": "45",
+                      "offset": -152.5,
+                      "height": 160.5625
+                    },
+                    {
+                      "id": "46",
+                      "offset": 20.0625,
+                      "height": 160.5625
+                    }
+                  ]
+                },
+                {
+                  "width": 390,
+                  "scrollTop": 665,
+                  "rows": [
+                    {
+                      "id": "45",
+                      "offset": -123.875,
+                      "height": 132.375
+                    },
+                    {
+                      "id": "46",
+                      "offset": 20.5,
+                      "height": 132.375
+                    }
+                  ]
+                },
+                {
+                  "width": 300,
+                  "scrollTop": 750,
+                  "rows": [
+                    {
+                      "id": "45",
+                      "offset": -152.5,
+                      "height": 160.5625
+                    },
+                    {
+                      "id": "46",
+                      "offset": 20.0625,
+                      "height": 160.5625
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-edaa1174d1880910544c-2.png",
+              "bytes": 101309,
+              "sha256": "2ac1d842175fdb3044c663119498234561f00d8636692611e50667aedb19b252"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-edaa1174d1880910544c-3.json",
+              "bytes": 188,
+              "sha256": "129250ad1b595359a73a5447b1c7e0eb146fbec6c64fb8a6098ac00f25e63f2f",
+              "data": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=42&tsdmapp=json",
+                  "method": "GET"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "purpose": "Final Chrome acceptance and regression",
+      "evidencePackage": "evidence/runs/2026-12-06T09-25-23.001Z-chrome-kw2hjP",
+      "testFilter": {
+        "mode": "exclude",
+        "pattern": "real-timer|UI82\\.fresh-writing|IM65\\.browse|UI92\\.matrix-(375|504|589|714|717|734|767|768|779|959):"
+      },
+      "runtime": {
+        "channel": "chrome",
+        "browserVersions": ["158.0.8127.108"],
+        "node": "v24.22.0",
+        "playwright": "1.64.1"
+      },
+      "candidate": {
+        "sourceRevision": "a5939f5afd6b36850f30d808516cc82a15d0865e",
+        "sourceDirty": true,
+        "userscriptSha256": "bda9321e3b778078fa7d2f5f9c1932ea9cea42b1342e8a2a1d197ee649a612d4",
+        "installedSha256": null
+      },
+      "status": "passed",
+      "counts": {
+        "passed": 119
+      },
+      "cases": [
+        {
+          "name": "UI90.stage-reveal: checks stage stable new identities without moving rows or retained reading; explicit reveal merges once",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/7843e255afb17e1de45d-2d16c4763a6a45595df9-0.json",
+              "bytes": 251,
+              "sha256": "acb34f5ae84d609efdd5f2e8e6db86edc950fe67d678f5c909dd261eeafc2a38"
+            },
+            {
+              "file": "synthetic/7843e255afb17e1de45d-2d16c4763a6a45595df9-1.json",
+              "bytes": 490,
+              "sha256": "2930f8509bf721f67b8f67a38697b34b70a85a463049265f59a58a004566e383"
+            },
+            {
+              "file": "synthetic/7843e255afb17e1de45d-2d16c4763a6a45595df9-2.json",
+              "bytes": 214,
+              "sha256": "170036c26bd750893c8a5c7ae1405931a82c3f18c06a170aeb791047dd499c29"
+            },
+            {
+              "file": "synthetic/7843e255afb17e1de45d-2d16c4763a6a45595df9-3.png",
+              "bytes": 144242,
+              "sha256": "35afbf2c4cd1eacef56916c514283f0dbb8146057f81b79efa50c4f6a29a145a"
+            }
+          ]
+        },
+        {
+          "name": "UI92.browsing-edges: unselected results own the outside right edge and compact reply owns the bottom reserve once",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/527f2fb5b2a781a751ca-eef8272efdf494ba947d-0.json",
+              "bytes": 524,
+              "sha256": "cfc29b9791dd385551cecb5e2921d8504524aa7a068b1956c005b904959844b3"
+            },
+            {
+              "file": "synthetic/527f2fb5b2a781a751ca-eef8272efdf494ba947d-1.json",
+              "bytes": 249,
+              "sha256": "264d8d8aad553e57d882758077ba4f67c7c507efee4343e2aa439c31c23a0c69"
+            },
+            {
+              "file": "synthetic/527f2fb5b2a781a751ca-eef8272efdf494ba947d-2.json",
+              "bytes": 779,
+              "sha256": "06e19d650cd32190eded051509523554b4e1bd0d94e2f6a4610970d5e4482c60"
+            },
+            {
+              "file": "synthetic/527f2fb5b2a781a751ca-eef8272efdf494ba947d-3.png",
+              "bytes": 28852,
+              "sha256": "622ebdbf044faf0c206e980f29def91ac8f0eadcf16c0735402be776c7175ab5"
+            }
+          ]
+        },
+        {
+          "name": "Pane.icons-desktop: Board index and compact row surfaces retain selection and keyboard boundaries",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/71275c6af43b362e8d02-b054de598eb7227f69cc-0.png",
+              "bytes": 49255,
+              "sha256": "f06859101c459a812893cd32e32625101393717f8a59b5b1c5e03522e6b4aa70"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-b054de598eb7227f69cc-1.json",
+              "bytes": 269,
+              "sha256": "70353eba27270181dc306554f1fcacc393cf5837460921eaaba4bc0fc1b42d92"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-b054de598eb7227f69cc-2.png",
+              "bytes": 71871,
+              "sha256": "2d1b44fb150f4f3047021287697d05b7118fc6c30033b8f62d65e6dc145161ec"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-b054de598eb7227f69cc-3.json",
+              "bytes": 188,
+              "sha256": "129250ad1b595359a73a5447b1c7e0eb146fbec6c64fb8a6098ac00f25e63f2f"
+            }
+          ]
+        },
+        {
+          "name": "Pane.icons-narrow: Board index and compact row surfaces retain selection and keyboard boundaries",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/71275c6af43b362e8d02-2f5bf1f483313b70c708-0.png",
+              "bytes": 31790,
+              "sha256": "eda99916829ff5aa6b03def2c9dc6f31c32c61dccc0e7b68085d986856ee4ddd"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-2f5bf1f483313b70c708-1.json",
+              "bytes": 269,
+              "sha256": "70353eba27270181dc306554f1fcacc393cf5837460921eaaba4bc0fc1b42d92"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-2f5bf1f483313b70c708-2.png",
+              "bytes": 32049,
+              "sha256": "39121ae2e0adb6d99bb6e9f978577c59eefb782b9c70e84e5da7dcb7d68434d4"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-2f5bf1f483313b70c708-3.json",
+              "bytes": 188,
+              "sha256": "129250ad1b595359a73a5447b1c7e0eb146fbec6c64fb8a6098ac00f25e63f2f"
+            }
+          ]
+        },
+        {
+          "name": "Pane.icons-dark: Board index and compact row surfaces retain selection and keyboard boundaries",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/71275c6af43b362e8d02-450fd50163bcc685347c-0.png",
+              "bytes": 50642,
+              "sha256": "1c465dfc3d89c46aa90d7431a25323cf474b90866f86910ace817807b4ce9002"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-450fd50163bcc685347c-1.json",
+              "bytes": 269,
+              "sha256": "70353eba27270181dc306554f1fcacc393cf5837460921eaaba4bc0fc1b42d92"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-450fd50163bcc685347c-2.png",
+              "bytes": 69734,
+              "sha256": "b955bd4b3f3a1f1f5d1f3ce5d93bb2db7aaa4719cd128d238f9b47154096c4d0"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-450fd50163bcc685347c-3.json",
+              "bytes": 188,
+              "sha256": "129250ad1b595359a73a5447b1c7e0eb146fbec6c64fb8a6098ac00f25e63f2f"
+            }
+          ]
+        },
+        {
+          "name": "Pane.icons-forced: Board index and compact row surfaces retain selection and keyboard boundaries",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/71275c6af43b362e8d02-1c4d0a92db9a3845d122-0.png",
+              "bytes": 51236,
+              "sha256": "b0256b3979deac1f40cdd8eb97f6dc8f349390e7ef0dc6835e684322ae29100d"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-1c4d0a92db9a3845d122-1.json",
+              "bytes": 269,
+              "sha256": "b961465ca8631d0960c9583fdda3d54b0f68024b8c6eb362a31cf622e9cfa6be"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-1c4d0a92db9a3845d122-2.png",
+              "bytes": 70337,
+              "sha256": "32ea98b8d4684edc182e4859e5c587daced76cd3fb0026d747b6ca380811dc12"
+            },
+            {
+              "file": "synthetic/71275c6af43b362e8d02-1c4d0a92db9a3845d122-3.json",
+              "bytes": 188,
+              "sha256": "129250ad1b595359a73a5447b1c7e0eb146fbec6c64fb8a6098ac00f25e63f2f"
+            }
+          ]
+        },
+        {
+          "name": "D2-D5.details: count disclosure keeps focus and row-relative bounds without navigation",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/a292a8bc308b12a71818-1fb57568f045d8d29582-0.json",
+              "bytes": 504,
+              "sha256": "1d7ee0706dc273e963ab4cc5e5f889579217df0960cba95c2b05dc6e6613a977"
+            },
+            {
+              "file": "synthetic/a292a8bc308b12a71818-1fb57568f045d8d29582-1.png",
+              "bytes": 51202,
+              "sha256": "9eac7a579a85d2dd92215010535f0aa684c85ce6361c2f3a3b342384d18b8d5f"
+            }
+          ]
+        },
+        {
+          "name": "UI82.browse-first: fresh results use the available Board width and narrow Threads retains reader and cross-board context",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/c47a15d2593b012a0a3d-fe4e91aa12b94af947e4-0.json",
+              "bytes": 323,
+              "sha256": "84e0fa6abbb2d518c96f48e4c23d73f07513674df10eed913476ce980731a344"
+            },
+            {
+              "file": "synthetic/c47a15d2593b012a0a3d-fe4e91aa12b94af947e4-1.json",
+              "bytes": 329,
+              "sha256": "2dc5cb971e7dae92493b73aecca3cfd7c96cd7f3b71c221a78a52dcbf286ba06"
+            },
+            {
+              "file": "synthetic/c47a15d2593b012a0a3d-fe4e91aa12b94af947e4-2.json",
+              "bytes": 761,
+              "sha256": "c0ec0de28ac5fe9a2af076dac84bf418fb326671fc0546de24cfe47c38cb9f81"
+            },
+            {
+              "file": "synthetic/c47a15d2593b012a0a3d-fe4e91aa12b94af947e4-3.png",
+              "bytes": 21112,
+              "sha256": "6099d5625da1ffe005bd03186953e52225735e0aceb126e192ff965bf4592071"
+            }
+          ]
+        },
+        {
+          "name": "B1.desktop: Board index uses the available width for flat rows and docks at 300px after selection",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-3ee9e7278537ba9683f3-0.png",
+              "bytes": 164778,
+              "sha256": "3dc9c817d8575c301c99df0e1555f8411d3e540b6081370710593facfa8dfd78"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-3ee9e7278537ba9683f3-1.json",
+              "bytes": 585,
+              "sha256": "beedf37a3276796c614b439a35239fd29ad62e31eb50a57bc53b653be830866a",
+              "data": {
+                "before": {
+                  "viewport": {
+                    "width": 1280,
+                    "height": 900
+                  },
+                  "availableWidth": 1064,
+                  "width": 1064,
+                  "left": 216,
+                  "rowWidth": 1016,
+                  "latestLeft": 855.1875,
+                  "titleRight": 835.1875,
+                  "shadow": "none",
+                  "background": "rgba(0, 0, 0, 0)",
+                  "accent": "#ebf5e8",
+                  "color": "rgb(0, 0, 0)",
+                  "focusStyle": "none",
+                  "focusWidth": 3
+                },
+                "after": {
+                  "viewport": {
+                    "width": 1280,
+                    "height": 900
+                  },
+                  "availableWidth": 1064,
+                  "width": 300,
+                  "left": 216,
+                  "rowWidth": 252,
+                  "latestLeft": 254,
+                  "titleRight": 478,
+                  "shadow": "rgba(0, 0, 0, 0.06) 0px 4px 16px 0px",
+                  "background": "rgb(235, 245, 232)",
+                  "accent": "#ebf5e8",
+                  "color": "rgb(0, 0, 0)",
+                  "focusStyle": "solid",
+                  "focusWidth": 3
+                }
+              }
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-3ee9e7278537ba9683f3-2.json",
+              "bytes": 271,
+              "sha256": "b1306ee6b0273491e455e39ea9ff0dcb14e6ea312ea1e31d1b56760831f3fe9e",
+              "data": {
+                "viewport": {
+                  "width": 1280,
+                  "height": 900
+                },
+                "availableWidth": 1064,
+                "width": 1064,
+                "left": 216,
+                "rowWidth": 1016,
+                "latestLeft": 855.1875,
+                "titleRight": 835.1875,
+                "shadow": "none",
+                "background": "rgba(0, 0, 0, 0)",
+                "accent": "#ebf5e8",
+                "color": "rgb(0, 0, 0)",
+                "focusStyle": "none",
+                "focusWidth": 3
+              }
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-3ee9e7278537ba9683f3-3.png",
+              "bytes": 118266,
+              "sha256": "fb5c05108d0d0548940ddc0b8526eb6069415f02108c936825726bf566d7bc0a"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-3ee9e7278537ba9683f3-4.json",
+              "bytes": 188,
+              "sha256": "129250ad1b595359a73a5447b1c7e0eb146fbec6c64fb8a6098ac00f25e63f2f",
+              "data": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=42&tsdmapp=json",
+                  "method": "GET"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "B1.desktop-pointer: visible row survives opening, switching and Back without refetch",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-fab871dd7045c30f83bd-0.png",
+              "bytes": 129359,
+              "sha256": "ad24d661998ac12af873a506bd3ffe242b51dac515be05d6f5bf1096015c7467"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-fab871dd7045c30f83bd-1.json",
+              "bytes": 358,
+              "sha256": "491d067551472e90acd1b7bd95f94f73e0f58dca8fe75ba3d3d3b6db0d6069f0",
+              "data": [
+                {
+                  "phase": "index",
+                  "id": "54",
+                  "offset": -46,
+                  "scrollTop": 850,
+                  "viewport": {
+                    "width": 1280,
+                    "height": 900
+                  },
+                  "width": 1064,
+                  "x": 216
+                },
+                {
+                  "phase": "docked",
+                  "id": "54",
+                  "offset": -46.5,
+                  "scrollTop": 1752,
+                  "viewport": {
+                    "width": 1280,
+                    "height": 900
+                  },
+                  "width": 300,
+                  "x": 216
+                },
+                {
+                  "phase": "returned",
+                  "id": "54",
+                  "offset": -46,
+                  "scrollTop": 850,
+                  "viewport": {
+                    "width": 1280,
+                    "height": 900
+                  },
+                  "width": 1064,
+                  "x": 216
+                }
+              ]
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-fab871dd7045c30f83bd-2.png",
+              "bytes": 183859,
+              "sha256": "6d599dee581c789e80bb2fc72bce60291e76d410de62ca5d01c2979a146bbf2c"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-fab871dd7045c30f83bd-3.json",
+              "bytes": 281,
+              "sha256": "c1eeb8517d85f78f207b908d02ebd22e70488bfeb42f099dac1c4961b36863b6",
+              "data": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=56&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=57&tsdmapp=json",
+                  "method": "GET"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "B1.desktop-keyboard: visible row survives opening, switching and Back without refetch",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-55d505bcb72cfab0c3dc-0.png",
+              "bytes": 129432,
+              "sha256": "743459c910229681459dcbde430f3ac19f5191298e5a2718c63eda2c5ac4e69b"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-55d505bcb72cfab0c3dc-1.json",
+              "bytes": 358,
+              "sha256": "491d067551472e90acd1b7bd95f94f73e0f58dca8fe75ba3d3d3b6db0d6069f0",
+              "data": [
+                {
+                  "phase": "index",
+                  "id": "54",
+                  "offset": -46,
+                  "scrollTop": 850,
+                  "viewport": {
+                    "width": 1280,
+                    "height": 900
+                  },
+                  "width": 1064,
+                  "x": 216
+                },
+                {
+                  "phase": "docked",
+                  "id": "54",
+                  "offset": -46.5,
+                  "scrollTop": 1752,
+                  "viewport": {
+                    "width": 1280,
+                    "height": 900
+                  },
+                  "width": 300,
+                  "x": 216
+                },
+                {
+                  "phase": "returned",
+                  "id": "54",
+                  "offset": -46,
+                  "scrollTop": 850,
+                  "viewport": {
+                    "width": 1280,
+                    "height": 900
+                  },
+                  "width": 1064,
+                  "x": 216
+                }
+              ]
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-55d505bcb72cfab0c3dc-2.png",
+              "bytes": 183859,
+              "sha256": "6d599dee581c789e80bb2fc72bce60291e76d410de62ca5d01c2979a146bbf2c"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-55d505bcb72cfab0c3dc-3.json",
+              "bytes": 281,
+              "sha256": "c1eeb8517d85f78f207b908d02ebd22e70488bfeb42f099dac1c4961b36863b6",
+              "data": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=56&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=57&tsdmapp=json",
+                  "method": "GET"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "B1.narrow-Threads: hidden list restores the same row after 130% text reflow",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-00fccbb0473586c5ce35-0.json",
+              "bytes": 203,
+              "sha256": "dc559b6e87484c2d6d2a8908851da54ed22a85b341c285075d12c64068be38a8",
+              "data": [
+                {
+                  "id": "47",
+                  "offset": -76.375,
+                  "scrollTop": 850,
+                  "viewport": {
+                    "width": 390,
+                    "height": 844
+                  },
+                  "width": 390,
+                  "x": 0
+                },
+                {
+                  "id": "47",
+                  "offset": -76.875,
+                  "scrollTop": 918,
+                  "viewport": {
+                    "width": 390,
+                    "height": 844
+                  },
+                  "width": 390,
+                  "x": 0
+                }
+              ]
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-00fccbb0473586c5ce35-1.png",
+              "bytes": 80719,
+              "sha256": "012487e704a6d3cd9ec6bada4d40d8d0950197eb180e1d0e67c402d4ef21db90"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-00fccbb0473586c5ce35-2.json",
+              "bytes": 188,
+              "sha256": "5ed50168b523ae7001b3b26c228b78601638e25ee9374843c95b760eff8944ee",
+              "data": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=48&tsdmapp=json",
+                  "method": "GET"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "B1.narrow-Back: hidden list restores the same row after 130% text reflow",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-5ff6bb42b401133471ff-0.json",
+              "bytes": 203,
+              "sha256": "dc559b6e87484c2d6d2a8908851da54ed22a85b341c285075d12c64068be38a8",
+              "data": [
+                {
+                  "id": "47",
+                  "offset": -76.375,
+                  "scrollTop": 850,
+                  "viewport": {
+                    "width": 390,
+                    "height": 844
+                  },
+                  "width": 390,
+                  "x": 0
+                },
+                {
+                  "id": "47",
+                  "offset": -76.875,
+                  "scrollTop": 918,
+                  "viewport": {
+                    "width": 390,
+                    "height": 844
+                  },
+                  "width": 390,
+                  "x": 0
+                }
+              ]
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-5ff6bb42b401133471ff-1.png",
+              "bytes": 80719,
+              "sha256": "012487e704a6d3cd9ec6bada4d40d8d0950197eb180e1d0e67c402d4ef21db90"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-5ff6bb42b401133471ff-2.json",
+              "bytes": 188,
+              "sha256": "5ed50168b523ae7001b3b26c228b78601638e25ee9374843c95b760eff8944ee",
+              "data": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=48&tsdmapp=json",
+                  "method": "GET"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "B1.clipped-resize: shrinking a heavily clipped row retains the next complete row through a narrow round trip",
+          "status": "passed",
+          "attachments": [
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-edaa1174d1880910544c-0.png",
+              "bytes": 101225,
+              "sha256": "8e81f4067ed7afe9c7f0fd1aaea4a6d125a8f876af8e717894707326d7d1ce1c"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-edaa1174d1880910544c-1.json",
+              "bytes": 394,
+              "sha256": "f54b16983b6fa02dae61159ec4e5b294cc0a3b345a79dab4de96d18832c501fc",
+              "data": [
+                {
+                  "width": 300,
+                  "scrollTop": 750,
+                  "rows": [
+                    {
+                      "id": "45",
+                      "offset": -152.5,
+                      "height": 160.5625
+                    },
+                    {
+                      "id": "46",
+                      "offset": 20.0625,
+                      "height": 160.5625
+                    }
+                  ]
+                },
+                {
+                  "width": 390,
+                  "scrollTop": 665,
+                  "rows": [
+                    {
+                      "id": "45",
+                      "offset": -123.875,
+                      "height": 132.375
+                    },
+                    {
+                      "id": "46",
+                      "offset": 20.5,
+                      "height": 132.375
+                    }
+                  ]
+                },
+                {
+                  "width": 300,
+                  "scrollTop": 750,
+                  "rows": [
+                    {
+                      "id": "45",
+                      "offset": -152.5,
+                      "height": 160.5625
+                    },
+                    {
+                      "id": "46",
+                      "offset": 20.0625,
+                      "height": 160.5625
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-edaa1174d1880910544c-2.png",
+              "bytes": 101309,
+              "sha256": "2ac1d842175fdb3044c663119498234561f00d8636692611e50667aedb19b252"
+            },
+            {
+              "file": "synthetic/d3a43293b29cb84f76e4-edaa1174d1880910544c-3.json",
+              "bytes": 188,
+              "sha256": "129250ad1b595359a73a5447b1c7e0eb146fbec6c64fb8a6098ac00f25e63f2f",
+              "data": [
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=forumdisplay&fid=5&tsdmapp=json",
+                  "method": "GET"
+                },
+                {
+                  "url": "https://www.tsdm39.com/forum.php?mod=viewthread&tid=42&tsdmapp=json",
+                  "method": "GET"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

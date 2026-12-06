@@ -5,7 +5,11 @@ import { readableLines, expectPreservedReadingLine } from "./readable-lines";
 import { revealWritingTools, revealWritingDetails } from "./editor-controls";
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { openNewThread, revealNavigation } from "./navigation-ui";
+import {
+  openNewThread,
+  preparePostReply,
+  revealNavigation,
+} from "./navigation-ui";
 
 const origin = "https://www.tsdm39.com";
 const threadURL = `${origin}/forum.php?mod=viewthread&tid=42`;
@@ -95,15 +99,15 @@ async function open(
 async function enter(page: Page, entry: Entry, sourceMode = true) {
   if (entry === "new-thread") {
     await openNewThread(page);
+  } else if (entry === "addressed") {
+    await preparePostReply(page, "101");
   } else
     await page
       .getByRole("button", {
         name:
           entry === "reply"
             ? "Reply to thread"
-            : entry === "addressed"
-              ? "Reply to this post"
-              : `Edit post ${entry === "edit-opening" ? "101" : "202"}`,
+            : `Edit post ${entry === "edit-opening" ? "101" : "202"}`,
         exact: true,
       })
       .first()
@@ -538,18 +542,7 @@ for (const profile of profiles)
         profile,
       );
       const state = await open(page);
-      await page
-        .locator("#pid101")
-        .getByRole("button", {
-          name:
-            profile.language === "zh-CN"
-              ? "回复这篇帖子"
-              : profile.language === "zh-TW"
-                ? "回覆這篇帖子"
-                : "Reply to this post",
-          exact: true,
-        })
-        .click();
+      await preparePostReply(page, "101");
       await selectSourceEditor(page);
       const source = page.getByLabel(profile.body, { exact: true });
       await expect(source).toBeFocused();
@@ -697,7 +690,7 @@ for (const profile of profiles)
     });
   }
 for (const entry of ["new-thread", "edit-opening", "edit-reply"] as const)
-  test(`UX57.fields-${entry}: title category effective options saved attachments and complete long content remain reachable in either presentation`, async ({
+  test(`UX57.fields-${entry}: title category effective options saved attachments and complete long content survive narrow Park and desktop presentation changes`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -710,7 +703,6 @@ for (const entry of ["new-thread", "edit-opening", "edit-reply"] as const)
       "Long mixed-language prose 測試 https://example.test/".repeat(70) +
       "\n[table][tr][td]A[/td][td]B[/td][/tr][/table]";
     await source.fill(long);
-    await revealWritingOptions(page);
     await page.getByLabel("Signature", { exact: true }).uncheck();
     if (entry !== "edit-reply") {
       await page
@@ -720,6 +712,15 @@ for (const entry of ["new-thread", "edit-opening", "edit-reply"] as const)
     }
     const before = await stored(page),
       reads = state.requests.length;
+    await page
+      .getByRole("button", { name: "Park & return", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Return to writing", exact: true })
+      .click();
+    await expect(source).toBeFocused();
+    expect(await stored(page)).toEqual(before);
+    await page.setViewportSize({ width: 960, height: 844 });
     await page
       .getByRole("button", { name: "Compact writing", exact: true })
       .click();

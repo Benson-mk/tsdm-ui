@@ -1,4 +1,11 @@
 import {
+  flatPersonalRow,
+  focusedPhoneAction,
+  openPersonalDestinationByKeyboard,
+  personalPhone,
+  personalScreen,
+} from "./personal-destination-evidence";
+import {
   openSettings,
   closeSettingsToWorkspace,
   revealNavigation,
@@ -36,6 +43,9 @@ function notices(url: URL, header = account()) {
   return `${header}<div id="ct"><div class="mn"><div class="nts"><dl notice="${page}1" id="notice_${page}1"><dt><span class="xg1"><span title="2026-10-20 21:35:42">just now</span></span><a href="home.php?mod=spacecp&ac=common&op=ignore&formhash=SYNTHETIC_PUBLIC_FORM_TOKEN">Ignore</a></dt><dd class="ntc_body" style="font-weight:bold"><p>${label} page ${page}: full notice introduction.</p><p>${"Preserved body detail. ".repeat(80)}</p><p>${completeTail}</p><a href="forum.php?mod=redirect&goto=findpost&ptid=42&pid=202">Open exact reply</a><script>window.noticeExecuted=true</script><img src="javascript:alert(1)" onerror="window.noticeExecuted=true"></dd></dl></div><div class="pg"><strong>${page}</strong><a href="${categoryURL}&page=${page === "1" ? "2" : "1"}">${page === "1" ? "2" : "1"}</a></div></div><div class="appl"><div class="tbn"><ul><li class="${category ? "" : "a"}"><a href="${inbox}">All standard notices</a></li>${categoryLinks.map((item) => `<li class="${category === item ? "a" : ""}"><a href="${inbox}${item.query}">${item.label}</a></li>`).join("")}<li><a href="home.php?mod=space&do=pm">Private messages</a></li></ul></div></div></div>`;
 }
 const nativeAllPage2 = `${inbox}&view=all&type=&isread=1&page=2`;
+const noticeDocument = `${origin}/forum.php`;
+const noticeThread = `${noticeDocument}?mod=viewthread&tid=42&page=3`;
+const noticeRedirect = `${noticeDocument}?mod=redirect&goto=findpost&ptid=42&pid=202`;
 function nativePagerNotices(url: URL, query = "&view=all&type=&isread=1") {
   const page = url.searchParams.get("page") ?? "1";
   const other = page === "1" ? "2" : "1";
@@ -610,6 +620,11 @@ async function holdImage(page: Page, name: string) {
     release = resolve;
   });
   await page.route(`${origin}/${name}.png`, async (route) => {
+    if (
+      route.request().method() !== "GET" ||
+      route.request().resourceType() !== "image"
+    )
+      return route.fallback();
     await gate;
     await route.fulfill({ contentType: "image/png", body: tallImage });
   });
@@ -648,7 +663,15 @@ test("J10.notices-target-delayed-image: an exact returned page2 target stays vis
     browser,
     {
       origin,
-      redirect: `${origin}/forum.php?mod=viewthread&tid=42&page=3`,
+      redirect: noticeThread,
+      documents: [noticeDocument, noticeRedirect, noticeThread],
+      fetches: [
+        `${noticeDocument}?tsdmapp=json`,
+        `${inbox}&tsdmapp=json`,
+        `${nativeAllPage2}&tsdmapp=json`,
+        `${noticeRedirect}&tsdmapp=json`,
+        `${noticeThread}&tsdmapp=json`,
+      ],
       document: (url) =>
         url.pathname === "/home.php"
           ? nativePagerNotices(url)
@@ -760,7 +783,13 @@ test("J10.notices-target-reader-intent: after deliberately scrolling away from t
     browser,
     {
       origin,
-      redirect: `${origin}/forum.php?mod=viewthread&tid=42&page=3`,
+      redirect: noticeThread,
+      documents: [noticeDocument],
+      fetches: [
+        `${noticeDocument}?tsdmapp=json`,
+        `${inbox}&tsdmapp=json`,
+        `${noticeThread}&tsdmapp=json`,
+      ],
       document: (url) =>
         url.pathname === "/home.php"
           ? nativePagerNotices(url).replace(
@@ -840,7 +869,16 @@ test("J10.notices-return-remount: exact post follows a real 302/document remount
     browser,
     {
       origin,
-      redirect: `${origin}/forum.php?mod=viewthread&tid=42&page=3`,
+      redirect: noticeThread,
+      documents: [noticeDocument, noticeRedirect, noticeThread],
+      fetches: [
+        `${noticeDocument}?tsdmapp=json`,
+        `${inbox}&tsdmapp=json`,
+        `${inbox}&view=mypost&type=at&tsdmapp=json`,
+        `${inbox}&view=mypost&type=at&page=2&tsdmapp=json`,
+        `${noticeRedirect}&tsdmapp=json`,
+        `${noticeThread}&tsdmapp=json`,
+      ],
       document: (url) =>
         url.pathname === "/home.php"
           ? notices(url)
@@ -1328,7 +1366,8 @@ test("J10.notices-responsive-categories: returned categories occupy the desktop 
   ).toBeVisible();
   expect(server.effects()).toBe(3);
   await page.setViewportSize({ width: 390, height: 900 });
-  await categoryNavigation
+  await page
+    .getByRole("region", { name: "Notices overview", exact: true })
     .getByRole("link", { name: "Social activity", exact: true })
     .click();
   await expect(
@@ -1338,4 +1377,180 @@ test("J10.notices-responsive-categories: returned categories occupy the desktop 
   ).toBeVisible();
   expect(server.effects()).toBe(4);
   await artifact(page, info, server.ledger, "responsive-notice-categories");
+});
+
+test("#139 phone Notices: deliberately load a complete Notice, follow its exact Post and return through retained, failed and empty states", async ({
+  page,
+  browser,
+}, info) => {
+  info.annotations.push({
+    type: "browser-version",
+    description: browser.version(),
+  });
+  await page.setViewportSize(personalPhone);
+  const exact = "forum.php?mod=viewthread&tid=42&page=3#pid202";
+  const detail = "Preserved body detail. ".repeat(12);
+  let response = "complete";
+  let release = () => {};
+  let held: Promise<void> = Promise.resolve();
+  const hold = () => {
+    held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+  };
+  const server = await open(
+    page,
+    async (url) => {
+      await held;
+      if (response === "failed") return { body: "", abort: true };
+      const content = notices(url)
+        .replace("Preserved body detail. ".repeat(80), detail)
+        .replace(/<img [^>]+>/, "")
+        .replace("forum.php?mod=redirect&goto=findpost&ptid=42&pid=202", exact);
+      return response === "empty"
+        ? content.replace(
+            /<dl notice=[\s\S]*?<\/dl>/,
+            '<p class="emp">No notices in this returned category.</p>',
+          )
+        : content;
+    },
+    `${origin}/forum.php`,
+    thread,
+  );
+  await openPersonalDestinationByKeyboard(page, "Notices");
+  const pane = page.getByRole("region", {
+    name: "Notices overview",
+    exact: true,
+  });
+  const load = pane.getByRole("button", { name: "Load notices", exact: true });
+  const refresh = pane.getByRole("button", {
+    name: "Refresh notices",
+    exact: true,
+  });
+  const link = pane.getByRole("link", {
+    name: "Open exact reply",
+    exact: true,
+  });
+  const row = pane.getByRole("article").filter({
+    has: page.getByRole("link", { name: "Open exact reply", exact: true }),
+  });
+  await expect(pane.getByText("List not loaded.")).toBeVisible();
+  expect(server.effects()).toBe(0);
+  await expect(load).toHaveAccessibleDescription(/mark notices read.*fail/i);
+  const warning = pane.getByText(/mark notices read.*fail/i);
+  await expect(warning).toBeInViewport({ ratio: 1 });
+  const distance = await load.evaluate((button) => {
+    const description = button.getRootNode() as ShadowRoot;
+    const warning = description.getElementById(
+      button.getAttribute("aria-describedby") ?? "",
+    );
+    return (
+      (warning?.getBoundingClientRect().top ?? Infinity) -
+      button.getBoundingClientRect().bottom
+    );
+  });
+  expect(distance).toBeGreaterThanOrEqual(0);
+  expect(distance).toBeLessThan(32);
+  await load.focus();
+  const loadFocus = await focusedPhoneAction(load);
+  await personalScreen(page, info, "139-notices-passive-keyboard");
+  hold();
+  try {
+    await page.keyboard.press("Enter");
+    await expect(load).toBeDisabled();
+    await expect(pane.getByRole("status")).toHaveText("Loading list…");
+    await expect.poll(server.effects).toBe(1);
+    await personalScreen(page, info, "139-notices-pending");
+  } finally {
+    release();
+  }
+  await expect(row.locator("p")).toHaveText([
+    "All standard notices page 1: full notice introduction.",
+    detail.trim(),
+    completeTail,
+  ]);
+  await flatPersonalRow(row);
+  await expect(link).toHaveAttribute("href", `${origin}/${exact}`);
+  const initialPostLinkY = (await link.boundingBox())?.y;
+  await personalScreen(page, info, "139-notices-loaded");
+  await pane
+    .getByRole("link", { name: "Social activity", exact: true })
+    .focus();
+  await page.keyboard.press("Tab");
+  const postLinkFocus = await focusedPhoneAction(link);
+  await personalScreen(page, info, "139-notices-complete-post-link");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#pid202")).toBeFocused();
+  await expect(
+    page.getByText("Exact complete notice target.", { exact: true }),
+  ).toBeInViewport();
+  const before = server.ledger.slice();
+  await page.goBack();
+  await expect(row).toHaveAttribute("aria-current", "true");
+  await expect(row).toBeFocused();
+  await expect(link).toBeInViewport({ ratio: 1 });
+  await expect(row.getByText(completeTail, { exact: true })).toBeVisible();
+  expect(server.ledger).toEqual(before);
+  await personalScreen(page, info, "139-notices-passive-return");
+
+  response = "failed";
+  hold();
+  try {
+    await expect(refresh).toHaveAccessibleDescription(
+      /mark notices read.*fail/i,
+    );
+    await refresh.press("Enter");
+    await expect(refresh).toBeDisabled();
+    await expect(pane.getByRole("status")).toHaveText(
+      "Loading list… Showing previous results.",
+    );
+    await expect(row.getByText(completeTail, { exact: true })).toBeVisible();
+    await expect.poll(server.effects).toBe(2);
+    await personalScreen(page, info, "139-notices-retained-pending");
+  } finally {
+    release();
+  }
+  await expect(pane.getByRole("status")).toHaveText(
+    "Could not load list. Showing previous results.",
+  );
+  await expect(page.getByRole("alert")).toContainText(
+    /may still have marked notices read/i,
+  );
+  await expect(link).toBeVisible();
+  await personalScreen(page, info, "139-notices-retained-failed");
+  response = "empty";
+  await refresh.press("Enter");
+  await expect(
+    pane.getByText("No notices in this returned category.", { exact: true }),
+  ).toBeVisible();
+  await expect(row).toHaveCount(0);
+  const reads = server.ledger.filter(
+    ({ url }) => new URL(url).searchParams.get("do") === "notice",
+  );
+  expect(reads).toEqual(
+    [1, 2, 3].map((effect) => ({
+      method: "GET",
+      url: `${inbox}&tsdmapp=json`,
+      effect,
+    })),
+  );
+  expect(
+    server.ledger.filter(
+      ({ url }) => new URL(url).searchParams.get("mod") === "viewthread",
+    ),
+  ).toEqual([
+    { method: "GET", url: `${noticeThread}&tsdmapp=json`, effect: 1 },
+  ]);
+  await personalScreen(page, info, "139-notices-explicit-empty");
+  await info.attach("139-notices-focus-and-requests.json", {
+    body: JSON.stringify({
+      viewport: personalPhone,
+      distance,
+      loadFocus,
+      postLinkFocus,
+      initialPostLinkY,
+      ledger: server.ledger,
+    }),
+    contentType: "application/json",
+  });
 });

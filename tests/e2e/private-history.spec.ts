@@ -1,3 +1,10 @@
+import {
+  flatPersonalRow,
+  focusedPhoneAction,
+  openPersonalDestinationByKeyboard,
+  personalPhone,
+  personalScreen,
+} from "./personal-destination-evidence";
 import { selectSourceEditor } from "./editor-controls";
 import {
   openSettings,
@@ -7,6 +14,7 @@ import {
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { withRedirectFixture } from "../http-redirect-fixture";
+import { openPrivateHistoryDetails } from "./private-history-controls";
 
 const origin = "https://www.tsdm39.com";
 const conversation = (peer = "9", page?: string) =>
@@ -16,7 +24,13 @@ const header =
 const publicThread = `${header}<div id="pt"><a href="forum.php?mod=forumdisplay&fid=5">Music discussion</a></div><div id="postlist"><h1 id="thread_subject">Public retained thread</h1><div id="post_900"><div class="authi"><a href="home.php?mod=space&uid=9">Listener Nine</a></div><a id="postnum900">1</a><div class="pcb">${"<p>Complete public reading.</p>".repeat(120)}</div></div></div>`;
 const replyForm = `${header}<form id="postform" method="post" action="forum.php?mod=post&action=reply&fid=5&tid=42&replysubmit=yes"><input name="formhash" value="authored-only"><input name="subject" value=""><textarea name="message"></textarea><button name="replysubmit">Continue</button></form>`;
 const directory = `${header}<div class="bm"><div class="bm_h">Listening</div><div id="category_1"><table><tr><td><h2><a href="forum.php?mod=forumdisplay&fid=5">Music discussion</a></h2></td></tr></table></div></div>`;
-const peers = `${header}<div id="ct"><ul class="tb"><li class="a"><a href="home.php?mod=space&do=pm&filter=privatepm">私人消息</a></li></ul><div class="pml">${["9", "10"].map((peer, i) => `<dl id="pmlist_${81 + i}"><dd class="avt"><a href="home.php?mod=space&uid=${peer}">Avatar</a></dd><dd class="pm_c"><a href="home.php?mod=space&uid=${peer}">${peer === "9" ? "Listener Nine" : "Reader Ten"}</a><br>Preview ${peer}<br><span class="xg1"><span title="2026-11-04 17:00">now</span></span><a id="pmlist_${81 + i}_a" href="${conversation(peer)}#last">回复</a></dd></dl>`).join("")}</div></div>`;
+function messageList(entries: [string, string][]) {
+  return `${header}<div id="ct"><ul class="tb"><li class="a"><a href="home.php?mod=space&do=pm&filter=privatepm">私人消息</a></li></ul><div class="pml">${entries.map(([peer, name], i) => `<dl id="pmlist_${81 + i}"><dd class="avt"><a href="home.php?mod=space&uid=${peer}">Avatar</a></dd><dd class="pm_c"><a href="home.php?mod=space&uid=${peer}">${name}</a><br>Preview ${peer}<br><span class="xg1"><span title="2026-11-04 17:00">now</span></span><a id="pmlist_${81 + i}_a" href="${conversation(peer)}#last">回复</a></dd></dl>`).join("")}</div></div>`;
+}
+const peers = messageList([
+  ["9", "Listener Nine"],
+  ["10", "Reader Ten"],
+]);
 function message(
   id: string,
   sender = "9",
@@ -75,7 +89,9 @@ async function open(
   return ledger;
 }
 async function loadPeers(page: Page) {
-  await page
+  const drawer = page.locator(".pane-drawer");
+  const navigation = (await drawer.isVisible()) ? drawer : page;
+  await navigation
     .getByRole("navigation", { name: "Main destinations", exact: true })
     .getByRole("button", { name: "Messages", exact: true })
     .click();
@@ -283,6 +299,7 @@ test("J76.private-pages: merge only returned adjacent pages chronologically, ded
       (await anchor.evaluate((n) => n.getBoundingClientRect().top)) - before,
     ),
   ).toBeLessThanOrEqual(1);
+  await openPrivateHistoryDetails(page);
   await expect(
     page.getByText("All known messages loaded", { exact: true }),
   ).toBeVisible();
@@ -495,10 +512,14 @@ test("J76.private-context-return: public to private to another peer and Back ret
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const tallPeers = peers.replace(
-    "Preview 9",
-    "Complete authored peer preview. ".repeat(180),
-  );
+  const tallPeers = messageList([
+    ...Array.from({ length: 10 }, (_, index): [string, string] => [
+      String(21 + index),
+      `Reader ${21 + index}`,
+    ]),
+    ["9", "Listener Nine"],
+    ["10", "Reader Ten"],
+  ]);
   const ledger = await open(
     page,
     (url) =>
@@ -521,7 +542,7 @@ test("J76.private-context-return: public to private to another peer and Back ret
   await loadPeers(page);
   await expect(
     page.getByRole("heading", { name: "Public retained thread", exact: true }),
-  ).toBeVisible();
+  ).toBeHidden();
   const list = page.locator(".messages-pane");
   await page
     .getByRole("link", {
@@ -604,6 +625,16 @@ test("J76.private-context-return: public to private to another peer and Back ret
     ).toBeLessThanOrEqual(1);
   expect(ledger).toHaveLength(before);
   await page.goBack();
+  await expect(
+    list.getByRole("link", {
+      name: "Read private conversation with Listener Nine",
+      exact: true,
+    }),
+  ).toBeFocused();
+  await page.goBack();
+  await expect(
+    page.getByRole("button", { name: "Load messages", exact: true }),
+  ).toBeVisible();
   await page.goBack();
   await expect(
     page.getByRole("heading", { name: "Public retained thread", exact: true }),
@@ -714,13 +745,24 @@ test("J76.private-locales: private recipient, read effects and manual controls r
       exact: true,
     })
     .click();
-  for (const [language, title, complete] of [
-    ["zh-CN", "与 Listener Nine 的私人交谈", "已加载所有已知私信"],
-    ["zh-TW", "與 Listener Nine 的私人交談", "已載入所有已知私訊"],
+  for (const [language, title, complete, details] of [
+    [
+      "zh-CN",
+      "与 Listener Nine 的私人交谈",
+      "已加载所有已知私信",
+      "私信记录详情",
+    ],
+    [
+      "zh-TW",
+      "與 Listener Nine 的私人交談",
+      "已載入所有已知私訊",
+      "私訊記錄詳情",
+    ],
     [
       "en",
       "Private conversation with Listener Nine",
       "All known messages loaded",
+      "Private history details",
     ],
   ]) {
     await openSettings(page);
@@ -729,14 +771,15 @@ test("J76.private-locales: private recipient, read effects and manual controls r
     await expect(
       page.getByRole("region", { name: title!, exact: true }),
     ).toBeVisible();
+    await openPrivateHistoryDetails(page, details!);
     await expect(page.getByText(complete!, { exact: true })).toBeVisible();
   }
 });
 
-test("J76.private-browse-list: board browsing retains the active private conversation without a second reading placeholder", async ({
+test("J76.private-browse-list: Boards owns the canvas and Back restores the retained private conversation without rereading", async ({
   page,
 }) => {
-  await open(page);
+  const ledger = await open(page);
   await loadPeers(page);
   await page
     .getByRole("link", {
@@ -744,22 +787,27 @@ test("J76.private-browse-list: board browsing retains the active private convers
       exact: true,
     })
     .click();
-  await expect(page.locator(".private-reading-pane")).toBeVisible();
+  const reader = page.getByRole("region", {
+    name: "Private conversation with Listener Nine",
+    exact: true,
+  });
+  await expect(reader).toBeVisible();
   await page
     .getByRole("navigation", { name: "Main destinations", exact: true })
     .getByRole("button", { name: "All boards", exact: true })
     .click();
   await expect(
-    page.getByRole("region", {
-      name: "Private conversation with Listener Nine",
-      exact: true,
-    }),
+    page.getByRole("region", { name: "Boards overview", exact: true }),
   ).toBeVisible();
-  await expect(page.locator(".reader-placeholder")).toHaveCount(0);
+  await expect(reader).toBeHidden();
+  await expect(page.locator(".reader-placeholder")).toBeHidden();
+  const beforeReturn = ledger.length;
   await page.goBack();
+  await expect(reader).toBeVisible();
   await expect(
     page.locator('.messages-pane [data-peer-id="9"] a[aria-current="true"]'),
   ).toBeVisible();
+  expect(ledger).toHaveLength(beforeReturn);
 });
 
 for (const width of [1280, 375])
@@ -894,6 +942,11 @@ test("J76.private-redirect-page: contradictory response URL and native current-p
     {
       origin,
       redirect: conversation("9", "3"),
+      documents: [conversation("9", "1")],
+      fetches: [
+        `${conversation("9", "1")}&tsdmapp=json`,
+        `${conversation("9", "3")}&tsdmapp=json`,
+      ],
       readRedirect: (url) =>
         url.searchParams.get("page") === "1"
           ? `${conversation("9", "3")}&tsdmapp=json`
@@ -1183,4 +1236,110 @@ test("J78.private-scroll-owner: qualified private approach uses the private read
   expect(
     ledger.filter((request) => request.url.includes("subop=view")),
   ).toHaveLength(2);
+});
+
+test("#139 phone Peer: inspect a two-line preview locally before a separate private read", async ({
+  page,
+  browser,
+}, info) => {
+  info.annotations.push({
+    type: "browser-version",
+    description: browser.version(),
+  });
+  await page.setViewportSize(personalPhone);
+  const preview = `${"A recording of the evening concert and the quiet encore. ".repeat(4)}This is the end of the returned preview.`;
+  const ledger = await open(
+    page,
+    () => history(),
+    `${origin}/forum.php`,
+    peers.replace("Preview 9", preview),
+  );
+  const reads = () =>
+    ledger.filter(({ url }) => new URL(url).searchParams.get("do") === "pm");
+  await openPersonalDestinationByKeyboard(page, "Messages");
+  expect(reads()).toEqual([]);
+  const load = page.getByRole("button", { name: "Load messages", exact: true });
+  await expect(load).toHaveAccessibleDescription(
+    /clear.*new.private.message prompt/i,
+  );
+  await load.press("Enter");
+  const peer = page.getByRole("link", {
+    name: "Read private conversation with Listener Nine",
+    exact: true,
+  });
+  const row = page.getByRole("article").filter({ has: peer });
+  await expect(peer).toBeInViewport({ ratio: 1 });
+  await flatPersonalRow(row);
+  await expect(peer.getByText("L", { exact: true })).toBeVisible();
+  await expect(peer).toHaveAccessibleDescription(/may mark it read/i);
+  const excerpt = peer.getByText(preview, { exact: true });
+  const excerptGeometry = await excerpt.evaluate((node) => ({
+    visibleHeight: node.clientHeight,
+    fullHeight: node.scrollHeight,
+    lineHeight: parseFloat(getComputedStyle(node).lineHeight),
+  }));
+  expect(
+    Math.abs(excerptGeometry.visibleHeight - 2 * excerptGeometry.lineHeight),
+  ).toBeLessThanOrEqual(1);
+  expect(excerptGeometry.fullHeight).toBeGreaterThan(
+    excerptGeometry.visibleHeight,
+  );
+  const native = row.getByRole("link", { name: /continue in native forum/i });
+  await expect(native).toHaveCount(0);
+  await peer.focus();
+  await page.keyboard.press("Tab");
+  const details = row.getByText("Details", { exact: true });
+  const closedFocus = await focusedPhoneAction(details);
+  await personalScreen(page, info, "139-peer-collapsed-keyboard");
+  await page.keyboard.press("Enter");
+  const full = row
+    .getByText(preview, { exact: true })
+    .filter({ visible: true });
+  await expect(full).toBeVisible();
+  expect(
+    await full.evaluate((node) => node.scrollHeight === node.clientHeight),
+  ).toBe(true);
+  await expect(native).toHaveAttribute(
+    "href",
+    `${conversation()}&tsdm-native=1#last`,
+  );
+  await expect(native).toHaveAccessibleDescription(/may mark it read/i);
+  const openFocus = await focusedPhoneAction(details);
+  await expect(
+    page.getByRole("region", {
+      name: "Private conversation with Listener Nine",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  expect(
+    reads().map(({ url, method }) => [
+      method,
+      new URL(url).searchParams.get("subop"),
+    ]),
+  ).toEqual([["GET", null]]);
+  await personalScreen(page, info, "139-peer-full-preview-keyboard");
+  await peer.press("Enter");
+  const reader = page.getByRole("region", {
+    name: "Private conversation with Listener Nine",
+    exact: true,
+  });
+  await expect(
+    reader.getByText("Complete private body 102.", { exact: true }),
+  ).toBeVisible();
+  await expect(reader.locator("#pmlist_102")).toBeFocused();
+  expect(reads()).toEqual([
+    { method: "GET", url: `${origin}/home.php?mod=space&do=pm&tsdmapp=json` },
+    { method: "GET", url: `${conversation()}&tsdmapp=json` },
+  ]);
+  await personalScreen(page, info, "139-peer-deliberate-read");
+  await info.attach("139-peer-focus-and-requests.json", {
+    body: JSON.stringify({
+      viewport: personalPhone,
+      excerptGeometry,
+      closedFocus,
+      openFocus,
+      reads: reads(),
+    }),
+    contentType: "application/json",
+  });
 });

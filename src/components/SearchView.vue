@@ -2,7 +2,7 @@
 import { computed, type DeepReadonly } from "vue";
 import type { Search, SearchField } from "../forum-client";
 import type { Preferences } from "../workspace/preferences";
-import { strings, description } from "../layouts/strings";
+import { strings, description, insert } from "../layouts/strings";
 const props = defineProps<{
   search: DeepReadonly<Search>;
   loading: boolean;
@@ -31,6 +31,38 @@ const fieldLabel = (field: DeepReadonly<SearchField>) =>
   field.labelFromForum === false
     ? description(field.label, props.language)
     : field.label;
+const fieldGroups = computed(() => {
+  const fields = props.search.form.fields;
+  const isPrimary = (field: DeepReadonly<SearchField>) =>
+    field.name === "srchtxt" || field.name === "srchuname";
+  const primary = fields.filter(isPrimary);
+  const hasUsablePrimary = primary.some(
+    (field) =>
+      field.kind === "text" &&
+      !field.disabled &&
+      !field.readOnly &&
+      field.maxLength !== 0,
+  );
+  if (!hasUsablePrimary) return [{ advanced: false, fields }];
+  const secondary = fields.filter((field) => !isPrimary(field));
+  return [
+    { advanced: false, fields: primary },
+    ...(secondary.length ? [{ advanced: true, fields: secondary }] : []),
+  ];
+});
+const changedAdvanced = computed(
+  () =>
+    fieldGroups.value
+      .find((group) => group.advanced)
+      ?.fields.filter((field) => {
+        const edited = props.search.edited[field.name] ?? field.values;
+        return (
+          !field.disabled &&
+          (edited.length !== field.values.length ||
+            field.values.some((value) => !edited.includes(value)))
+        );
+      }).length ?? 0,
+);
 const emit = defineEmits<{
   edit: [name: string, values: string[]];
   submit: [];
@@ -86,63 +118,84 @@ const effective = computed(() =>
       {{ restriction }}
     </p>
     <form v-if="!secondary" @submit.prevent="emit('submit')">
-      <template
-        v-for="(field, index) in search.form.fields"
-        :key="`${field.name}-${index}`"
+      <component
+        :is="group.advanced ? 'details' : 'div'"
+        v-for="group in fieldGroups"
+        :key="String(group.advanced)"
+        :class="group.advanced ? 'search-advanced' : 'search-primary'"
       >
-        <fieldset
-          v-if="field.kind === 'choices'"
-          :disabled="field.disabled || loading"
+        <summary v-if="group.advanced">
+          {{ text.searchMoreCriteria
+          }}<span v-if="changedAdvanced">
+            ·
+            {{ insert(text.searchEditedCount, String(changedAdvanced)) }}</span
+          >
+        </summary>
+        <template
+          v-for="(field, index) in group.fields"
+          :key="`${field.name}-${index}`"
         >
-          <legend>{{ fieldLabel(field) }}</legend>
-          <label v-for="option in field.options" :key="option.value"
-            ><input
-              :type="field.multiple ? 'checkbox' : 'radio'"
-              :name="field.name"
-              :value="option.value"
-              :checked="
-                search.edited[field.name]?.includes(option.value) ?? false
-              "
-              :disabled="option.disabled"
-              @change="choice(field.name, option.value, field.multiple, $event)"
-            />{{ option.label }}</label
-          >
-        </fieldset>
-        <label v-else class="search-field"
-          >{{ fieldLabel(field) }}
-          <input
-            v-if="field.kind === 'text'"
-            :value="search.edited[field.name]?.[0] ?? ''"
-            :maxlength="field.maxLength ?? undefined"
-            :readonly="field.readOnly"
+          <fieldset
+            v-if="field.kind === 'choices'"
             :disabled="field.disabled || loading"
-            @input="edit(field.name, $event)"
-          />
-          <select
-            v-else
-            :aria-label="fieldLabel(field)"
-            :multiple="field.multiple"
-            :value="
-              field.multiple
-                ? search.edited[field.name]
-                : search.edited[field.name]?.[0]
-            "
-            :disabled="field.disabled || loading"
-            @change="edit(field.name, $event)"
           >
-            <option
-              v-for="option in field.options"
-              :key="option.value"
-              :value="option.value"
-              :disabled="option.disabled"
+            <legend>{{ fieldLabel(field) }}</legend>
+            <label v-for="option in field.options" :key="option.value"
+              ><input
+                :type="field.multiple ? 'checkbox' : 'radio'"
+                :name="field.name"
+                :value="option.value"
+                :checked="
+                  search.edited[field.name]?.includes(option.value) ?? false
+                "
+                :disabled="option.disabled"
+                @change="
+                  choice(field.name, option.value, field.multiple, $event)
+                "
+              />{{ option.label }}</label
             >
-              {{ option.label }}
-            </option>
-          </select>
-        </label>
-      </template>
+          </fieldset>
+          <label v-else class="search-field"
+            >{{ fieldLabel(field) }}
+            <input
+              v-if="field.kind === 'text'"
+              :value="search.edited[field.name]?.[0] ?? ''"
+              :maxlength="field.maxLength ?? undefined"
+              :readonly="field.readOnly"
+              :disabled="field.disabled || loading"
+              @input="edit(field.name, $event)"
+            />
+            <select
+              v-else
+              :aria-label="fieldLabel(field)"
+              :multiple="field.multiple"
+              :value="
+                field.multiple
+                  ? search.edited[field.name]
+                  : search.edited[field.name]?.[0]
+              "
+              :disabled="field.disabled || loading"
+              @change="edit(field.name, $event)"
+            >
+              <option
+                v-for="option in field.options"
+                :key="option.value"
+                :value="option.value"
+                :disabled="option.disabled"
+              >
+                {{ option.label }}
+              </option>
+            </select>
+          </label>
+        </template>
+      </component>
       <p :id="warningId">{{ warning }}</p>
-      <button type="submit" :disabled="loading" :aria-describedby="warningId">
+      <button
+        class="primary-action"
+        type="submit"
+        :disabled="loading"
+        :aria-describedby="warningId"
+      >
         {{ text.search }}
       </button>
     </form>

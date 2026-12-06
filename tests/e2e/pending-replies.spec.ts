@@ -6,18 +6,59 @@ import { waitForReplySaved } from "./editor-controls";
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { selectSourceEditor, revealWritingDetails } from "./editor-controls";
-import { openSettings, closeSettingsToWorkspace } from "./navigation-ui";
+import {
+  openSettings,
+  closeSettingsToWorkspace,
+  preparePostReply,
+} from "./navigation-ui";
 import {
   origin,
   boardURL,
   threadURL,
   createSharedReplyFixture,
+  ordinaryReplyCommand,
   renderSharedReplyResponse,
 } from "./shared-reply-fixture";
+import { get, observeStrictHTTP } from "./strict-http-observations";
+
+function historicalReplyScript() {
+  const script = process.env.TSDM_UI_111_BASELINE;
+  if (!script)
+    throw new Error(
+      "Set TSDM_UI_111_BASELINE to the userscript built from 63aeb14.",
+    );
+  return script;
+}
 
 type Fixture = ReturnType<typeof createSharedReplyFixture>;
 const fixtures = new WeakMap<Page, Fixture>();
-async function open(page: Page, scriptPath = "dist/tsdm-ui.user.js") {
+const strictFixtures = new WeakMap<
+  Page,
+  ReturnType<typeof observeStrictHTTP>
+>();
+function allowReplyConsequences(source: string) {
+  const thread = threadURL("42");
+  return observeStrictHTTP([
+    get(boardURL, "document"),
+    get(`${origin}/forum.php`, "document"),
+    get(`${origin}/__pending.js`, "script"),
+    get(`${boardURL}&tsdmapp=json`),
+    get(`${thread}&tsdmapp=json`),
+    get(thread),
+    get(`${origin}/forum.php?mod=post&action=reply&fid=5&tid=42&tsdmapp=json`),
+    get(`${origin}/forum.php?mod=post&action=reply&tid=42&fid=5&tsdmapp=json`),
+    get(`${thread}&page=1`),
+    get(
+      `${origin}/forum.php?mod=post&action=edit&fid=5&tid=42&pid=4299&tsdmapp=json`,
+    ),
+    ordinaryReplyCommand(source),
+  ]);
+}
+async function open(
+  page: Page,
+  scriptPath = "dist/tsdm-ui.user.js",
+  strict?: ReturnType<typeof observeStrictHTTP>,
+) {
   let built = readFileSync(scriptPath, "utf8");
   const fixture = Object.assign(createSharedReplyFixture(), {
     respond: async (
@@ -26,8 +67,10 @@ async function open(page: Page, scriptPath = "dist/tsdm-ui.user.js") {
     ) => response,
   });
   fixtures.set(page, fixture);
+  if (strict) strictFixtures.set(page, strict);
   await page.context().route("**/*", async (route) => {
     const request = route.request();
+    if (strict && !strict.authorize(request)) return route.abort();
     if (new URL(request.url()).pathname === "/__pending.js")
       return route.fulfill({ contentType: "text/javascript", body: built });
     if (request.isNavigationRequest())
@@ -121,14 +164,26 @@ test.afterEach(async ({ page, browser }, info) => {
     body: await page.screenshot(),
     contentType: "image/png",
   });
+  const strict = strictFixtures.get(page);
+  if (strict) {
+    await info.attach("pending-reply-ax.txt", {
+      body: await page.locator(".workspace").ariaSnapshot(),
+      contentType: "text/plain",
+    });
+    await strict.verify(info);
+  }
 });
 
 test("UX111.sending: acknowledged submitted reply stays immutable while the next draft is edited", async ({
   page,
 }) => {
-  const fixture = await open(page);
-  const source = await selectSourceEditor(page);
   const submitted = "[b]Sending original[/b]\n你好 [unknown]literal[/unknown]";
+  const fixture = await open(
+    page,
+    undefined,
+    allowReplyConsequences(submitted),
+  );
+  const source = await selectSourceEditor(page);
   await source.fill(submitted);
   let release = () => {};
   fixture.postGate = new Promise<void>((resolve) => {
@@ -275,7 +330,11 @@ test("UX111.retry: a rejected reply retries its exact original source while pres
 test("UX111.unknown: status checking is read-only and explicit duplicate-risk succession preserves both snapshots", async ({
   page,
 }) => {
-  const fixture = await open(page);
+  const fixture = await open(
+    page,
+    undefined,
+    allowReplyConsequences("Original unknown reply"),
+  );
   const source = await selectSourceEditor(page);
   await source.fill("Original unknown reply");
   fixture.replyOutcome = "lost";
@@ -568,9 +627,7 @@ test("UX111.target-navigation: post target and options remain immutable while ne
   page,
 }) => {
   const fixture = await open(page);
-  await page
-    .getByRole("button", { name: "Reply to this post", exact: true })
-    .click();
+  await preparePostReply(page);
   const source = await selectSourceEditor(page);
   await source.fill("Original post-target submission");
   await revealWritingOptions(page);
@@ -693,7 +750,7 @@ test("UX111.old110: actual previous executable refuses schema3 intact and cannot
     body: before,
     contentType: "application/json",
   });
-  fixture.useScript("/private/tmp/tsdm-ui-111-baseline/dist/tsdm-ui.user.js");
+  fixture.useScript(historicalReplyScript());
   await page.reload();
   await expect(
     page
@@ -805,7 +862,7 @@ for (const refusal of ["read", "open"] as const) {
         },
       });
     }, refusal);
-    fixture.useScript("/private/tmp/tsdm-ui-111-baseline/dist/tsdm-ui.user.js");
+    fixture.useScript(historicalReplyScript());
     await page.reload();
     await expect(await selectSourceEditor(page)).toHaveValue(
       "Newer source survives unavailable old host",
@@ -1119,7 +1176,7 @@ for (const outcome of ["rejected", "lost"] as const) {
       await selectSourceEditor(page)
     ).fill("Acknowledged setup before actual110 reload");
     await waitForReplySaved(page);
-    fixture.useScript("/private/tmp/tsdm-ui-111-baseline/dist/tsdm-ui.user.js");
+    fixture.useScript(historicalReplyScript());
     await page.reload();
     await (await selectSourceEditor(page)).fill(`Original110 ${outcome} reply`);
     await revealWritingDetails(page);
@@ -1267,10 +1324,7 @@ for (const failure of ["readback", "checkpoint"] as const) {
 test("UX111.legacy-addressed: actual110 failed addressed reply retains original target through deliberate Retry", async ({
   page,
 }) => {
-  const fixture = await open(
-    page,
-    "/private/tmp/tsdm-ui-111-baseline/dist/tsdm-ui.user.js",
-  );
+  const fixture = await open(page, historicalReplyScript());
   await page
     .getByRole("button", { name: "Reply to this post", exact: true })
     .click();
@@ -1351,9 +1405,7 @@ test("UX111.blank-intent-edit: empty newer source still preserves changed target
   await page.getByRole("button", { name: "Send reply", exact: true }).click();
   await expect(page.getByText("Reply rejected", { exact: true })).toBeVisible();
   await expect(source).toHaveValue("");
-  await page
-    .getByRole("button", { name: "Reply to this post", exact: true })
-    .click();
+  await preparePostReply(page);
   await revealWritingOptions(page);
   await page.getByLabel("Signature", { exact: true }).uncheck();
   await chooseAttachments(page, {
@@ -1416,10 +1468,7 @@ for (const peer of [
   test(`UX111.legacy-copy-${peer}: legacy enrollment compares every stored observation and never erases unrelated holds`, async ({
     page,
   }, info) => {
-    const fixture = await open(
-      page,
-      "/private/tmp/tsdm-ui-111-baseline/dist/tsdm-ui.user.js",
-    );
+    const fixture = await open(page, historicalReplyScript());
     await (
       await selectSourceEditor(page)
     ).fill("Exact legacy rejection with preserved peer");
@@ -1542,10 +1591,7 @@ for (const peer of [
 test("UX111.legacy-not-sent: actual110 preflight cancellation remains recoverable under its original submission after upgrade", async ({
   page,
 }, info) => {
-  const fixture = await open(
-    page,
-    "/private/tmp/tsdm-ui-111-baseline/dist/tsdm-ui.user.js",
-  );
+  const fixture = await open(page, historicalReplyScript());
   const source = await selectSourceEditor(page);
   await source.fill("Actual110 immutable not-sent source");
   let release = () => {},
@@ -1866,10 +1912,7 @@ for (const actor of ["7", "8"] as const) {
   test(`UX111.legacy-edit-${actor}: failed actual110 source can be deliberately continued without replacing newer intent`, async ({
     page,
   }) => {
-    const fixture = await open(
-      page,
-      "/private/tmp/tsdm-ui-111-baseline/dist/tsdm-ui.user.js",
-    );
+    const fixture = await open(page, historicalReplyScript());
     await (
       await selectSourceEditor(page)
     ).fill("Legacy failed source for Edit");
@@ -1931,10 +1974,7 @@ for (const failure of ["checkpoint", "changed-check"] as const) {
   test(`UX111.legacy-${failure}: legacy coordination failure preserves evidence and cannot authorize Retry`, async ({
     page,
   }, info) => {
-    const fixture = await open(
-      page,
-      "/private/tmp/tsdm-ui-111-baseline/dist/tsdm-ui.user.js",
-    );
+    const fixture = await open(page, historicalReplyScript());
     await (
       await selectSourceEditor(page)
     ).fill("Legacy rejected evidence before race");
@@ -2070,10 +2110,7 @@ test("UX111.legacy-contention: genuine tabs racing legacy enrollment can admit a
       configurable: true,
     }),
   );
-  const fixture = await open(
-    page,
-    "/private/tmp/tsdm-ui-111-baseline/dist/tsdm-ui.user.js",
-  );
+  const fixture = await open(page, historicalReplyScript());
   await (
     await selectSourceEditor(page)
   ).fill("Exact original legacy contention reply");
