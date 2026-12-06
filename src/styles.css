@@ -3255,20 +3255,55 @@ input {
 .board-heading > div {
   min-width: 0;
 }
-.board-thread-list {
+#thread-list-pane.board-thread-list {
+  --board-start: 24px;
+  --board-end: 24px;
+  padding: 0 var(--board-end) calc(20px + var(--workspace-content-bottom))
+    var(--board-start);
   scroll-padding-block-start: calc(var(--board-header-height, 0px) + 5px);
 }
+.workspace-body[data-boards-collapsed="true"]
+  > #thread-list-pane.board-thread-list {
+  --board-start: max(16px, var(--safe-left));
+}
+.workspace-body:is(.browse-only, [data-narrow-browsing="true"])
+  > #thread-list-pane.board-thread-list {
+  --board-end: max(24px, var(--safe-right));
+}
+@media (max-width: 559px) {
+  #thread-list-pane.board-thread-list {
+    --board-start: max(16px, var(--safe-left));
+    --board-end: max(16px, var(--safe-right));
+  }
+  .workspace-body:is(.browse-only, [data-narrow-browsing="true"])
+    > #thread-list-pane.board-thread-list {
+    --board-end: max(16px, var(--safe-right));
+  }
+}
+.workspace:has(> .bottom-resume)
+  .workspace-body
+  > #thread-list-pane.board-thread-list {
+  padding-block-end: 20px;
+}
 .board-header {
+  display: block;
   position: sticky;
   inset-block-start: 0;
   z-index: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  padding-block: 4px;
-  border-bottom: 1px solid var(--separator);
-  background: var(--surface);
+  padding: 8px var(--board-end) 8px var(--board-start);
+  margin-inline: calc(0px - var(--board-start)) calc(0px - var(--board-end));
+  border-radius: 0 0 12px 12px;
+  background: var(--category-fill);
+  color: var(--category-ink);
+  box-shadow: var(--floating-shadow);
+}
+:host([data-theme="dark"]) .board-header {
+  border-bottom: 1px solid var(--boundary);
+}
+@media (forced-colors: active) {
+  .board-header {
+    border-bottom: 1px solid CanvasText;
+  }
 }
 .board-identity {
   flex: 1 1 104px;
@@ -3280,11 +3315,8 @@ input {
   font-size: calc(0.875rem * var(--text-scale, 1));
 }
 #thread-list-pane .board-identity h1 {
-  margin: 2px 0;
+  margin: 0;
   font-size: calc(1.125rem * var(--text-scale, 1));
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .board-identity > div {
   flex: 1;
@@ -3307,26 +3339,47 @@ input {
   font-size: calc(0.76rem * var(--text-scale, 1));
 }
 .board-about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
   font-size: calc(0.78rem * var(--text-scale, 1));
   overflow-wrap: anywhere;
 }
 .board-about-trigger {
+  display: flex;
   justify-content: flex-start;
   text-align: start;
-  flex-wrap: wrap;
   gap: 4px;
   min-height: 44px;
   min-width: 44px;
   max-width: 100%;
-  padding: 8px 0;
+  padding: 4px 6px;
+  font: inherit;
+  color: inherit;
+}
+.board-about-trigger > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .board-about-trigger .workspace-icon {
   flex: none;
   width: 16px;
   height: 16px;
 }
+.board-about-trigger[aria-expanded="true"] .workspace-icon {
+  transform: rotate(180deg);
+}
 .board-about-content {
-  padding-bottom: 12px;
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  max-block-size: min(28dvh, 16rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 6px;
+  padding: 6px;
 }
 .board-about-content h2 {
   font-size: 1em;
@@ -3344,25 +3397,20 @@ input {
 }
 .board-statistics {
   margin: 6px 0 0;
-  color: var(--muted);
   font-size: calc(0.75rem * var(--text-scale, 1));
   font-weight: 400;
 }
-.board-list-controls,
-.board-list-context {
+.board-list-controls {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 4px;
   font-size: calc(0.76rem * var(--text-scale, 1));
 }
-.board-list-context {
-  margin-block: 4px 16px;
-}
 .board-list-controls {
   flex-basis: 100%;
 }
-:is(.board-list-controls, .board-list-context) > button,
+.board-list-controls > button,
 .board-page-indicator {
   display: inline-flex;
   align-items: center;
@@ -3372,19 +3420,19 @@ input {
   min-height: 44px;
   padding: 8px 12px;
 }
-:is(.board-list-controls, .board-list-context) > button {
+.board-list-controls > button {
   max-width: 100%;
   padding-inline: 8px;
   overflow-wrap: anywhere;
   text-align: start;
 }
-:is(.board-list-controls, .board-list-context) .workspace-icon {
+.board-list-controls .workspace-icon {
   flex: none;
   width: 16px;
   height: 16px;
 }
 .board-page-indicator {
-  color: var(--muted);
+  color: inherit;
   margin-inline-start: auto;
   padding-inline: 4px;
 }

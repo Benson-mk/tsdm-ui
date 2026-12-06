@@ -428,6 +428,12 @@ watch(
   () => state.value.result,
   (result, previous) => {
     if (
+      result?.kind === "board" &&
+      previous?.kind === "board" &&
+      result.board.url === previous.board.url
+    )
+      return;
+    if (
       result &&
       [
         "board",
@@ -816,6 +822,7 @@ let narrowCheckViewport: {
   width: number;
   height: number;
 } | null = null;
+let boardRestoreRevision = 0;
 // Status changes may reflow content above the viewport. Keep a mid-scroll
 // anchor, but leave the top at zero so new status is discoverable there.
 watch(
@@ -845,6 +852,7 @@ watch(
         : null;
     }
     const revision = readingRestoreRevision;
+    const boardRevision = boardRestoreRevision;
     const context = state.value.key;
     const title = titlePosition;
     const positions = capturePositions().filter(
@@ -858,7 +866,9 @@ watch(
       if (revision !== readingRestoreRevision || context !== state.value.key)
         return;
       const displaced = positions.filter(
-        ({ anchor, range, offset }) =>
+        ({ pane, anchor, range, offset }) =>
+          (!pane.classList.contains("board-thread-list") ||
+            boardRevision === boardRestoreRevision) &&
           anchor.isConnected &&
           Math.abs(
             (range?.startContainer.isConnected
@@ -2516,6 +2526,56 @@ onMounted(() => {
       });
       return position;
     },
+    captureBoardRefresh() {
+      const results = resultsPane();
+      if (
+        !results?.classList.contains("board-thread-list") ||
+        !results.getClientRects().length
+      )
+        return;
+      const position = capturePositions().find(({ pane }) => pane === results);
+      const scrollTop = results.scrollTop;
+      // Resolve focus on the live Board immediately before applying the response.
+      const boardHadFocus = results.contains(
+        root.shadowRoot?.activeElement ?? null,
+      );
+      return () => {
+        if (!results.isConnected || !results.getClientRects().length) return;
+        boardRestoreRevision++;
+        results.scrollTop = scrollTop;
+        if (scrollTop && position) {
+          if (position.anchor.isConnected) restorePositions([position], true);
+          else if (position.fallback?.anchor.isConnected)
+            restorePositions([{ ...position, ...position.fallback }], true);
+        }
+        if (
+          !boardHadFocus ||
+          root.shadowRoot?.activeElement ||
+          writing.value.composing
+        )
+          return;
+        const selected = results.querySelector<HTMLElement>(
+          '.thread-row .subject[aria-current="true"]',
+        );
+        const candidates = [
+          selected,
+          position?.fallback?.anchor.querySelector<HTMLElement>(".subject"),
+          position?.anchor.querySelector<HTMLElement>(".subject"),
+        ].filter((link) => link?.getClientRects().length);
+        const visible = (link: HTMLElement | null | undefined) => {
+          if (!link) return false;
+          const rect = link.getBoundingClientRect();
+          return (
+            rect.top >= visiblePaneTop(results) &&
+            rect.bottom <= results.getBoundingClientRect().bottom
+          );
+        };
+        const fallback = candidates.find(visible) ?? candidates[0];
+        fallback?.focus({ preventScroll: true });
+        if (fallback && !visible(fallback))
+          fallback.scrollIntoView({ block: "nearest" });
+      };
+    },
     inheritResultsPosition(from, to) {
       const browsing = browsingPositions.get(from);
       if (browsing?.row && from.resultsScrollTop)
@@ -3778,141 +3838,145 @@ function boardIdFrom(url: string) {
         data-scroll-pane="results"
         :aria-label="text.threadResults"
       >
-        <header ref="boardHeader" class="board-header">
-          <div class="board-heading board-identity">
-            <span
-              class="board-symbol"
-              :data-category="listCategory.role"
-              aria-hidden="true"
-            >
-              <WorkspaceIcon name="boards" />
-            </span>
-            <div>
+        <header
+          ref="boardHeader"
+          class="board-header"
+          :data-category="listCategory.role"
+        >
+          <CollapsibleRoot v-model:open="boardAboutOpen" class="board-about">
+            <div class="board-heading board-identity">
               <span
-                v-if="listCategory.label"
-                class="category-label"
+                class="board-symbol"
                 :data-category="listCategory.role"
-                >{{ listCategory.label }}</span
+                aria-hidden="true"
               >
-              <h1 :title="boardContext.title">{{ boardContext.title }}</h1>
-            </div>
-          </div>
-          <BoardWritingActions
-            :workspace="workspace"
-            :portal="portal"
-            :board-id="boardContext.id"
-            :board-result="state.result?.kind === 'board'"
-          />
-          <div
-            class="board-list-controls"
-            role="group"
-            :aria-label="text.boardListControls"
-          >
-            <button
-              ref="filterTrigger"
-              class="filter-trigger"
-              :aria-label="`${text.boardFilters} · ${boardContext.criteria.length}`"
-              :title="`${text.boardFilters} · ${boardContext.criteria.length}`"
-              :aria-expanded="filtersOpen"
-              @click="openFilters"
-            >
-              <WorkspaceIcon name="filter" />
-              <span aria-hidden="true"
-                >{{ text.boardFilters
-                }}<template v-if="boardContext.criteria.length">
-                  · {{ boardContext.criteria.length }}</template
-                ></span
-              >
-            </button>
-            <button
-              v-if="pinnedRows.length"
-              class="pin-disclosure"
-              :aria-label="`${text.pinnedThreads} · ${pinnedRows.length}`"
-              :title="`${text.pinnedThreads} · ${pinnedRows.length}`"
-              :aria-expanded="pinsExpanded"
-              :aria-controls="
-                pinnedRows.map((row) => `row-${row.rowId}`).join(' ')
-              "
-              @click="pinsExpanded = !pinsExpanded"
-            >
-              <WorkspaceIcon name="pin" />
-              <span aria-hidden="true"
-                >{{ pinnedRows.length }} {{ text.pinned }}</span
-              >
-            </button>
-            <button
-              :disabled="
-                state.loading ||
-                boardChecks.checking ||
-                (state.result?.kind !== 'board' &&
-                  !workspace.boardChecks.canRefresh())
-              "
-              @click="workspace.refreshBoard()"
-            >
-              {{ text.refresh }}
-            </button>
-          </div>
-        </header>
-        <CollapsibleRoot v-model:open="boardAboutOpen" class="board-about">
-          <CollapsibleTrigger class="board-about-trigger">
-            <WorkspaceIcon name="disclosure" />
-            {{ text.aboutBoard
-            }}<span v-if="boardContext.boards.length">
-              · {{ boardContext.boards.length }}
-              {{ text.subordinateBoards }}</span
-            >
-          </CollapsibleTrigger>
-          <CollapsibleContent class="board-about-content">
-            <p v-if="boardContext.statistics" class="board-statistics">
-              {{ boardContext.statistics }}
-            </p>
-            <p v-if="!boardContext.statistics && !boardContext.boards.length">
-              {{ text.boardInformationUnavailable }}
-            </p>
-            <section v-if="boardContext.boards.length">
-              <h2>{{ text.subordinateBoards }}</h2>
-              <div class="board-grid">
-                <a
-                  v-for="board in boardContext.boards"
-                  :key="board.url"
-                  :href="board.url"
-                  :aria-label="board.label"
-                  class="board-card"
-                  :data-category="categoryFor(board.id).role"
-                  ><strong>{{ board.label }}</strong
-                  ><span v-if="board.description">{{ board.description }}</span
-                  ><small v-if="board.stats">{{ board.stats }}</small></a
+                <WorkspaceIcon name="boards" />
+              </span>
+              <div>
+                <span
+                  v-if="listCategory.label"
+                  class="category-label"
+                  :data-category="listCategory.role"
+                  >{{ listCategory.label }}</span
                 >
+                <h1>
+                  <CollapsibleTrigger
+                    class="board-about-trigger"
+                    :title="boardContext.title"
+                    :aria-description="text.aboutBoard"
+                  >
+                    <span>{{ boardContext.title }}</span>
+                    <WorkspaceIcon name="disclosure" />
+                  </CollapsibleTrigger>
+                </h1>
               </div>
-            </section>
-          </CollapsibleContent>
-        </CollapsibleRoot>
-        <div class="board-list-context">
-          <button
-            class="icon-button"
-            :aria-label="text.checkNewThreads"
-            :title="text.checkNewThreads"
-            :disabled="
-              boardChecks.checking ||
-              boardChecks.retryMinutes > 0 ||
-              !workspace.boardChecks.canCheck()
-            "
-            @click="workspace.boardChecks.check()"
-          >
-            <WorkspaceIcon name="search" />
-          </button>
-          <span
-            class="board-page-indicator"
-            role="img"
-            :aria-label="`${text.page} ${boardContext.pages.current}`"
-            :title="`${text.page} ${boardContext.pages.current}`"
-          >
-            <WorkspaceIcon name="page" />
-            <span aria-hidden="true"
-              >{{ text.page }} {{ boardContext.pages.current }}</span
+            </div>
+            <BoardWritingActions
+              :workspace="workspace"
+              :portal="portal"
+              :board-id="boardContext.id"
+              :board-page="
+                state.result?.kind === 'board' ? 'current' : 'retained'
+              "
+            />
+            <div
+              class="board-list-controls"
+              role="group"
+              :aria-label="text.boardListControls"
             >
-          </span>
-        </div>
+              <button
+                ref="filterTrigger"
+                class="filter-trigger"
+                :aria-label="`${text.boardFilters} · ${boardContext.criteria.length}`"
+                :title="`${text.boardFilters} · ${boardContext.criteria.length}`"
+                :aria-expanded="filtersOpen"
+                @click="openFilters"
+              >
+                <WorkspaceIcon name="filter" />
+                <span aria-hidden="true"
+                  >{{ text.boardFilters
+                  }}<template v-if="boardContext.criteria.length">
+                    · {{ boardContext.criteria.length }}</template
+                  ></span
+                >
+              </button>
+              <button
+                v-if="pinnedRows.length"
+                class="pin-disclosure"
+                :aria-label="`${text.pinnedThreads} · ${pinnedRows.length}`"
+                :title="`${text.pinnedThreads} · ${pinnedRows.length}`"
+                :aria-expanded="pinsExpanded"
+                :aria-controls="
+                  pinnedRows.map((row) => `row-${row.rowId}`).join(' ')
+                "
+                @click="pinsExpanded = !pinsExpanded"
+              >
+                <WorkspaceIcon name="pin" />
+                <span aria-hidden="true"
+                  >{{ pinnedRows.length }} {{ text.pinned }}</span
+                >
+              </button>
+              <button
+                class="icon-button"
+                :aria-label="text.checkNewThreads"
+                :title="text.checkNewThreads"
+                :aria-disabled="state.loading || undefined"
+                :disabled="
+                  boardChecks.checking ||
+                  boardChecks.retryMinutes > 0 ||
+                  !workspace.boardChecks.canCheck()
+                "
+                @click="workspace.boardChecks.check()"
+              >
+                <WorkspaceIcon name="refresh" />
+              </button>
+              <span
+                class="board-page-indicator"
+                role="img"
+                :aria-label="`${text.page} ${boardContext.pages.current}`"
+                :title="`${text.page} ${boardContext.pages.current}`"
+              >
+                <WorkspaceIcon name="page" />
+                <span aria-hidden="true"
+                  >{{ text.page }} {{ boardContext.pages.current }}</span
+                >
+              </span>
+              <button
+                v-if="state.result?.kind === 'board' && state.failure"
+                :aria-disabled="state.loading || undefined"
+                @click="!state.loading && workspace.refreshBoard()"
+              >
+                {{ text.retryBoardRefresh }}
+              </button>
+            </div>
+            <CollapsibleContent class="board-about-content">
+              <p v-if="boardContext.statistics" class="board-statistics">
+                {{ boardContext.statistics }}
+              </p>
+              <p v-if="!boardContext.statistics && !boardContext.boards.length">
+                {{ text.boardInformationUnavailable }}
+              </p>
+              <section v-if="boardContext.boards.length">
+                <h2>{{ text.subordinateBoards }}</h2>
+                <div class="board-grid">
+                  <a
+                    v-for="board in boardContext.boards"
+                    :key="board.url"
+                    :href="board.url"
+                    :aria-label="board.label"
+                    class="board-card"
+                    :data-category="categoryFor(board.id).role"
+                    ><strong>{{ board.label }}</strong
+                    ><span v-if="board.description">{{
+                      board.description
+                    }}</span
+                    ><small v-if="board.stats">{{ board.stats }}</small></a
+                  >
+                </div>
+              </section>
+            </CollapsibleContent>
+          </CollapsibleRoot>
+        </header>
         <div
           v-if="
             boardChecks.checking ||
@@ -3927,7 +3991,9 @@ function boardIdFrom(url: string) {
             boardChecks.checking
               ? text.boardChecking
               : boardChecks.failure
-                ? text.boardCheckFailed
+                ? boardChecks.failedRefresh
+                  ? text.boardRefreshFailed
+                  : text.boardCheckFailed
                 : !workspace.boardChecks.canCheck()
                   ? text.boardCheckUnavailable
                   : ""
@@ -3938,11 +4004,21 @@ function boardIdFrom(url: string) {
               :disabled="
                 boardChecks.checking ||
                 boardChecks.retryMinutes > 0 ||
-                !workspace.boardChecks.canCheck()
+                (boardChecks.failedRefresh
+                  ? !workspace.boardChecks.canRefresh()
+                  : !workspace.boardChecks.canCheck())
               "
-              @click="workspace.boardChecks.check()"
+              @click="
+                boardChecks.failedRefresh
+                  ? workspace.refreshBoard()
+                  : workspace.boardChecks.check()
+              "
             >
-              {{ text.retryCheck }}
+              {{
+                boardChecks.failedRefresh
+                  ? text.retryBoardRefresh
+                  : text.retryCheck
+              }}
             </button>
             <button
               v-if="boardChecks.arrivals.length"
@@ -3950,11 +4026,9 @@ function boardIdFrom(url: string) {
             >
               {{
                 insert(
-                  boardContext.pages.current !== "1"
-                    ? text.showNewThreadsFirst
-                    : boardChecks.arrivals.length === 1
-                      ? text.showNewThread
-                      : text.showNewThreads,
+                  boardChecks.arrivals.length === 1
+                    ? text.showNewThread
+                    : text.showNewThreads,
                   String(boardChecks.arrivals.length),
                 )
               }}

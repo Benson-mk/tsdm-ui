@@ -75,7 +75,7 @@ for (const children of [0, 1, 2])
     const requests = await open(page, () =>
       contextBoard(children, children !== 0),
     );
-    const about = page.getByRole("button", { name: /^About this board/ });
+    const about = page.getByRole("button", { name: "創作討論", exact: true });
     try {
       await expect(
         page.getByRole("heading", { name: "創作討論", exact: true }),
@@ -161,7 +161,7 @@ for (const stats of [true, false])
       await expect(
         page.getByRole("heading", { name: "音樂討論", exact: true }),
       ).toBeVisible();
-      await page.getByRole("button", { name: /^About this board/ }).click();
+      await page.getByRole("button", { name: "音樂討論", exact: true }).click();
       await expect(page.locator(".board-statistics")).toHaveCount(
         stats ? 1 : 0,
       );
@@ -243,7 +243,6 @@ test("D6.compact-controls: visible native controls and exact clear destination r
   const requests = await open(page, filteredBoard);
   try {
     const controls = page.locator(".board-list-controls");
-    const context = page.locator(".board-list-context");
     const filter = controls.getByRole("button", {
       name: "Board filters · 0",
       exact: true,
@@ -255,10 +254,10 @@ test("D6.compact-controls: visible native controls and exact clear destination r
     await expect(filter).toContainText("Board filters");
     await expect(pins).toContainText("2 Pinned");
     await expect(
-      context.getByRole("img", { name: "Page 1", exact: true }),
+      controls.getByRole("img", { name: "Page 1", exact: true }),
     ).toContainText("Page 1");
     await expect(
-      context.getByRole("button", {
+      controls.getByRole("button", {
         name: "Check for new threads",
         exact: true,
       }),
@@ -959,9 +958,8 @@ for (const theme of ["light", "dark"]) {
       await page.locator("#interface-language").selectOption(language!);
       await page.locator("#text-size").fill("150");
       await closeSettingsToWorkspace(page);
-      const about = page.getByRole("button", {
-        name: new RegExp(`^${aboutName}`),
-      });
+      const about = pane.getByRole("button", { name: "創作討論", exact: true });
+      await expect(about).toHaveAccessibleDescription(aboutName!);
       for (const width of [390, 320]) {
         await page.setViewportSize({
           width,
@@ -1103,7 +1101,7 @@ test("D7.board-context: About pins and subordinate navigation preserve literal l
     const destination = await page
       .locator(".writing-destination")
       .textContent();
-    const about = page.getByRole("button", { name: /^About this board/ });
+    const about = page.getByRole("button", { name: "創作討論", exact: true });
     const count = requests.length;
     await about.click();
     await about.press("Enter");
@@ -1186,6 +1184,14 @@ test("D1.taxonomy: observed native category stays with the real board heading", 
     "creative",
   );
   await expect(heading).not.toContainText("交流區");
+  const header = page.locator(".board-header");
+  await expect(header).toHaveAttribute("data-category", "creative");
+  await expect(header).toHaveCSS(
+    "background-color",
+    await heading
+      .locator(".board-symbol")
+      .evaluate((node) => getComputedStyle(node).backgroundColor),
+  );
   await info.attach("real-category.png", {
     body: await page.screenshot(),
     contentType: "image/png",

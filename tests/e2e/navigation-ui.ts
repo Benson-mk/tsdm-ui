@@ -184,8 +184,6 @@ export async function clickBoardTool(
   page: Page,
   name: "Refresh" | "Save board" | "New red packet",
 ) {
-  if (name === "Refresh")
-    return page.getByRole("button", { name, exact: true }).click();
   const trigger = page.getByRole("button", {
     name: "Board actions",
     exact: true,
@@ -199,7 +197,10 @@ export async function clickBoardTool(
   await trigger.click();
   await page
     .getByRole("menu", { name: "Board actions", exact: true })
-    .getByRole("menuitem", { name, exact: true })
+    .getByRole("menuitem", {
+      name: name === "Refresh" ? "Refresh this board page" : name,
+      exact: true,
+    })
     .click();
 }
 

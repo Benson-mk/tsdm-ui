@@ -14,6 +14,7 @@ async function open(
   page: Page,
   response: (url: URL) => string | Promise<string>,
   target = boardURL,
+  title = "Music board",
 ) {
   const built = readFileSync("dist/tsdm-ui.user.js", "utf8");
   const requests: { url: string; at: number }[] = [];
@@ -39,7 +40,7 @@ async function open(
   });
   await page.goto(target);
   await expect(
-    page.getByRole("heading", { name: "Music board", exact: true }),
+    page.getByRole("heading", { name: title, exact: true }),
   ).toBeVisible();
   return requests;
 }
@@ -154,7 +155,7 @@ test("UI90.filtered-distant: source first-page baseline ignores old rows and exp
   await refresh(page);
   await page
     .getByRole("button", {
-      name: "Show 1 new threads at first page",
+      name: "Show 1 new thread",
       exact: true,
     })
     .click();
@@ -1040,3 +1041,451 @@ for (const timed of [false, true])
       contentType: "application/json",
     });
   });
+
+const filteredBoard = "&filter=typeid&typeid=3&orderby=dateline";
+const longBoardIds = Array.from({ length: 40 }, (_, i) => 60 + i);
+const boardTitle = "Soundtrack listening club";
+const sampleBoard = (ids: number[], pageNumber = 2, children = 0) =>
+  board(ids, "7", pageNumber, filteredBoard)
+    .replace(
+      "<h1>Music board</h1>",
+      `<h1><a href="${boardURL}">${boardTitle}</a> <span class="xs1 xw0">40 threads · 123 posts</span></h1>`,
+    )
+    .replace(
+      '<table id="threadlisttableid">',
+      `<div id="subforum_5"><table><tr>${Array.from({ length: children }, (_, i) => `<td><h2><a href="forum.php?mod=forumdisplay&fid=${100 + i}">Subordinate Board ${i + 1}</a></h2></td>`).join("")}</tr></table></div><table id="threadlisttableid">`,
+    );
+const boardRequests = (requests: { url: string }[]) =>
+  requests
+    .map(({ url }) => new URL(url).searchParams)
+    .filter((params) => params.get("mod") === "forumdisplay")
+    .map((params) =>
+      ["fid", "page", "filter", "typeid", "orderby"].map((key) =>
+        params.get(key),
+      ),
+    );
+const filteredRead = (pageNumber: string) => [
+  "5",
+  pageNumber,
+  "typeid",
+  "3",
+  "dateline",
+];
+
+async function visibleBoardRow(page: Page, id?: string | null) {
+  const top = (await page.locator(".board-header").boundingBox())!;
+  const bottom = top.y + top.height;
+  const row = (await rows(page)).find((row) =>
+    id ? row.id === id : row.top >= bottom,
+  )!;
+  return { id: row.id, offset: row.top - bottom };
+}
+
+test("#140 sticky Board title opens a bounded keyboard-scrollable About at 783 × 872", async ({
+  page,
+  browser,
+}, info) => {
+  info.annotations.push({
+    type: "browser-version",
+    description: browser.version(),
+  });
+  await page.setViewportSize({ width: 783, height: 872 });
+  await open(
+    page,
+    () => sampleBoard(longBoardIds, 2, 24),
+    boardURL + filteredBoard + "&page=2",
+    boardTitle,
+  );
+  const pane = page.locator("#thread-list-pane");
+  const header = pane.locator(".board-header");
+  const title = header.getByRole("button", {
+    name: /Soundtrack listening club/,
+  });
+  await expect(title).toHaveAttribute("aria-expanded", "false", {
+    timeout: 1500,
+  });
+  await pane.evaluate((node) => (node.scrollTop = 500));
+  const shape = await header.evaluate((node) => {
+    const css = getComputedStyle(node);
+    const rect = node.getBoundingClientRect();
+    return {
+      radii: [
+        css.borderTopLeftRadius,
+        css.borderTopRightRadius,
+        css.borderBottomRightRadius,
+        css.borderBottomLeftRadius,
+      ],
+      color: css.backgroundColor,
+      category: getComputedStyle(node.querySelector(".board-symbol")!)
+        .backgroundColor,
+      sticky: css.position,
+      top: rect.top,
+      paneTop:
+        node.parentElement!.getBoundingClientRect().top +
+        node.parentElement!.clientTop,
+    };
+  });
+  expect(shape.radii).toEqual(["0px", "0px", "12px", "12px"]);
+  expect(shape.color).toBe(shape.category);
+  expect(shape.sticky).toBe("sticky");
+  expect(Math.abs(shape.top - shape.paneTop)).toBeLessThanOrEqual(1);
+  await expect(
+    header.getByRole("img", { name: "Page 2", exact: true }),
+  ).toBeVisible();
+  const check = header.getByRole("button", {
+    name: "Check for new threads",
+    exact: true,
+  });
+  await expect(check).toHaveAttribute("title", "Check for new threads");
+  await title.focus();
+  await title.press("Enter");
+  await expect(title).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    header.getByText("40 threads · 123 posts", { exact: true }),
+  ).toBeVisible();
+  const about = header.locator(".board-about-content");
+  const aboutGeometry = () =>
+    about.evaluate((node) => ({
+      height: node.getBoundingClientRect().height,
+      max: Math.min(
+        innerHeight * 0.28,
+        16 * parseFloat(getComputedStyle(document.documentElement).fontSize),
+      ),
+      scrollTop: node.scrollTop,
+      scrollHeight: node.scrollHeight,
+      overflow: getComputedStyle(node).overflowY,
+    }));
+  const expanded = await aboutGeometry();
+  expect(expanded.height).toBeLessThanOrEqual(expanded.max + 1);
+  expect(expanded.scrollHeight).toBeGreaterThan(expanded.height);
+  expect(expanded.overflow).toMatch(/auto|scroll/);
+  await info.attach("about-expanded.png", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  const last = about.getByRole("link", {
+    name: "Subordinate Board 24",
+    exact: true,
+  });
+  for (
+    let i = 0;
+    i < 32 &&
+    !(await last.evaluate(
+      (node) =>
+        node.getRootNode() instanceof ShadowRoot &&
+        (node.getRootNode() as ShadowRoot).activeElement === node,
+    ));
+    i++
+  ) {
+    await page.keyboard.press("Tab");
+  }
+  await expect(last).toBeFocused();
+  const scrolled = await aboutGeometry();
+  expect(scrolled.scrollTop).toBeGreaterThan(0);
+  const outline = await last.evaluate((node) => {
+    const bounds = node.getBoundingClientRect();
+    const clip = node.closest(".board-about-content")!.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    const reach =
+      parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    return {
+      top: bounds.top - clip.top,
+      bottom: clip.bottom - bounds.bottom,
+      left: bounds.left - clip.left,
+      right: clip.right - bounds.right,
+      reach,
+      style: style.outlineStyle,
+    };
+  });
+  expect(outline.style).not.toBe("none");
+  for (const margin of [
+    outline.top,
+    outline.bottom,
+    outline.left,
+    outline.right,
+  ])
+    expect(margin).toBeGreaterThanOrEqual(outline.reach - 1);
+  await info.attach("about-keyboard-scroll.png", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  const viewport = page.viewportSize();
+  const tallViewport = { width: 783, height: 1024 };
+  await page.setViewportSize(tallViewport);
+  const tall = await aboutGeometry();
+  expect(tall.height).toBeCloseTo(tall.max, 0);
+  expect(tall.max).toBeLessThan(tallViewport.height * 0.28);
+  await info.attach("about-geometry.json", {
+    body: JSON.stringify({
+      viewport,
+      tallViewport,
+      tall,
+      shape,
+      expanded,
+      scrolled,
+      outline,
+    }),
+    contentType: "application/json",
+  });
+});
+
+test("#140 current-page refresh preserves newly focused controls and falls back when a Thread disappears", async ({
+  page,
+  browser,
+}, info) => {
+  info.annotations.push({
+    type: "browser-version",
+    description: browser.version(),
+  });
+  await page.setViewportSize({ width: 783, height: 872 });
+  let response = sampleBoard(longBoardIds);
+  let gate: Promise<void> | undefined;
+  let release!: () => void;
+  const delayNext = () =>
+    (gate = new Promise<void>((resolve) => (release = resolve)));
+  const requests = await open(
+    page,
+    async () => {
+      await gate;
+      return response;
+    },
+    boardURL + filteredBoard + "&page=2",
+    boardTitle,
+  );
+  const pane = page.locator("#thread-list-pane");
+  const more = pane.getByRole("button", { name: "Board actions", exact: true });
+  const menu = page.getByRole("menu", { name: "Board actions", exact: true });
+  const item = menu.getByRole("menuitem", {
+    name: "Refresh this board page",
+    exact: true,
+  });
+  const filter = pane.getByRole("button", { name: /^Board filters ·/ });
+  const pressRefresh = async (count: number) => {
+    await more.focus();
+    await more.press("ArrowDown");
+    await expect(item).toBeFocused({ timeout: 1500 });
+    await item.press("Enter");
+    await expect.poll(() => requests.length).toBe(count);
+    await expect(more).toBeFocused();
+  };
+  await pane.evaluate((node) => (node.scrollTop = 490));
+  await more.focus();
+  await more.press("ArrowDown");
+  await expect(item).toBeFocused({ timeout: 1500 });
+  const menuBounds = (await menu.boundingBox())!;
+  const itemBounds = (await item.boundingBox())!;
+  const menuFocus = await item.evaluate((node) => {
+    const css = getComputedStyle(node);
+    return {
+      style: css.outlineStyle,
+      reach: parseFloat(css.outlineWidth) + parseFloat(css.outlineOffset),
+    };
+  });
+  expect(menuBounds.x).toBeGreaterThan(0);
+  expect(menuBounds.y + menuBounds.height).toBeLessThan(872);
+  expect(menuBounds.x + menuBounds.width).toBeLessThan(783);
+  expect(menuFocus.style).not.toBe("none");
+  expect(itemBounds.x - menuBounds.x).toBeGreaterThanOrEqual(
+    menuFocus.reach - 1,
+  );
+  expect(itemBounds.y - menuBounds.y).toBeGreaterThanOrEqual(
+    menuFocus.reach - 1,
+  );
+  await info.attach("board-menu-783.png", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+
+  delayNext();
+  await pressRefresh(2);
+  await filter.focus();
+  await pane.evaluate((node) => (node.scrollTop = 650));
+  const during = await visibleBoardRow(page);
+  response = sampleBoard([101, ...longBoardIds]);
+  release();
+  await expect(
+    pane.getByRole("link", { name: "Thread 101", exact: true }),
+  ).toBeAttached();
+  await expect(filter).toBeFocused();
+  const focusedAfterRefresh = await filter.getAttribute("aria-label");
+  const after = await visibleBoardRow(page, during.id);
+  expect(after.offset, `Thread ${during.id} offset after refresh`).toBeCloseTo(
+    during.offset,
+    0,
+  );
+
+  delayNext();
+  await pressRefresh(3);
+  const vanished = pane.getByRole("link", {
+    name: `Thread ${Number(after.id) + 2}`,
+    exact: true,
+  });
+  await vanished.focus();
+  const anchor = await visibleBoardRow(page);
+  expect(anchor.id).not.toBe(String(Number(after.id) + 2));
+  response = sampleBoard(
+    longBoardIds.filter((id) => id !== Number(after.id) + 2),
+  );
+  release();
+  await expect(vanished).toHaveCount(0);
+  const fallback = pane.getByRole("link", {
+    name: `Thread ${anchor.id}`,
+    exact: true,
+  });
+  await expect(fallback).toBeFocused();
+  const focusedAfterRemoval = await fallback.textContent();
+  await info.attach("removal-fallback.png", {
+    body: await page.screenshot(),
+    contentType: "image/png",
+  });
+
+  gate = undefined;
+  response = "<div id='ct'>Incomplete Board response</div>";
+  await pressRefresh(4);
+  const retry = pane.getByRole("button", {
+    name: "Retry refresh",
+    exact: true,
+  });
+  await expect(retry).toBeVisible();
+  await expect(
+    pane.getByRole("link", { name: "Thread 60", exact: true }),
+  ).toBeAttached();
+  response = sampleBoard([102, ...longBoardIds]);
+  await retry.click();
+  await expect(
+    pane.getByRole("link", { name: "Thread 102", exact: true }),
+  ).toBeAttached();
+  expect(boardRequests(requests)).toEqual(
+    Array.from({ length: 5 }, () => filteredRead("2")),
+  );
+  await info.attach("refresh-focus-and-scroll.json", {
+    body: JSON.stringify({
+      viewport: page.viewportSize(),
+      menuBounds,
+      itemBounds,
+      menuFocus,
+      focusedAfterRefresh,
+      focusedAfterRemoval,
+      during,
+      after,
+      anchor,
+      requests: boardRequests(requests),
+    }),
+    contentType: "application/json",
+  });
+});
+
+test("#140 filtered page 2 checks stage arrivals until reveal and Retry still checks page 1", async ({
+  page,
+  browser,
+}, info) => {
+  info.annotations.push({
+    type: "browser-version",
+    description: browser.version(),
+  });
+  await page.setViewportSize({ width: 783, height: 872 });
+  await page.clock.install();
+  let first = sampleBoard([42, 43, 44], 1);
+  const requests = await open(
+    page,
+    (url) => {
+      if (url.searchParams.get("mod") === "viewthread")
+        return thread
+          .replaceAll("Thread 42", "Thread 60")
+          .replaceAll("tid=42", "tid=60");
+      return url.searchParams.get("page") === "2"
+        ? sampleBoard(longBoardIds)
+        : first;
+    },
+    boardURL + filteredBoard + "&page=2",
+    boardTitle,
+  );
+  const pane = page.locator("#thread-list-pane");
+  const selected = pane.getByRole("link", { name: "Thread 60", exact: true });
+  await selected.click();
+  await expect(page.locator("#pid101")).toBeVisible();
+  if (!(await pane.isVisible()))
+    await page
+      .getByRole("button", { name: "Threads pane", exact: true })
+      .click();
+  await expect(selected).toHaveAttribute("aria-current", "true");
+  await pane.evaluate((node) => (node.scrollTop = 460));
+  const before = await visibleBoardRow(page);
+  const check = pane.getByRole("button", {
+    name: "Check for new threads",
+    exact: true,
+  });
+  const activateCheck = async () => {
+    const bounds = (await check.boundingBox())!;
+    await page.mouse.click(
+      bounds.x + bounds.width / 2,
+      bounds.y + bounds.height / 2,
+    );
+  };
+  const show = pane.getByRole("button", {
+    name: "Show 1 new thread",
+    exact: true,
+  });
+  await activateCheck();
+  await expect.poll(() => boardRequests(requests).length).toBe(2);
+  await expect(check).toBeEnabled();
+  await expect(show).toHaveCount(0);
+  const baseline = await visibleBoardRow(page, before.id);
+  expect(
+    baseline.offset,
+    `Thread ${before.id} offset after baseline`,
+  ).toBeCloseTo(before.offset, 0);
+  first = sampleBoard([45, 42, 43, 44], 1);
+  await activateCheck();
+  await expect(show).toBeAttached();
+  const staged = await visibleBoardRow(page, before.id);
+  expect(staged.offset, `Thread ${before.id} offset after staging`).toBeCloseTo(
+    before.offset,
+    0,
+  );
+  await expect(selected).toHaveAttribute("aria-current", "true");
+  await expect(
+    pane.getByRole("link", { name: "Thread 45", exact: true }),
+  ).toHaveCount(0);
+  first = account() + "<div id='ct'>Incomplete Board response</div>";
+  await activateCheck();
+  const retry = pane.getByRole("button", { name: "Retry check", exact: true });
+  await expect(retry).toBeDisabled();
+  first = sampleBoard([45, 42, 43, 44], 1);
+  await page.clock.fastForward(121_000);
+  await retry.click();
+  await expect(retry).toHaveCount(0);
+  await expect(check).toBeEnabled();
+  await expect(show).toBeAttached();
+  await expect(
+    pane.getByRole("link", { name: "Thread 45", exact: true }),
+  ).toHaveCount(0);
+  await expect(selected).toHaveAttribute("aria-current", "true");
+  await expect(page.locator("#pid101")).toBeVisible();
+  await show.click();
+  await expect(
+    pane.getByRole("link", { name: "Thread 45", exact: true }),
+  ).toBeVisible();
+  await expect(
+    pane.getByRole("img", { name: "Page 1", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("#pid101")).toBeVisible();
+  expect(boardRequests(requests)).toEqual([
+    filteredRead("2"),
+    filteredRead("1"),
+    filteredRead("1"),
+    filteredRead("1"),
+    filteredRead("1"),
+  ]);
+  await info.attach("first-page-checks.json", {
+    body: JSON.stringify({
+      viewport: page.viewportSize(),
+      before,
+      staged,
+      requests: boardRequests(requests),
+    }),
+    contentType: "application/json",
+  });
+});

@@ -115,6 +115,7 @@ export interface ViewAdapter {
   restoreReading(position: ViewPosition, history?: boolean): void;
   focusReadingPost(postId: string, preservePosition?: boolean): void;
   capture(): ViewPosition;
+  captureBoardRefresh(): (() => void) | undefined;
   inheritResultsPosition?(from: ViewPosition, to: ViewPosition): void;
   restore(
     position: ViewPosition | null,

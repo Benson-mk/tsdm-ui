@@ -275,12 +275,9 @@ test("REVIEW126.board-refresh: the qualified retained Board refreshes beside the
   await settle(page);
   const before = await position(page);
   const readingTop = await reader.evaluate((node) => node.scrollTop);
-  const refresh = button(
-    pane.getByRole("group", { name: "Board list controls" }),
-    "Refresh",
-  );
-  await expect(refresh).toBeVisible({ timeout: 1000 });
-  await geometry(page, "retained Board refresh", { refresh }, true);
+  const more = button(pane, "Board actions");
+  await expect(more).toBeVisible({ timeout: 1000 });
+  await geometry(page, "retained Board actions", { more }, true);
   await capture(
     page,
     info,
@@ -288,7 +285,10 @@ test("REVIEW126.board-refresh: the qualified retained Board refreshes beside the
     page.locator(".workspace"),
   );
   allow(page, filtered, boardPage(true, true));
-  await refresh.press("Enter");
+  await more.press("Enter");
+  await page
+    .getByRole("menuitem", { name: "Refresh this board page", exact: true })
+    .click();
   await expect(link(pane, subject(99))).toBeVisible();
   await expect(heading(page, readerTitle)).toBeVisible();
   await expect(editor).toHaveValue("Unsent exact writing 原文");
@@ -327,9 +327,9 @@ for (const width of [390, 1440]) {
       name: "Board list controls",
       exact: true,
     });
-    const refresh = button(group, "Refresh");
-    await expect(refresh).toBeVisible({ timeout: 1500 });
-    await geometry(page, "deep Board refresh", { refresh }, true);
+    const check = button(group, "Check for new threads");
+    await expect(check).toBeVisible({ timeout: 1500 });
+    await geometry(page, "deep Board check", { check }, true);
     await expect(
       group.getByRole("button", { name: "Board filters · 0" }),
     ).toBeVisible();
@@ -337,7 +337,7 @@ for (const width of [390, 1440]) {
       group.getByRole("button", { name: "Pinned threads · 1" }),
     ).toBeVisible();
     const fills = await Promise.all(
-      [newThread, filter, pins, refresh, more].map((control) =>
+      [newThread, filter, pins, check, more].map((control) =>
         control.evaluate((node) => getComputedStyle(node).backgroundColor),
       ),
     );
@@ -354,8 +354,11 @@ for (const width of [390, 1440]) {
       menu.getByRole("menuitem", { name: "Save board" }),
     ).toBeVisible();
     await expect(
-      menu.getByRole("menuitem", { name: "Refresh", exact: true }),
-    ).toHaveCount(0);
+      menu.getByRole("menuitem", {
+        name: "Refresh this board page",
+        exact: true,
+      }),
+    ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(more).toBeFocused();
     await geometry(page, "Board overflow focus return", { more });
@@ -386,7 +389,10 @@ for (const width of [390, 1440]) {
     );
     await expect(button(pane, "Board filters · 1")).toBeFocused();
     allow(page, filtered, boardPage(true, true));
-    await refresh.click();
+    await more.click();
+    await menu
+      .getByRole("menuitem", { name: "Refresh this board page", exact: true })
+      .click();
     await expect(link(pane, subject(99))).toBeVisible();
     expect(
       ledger(page)

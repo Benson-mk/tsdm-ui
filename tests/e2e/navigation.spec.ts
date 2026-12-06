@@ -1911,9 +1911,8 @@ for (const appearance of [
       .getByRole("link", { name: "Music discussion", exact: true })
       .click();
     await page
-      .getByRole("button", {
-        name: /^(About this board|关于此版块|關於此版塊)/,
-      })
+      .locator("#thread-list-pane")
+      .getByRole("button", { name: "Music discussion", exact: true })
       .click();
     const subordinate = page.locator(".results-pane section").filter({
       has: page.getByRole("heading", {
@@ -1942,9 +1941,8 @@ for (const appearance of [
     await page.keyboard.press("Enter");
     await applyBoardFilters(page);
     await page
-      .getByRole("button", {
-        name: /^(About this board|关于此版块|關於此版塊)/,
-      })
+      .locator("#thread-list-pane")
+      .getByRole("button", { name: "Music discussion", exact: true })
       .click();
     await expect(
       page.getByRole("link", {
@@ -1992,26 +1990,28 @@ for (const appearance of [
       contentType: "application/json",
     });
     await page.locator(".results-pane").evaluate((pane) => {
+      const header = pane.querySelector(".board-header")!;
       const row = [
         ...pane.querySelectorAll<HTMLElement>("[data-thread-id]"),
       ].find((row) => row.getClientRects().length)!;
       pane.scrollTop +=
-        row.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+        row.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
     });
     const visibleAnchor = () =>
       page.locator(".results-pane").evaluate((pane) => {
+        const top = pane
+          .querySelector(".board-header")!
+          .getBoundingClientRect().bottom;
         const row = [
           ...pane.querySelectorAll<HTMLElement>("[data-thread-id]"),
         ].find(
           (row) =>
             row.getClientRects().length &&
-            row.getBoundingClientRect().bottom >
-              pane.getBoundingClientRect().top + 1,
+            row.getBoundingClientRect().bottom > top + 1,
         )!;
         return {
           id: row.dataset.threadId,
-          offset:
-            row.getBoundingClientRect().top - pane.getBoundingClientRect().top,
+          offset: row.getBoundingClientRect().top - top,
         };
       });
     // Let the browser deliver the user-visible scroll before resizing.

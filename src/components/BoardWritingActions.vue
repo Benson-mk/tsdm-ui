@@ -16,13 +16,20 @@ const props = defineProps<{
   workspace: Workspace;
   portal: HTMLElement;
   boardId: string;
-  boardResult?: boolean;
+  boardPage?: "current" | "retained";
 }>();
 const language = computed(
   () => props.workspace.preferences.state.value.language,
 );
 const text = computed(() => strings(language.value));
 const preparing = computed(() => props.workspace.writing.state.value.preparing);
+const refreshDisabled = computed(
+  () =>
+    props.workspace.state.value.loading ||
+    props.workspace.boardChecks.state.value.checking ||
+    (props.boardPage === "retained" &&
+      !props.workspace.boardChecks.canRefresh()),
+);
 const menuOpen = ref(false);
 const menuTrigger = ref<InstanceType<typeof DropdownMenuTrigger> | null>(null);
 const interactedOutside = ref(false);
@@ -68,6 +75,16 @@ function prepare(redPacket = false) {
           "
         >
           <DropdownMenuItem
+            v-if="boardPage"
+            as-child
+            :disabled="refreshDisabled"
+            @select="workspace.refreshBoard()"
+          >
+            <button :disabled="refreshDisabled">
+              {{ text.refreshBoardPage }}
+            </button>
+          </DropdownMenuItem>
+          <DropdownMenuItem
             as-child
             :disabled="preparing"
             @select="prepare(true)"
@@ -77,7 +94,7 @@ function prepare(redPacket = false) {
             </button>
           </DropdownMenuItem>
           <DropdownMenuItem
-            v-if="boardResult"
+            v-if="boardPage === 'current'"
             as-child
             :disabled="workspace.favorite.value.busy"
             @select="workspace.prepareFavorite('add', 'forum', boardId)"

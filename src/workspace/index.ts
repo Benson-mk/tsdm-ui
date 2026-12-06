@@ -518,6 +518,9 @@ export function createWorkspace(
       const show = () => {
         if (!prior || visibleBoard() !== prior) return;
         const readingPosition = resetResults ? view?.captureReading() : null;
+        const restoreBoard = resetResults
+          ? undefined
+          : view?.captureBoardRefresh();
         apply();
         for (const entry of Object.values(record.entries)) {
           if (entry.result === prior) {
@@ -537,6 +540,8 @@ export function createWorkspace(
               : state.value.destination,
         };
         void nextTick().then(() => {
+          if (visibleBoard() !== result) return;
+          restoreBoard?.();
           if (readingPosition) view?.restoreReading(readingPosition);
         });
         void persist();
@@ -1119,6 +1124,7 @@ export function createWorkspace(
     entry: NavigationEntry,
     submitted?: Promise<ReadResult>,
     restoreRemembered = false,
+    refreshBoardPage = false,
   ) {
     const current = ++sequence;
     listFailures.delete(entry);
@@ -1128,10 +1134,11 @@ export function createWorkspace(
       ...state.value,
       loading: true,
       stale: state.value.result !== null,
-      failure: null,
+      failure: refreshBoardPage ? state.value.failure : null,
       missing: false,
     };
-    const result = await (submitted ?? client.readPage(entry.destination));
+    const result = await (submitted ??
+      client.readPage(entry.destination, { fresh: refreshBoardPage }));
     if (current !== sequence || result.kind === "stale") return;
     if (result.kind === "document-navigation") {
       if (entry.documentNavigations >= 1) {
@@ -1190,6 +1197,10 @@ export function createWorkspace(
       };
     }
     if (success(result)) {
+      const restoreBoard =
+        refreshBoardPage && result.kind === "board"
+          ? view?.captureBoardRefresh()
+          : undefined;
       if (result.kind === "thread")
         result.thread.target =
           /^#pid([1-9]\d*)$/.exec(new URL(entry.destination).hash)?.[1] ??
@@ -1239,6 +1250,11 @@ export function createWorkspace(
       if (state.value.reading)
         writing.selectThread(state.value.reading.thread.id);
       void nextTick().then(() => {
+        if (current !== sequence) return;
+        if (refreshBoardPage && result.kind === "board") {
+          restoreBoard?.();
+          return;
+        }
         view?.restore(
           entry.position,
           result.kind === "thread"
@@ -1950,7 +1966,7 @@ export function createWorkspace(
     if (routeFor(entry.destination)?.kind === "search")
       entry.destination = `${new URL(destination).origin}/search.php?mod=forum&adv=yes`;
     capture();
-    await read(entry);
+    await read(entry, undefined, false, state.value.result?.kind === "board");
   }
   function refreshBoard() {
     if (state.value.result?.kind === "board") return refresh();

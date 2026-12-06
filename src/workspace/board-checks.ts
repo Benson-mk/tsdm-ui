@@ -29,6 +29,7 @@ export function createBoardChecks(
     checkedAt: null as number | null,
     arrivals: [] as string[],
     failure: null as ReadResult | null,
+    failedRefresh: false,
     baseline: false,
     automatic: false,
     paused: false,
@@ -61,6 +62,7 @@ export function createBoardChecks(
       checkedAt: null,
       arrivals: [],
       failure: null,
+      failedRefresh: false,
       baseline: false,
       retryMinutes: 0,
     };
@@ -104,7 +106,12 @@ export function createBoardChecks(
       return;
     const current = epoch;
     pending = true;
-    state.value = { ...state.value, checking: true, failure: null };
+    state.value = {
+      ...state.value,
+      checking: true,
+      failure: null,
+      failedRefresh: false,
+    };
     const result = await client.readPage(url, { fresh: true });
     pending = false;
     if (
@@ -133,6 +140,7 @@ export function createBoardChecks(
         ...state.value,
         checking: false,
         retryMinutes: Math.min(30, 2 ** failures),
+        failedRefresh: refresh,
         failure:
           result.kind === "board"
             ? {
